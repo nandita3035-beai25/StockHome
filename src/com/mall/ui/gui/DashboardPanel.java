@@ -1,8 +1,8 @@
 package com.mall.ui.gui;
 
+import com.mall.model.Outlet;
 import com.mall.model.Product;
 import com.mall.model.ReorderSuggestion;
-import com.mall.model.ShopZone;
 import com.mall.model.UrgencyLevel;
 import com.mall.service.InventoryManager;
 
@@ -160,7 +160,7 @@ public class DashboardPanel extends JPanel implements InventoryListener {
 
         JPanel trendHeader = new JPanel(new BorderLayout());
         trendHeader.setOpaque(false);
-        JLabel trendTitle = new JLabel("SALES TREND PER PRODUCT (14-DAY HISTORY & WMA)");
+        JLabel trendTitle = new JLabel("SALES TREND PER PRODUCT (14-DAY HISTORY & SIMPLE AVG)");
         trendTitle.setFont(Theme.FONT_HEADER);
         trendTitle.setForeground(Theme.accentText());
         trendHeader.add(trendTitle, BorderLayout.WEST);
@@ -600,28 +600,29 @@ public class DashboardPanel extends JPanel implements InventoryListener {
 
             g2.setColor(Theme.titleAccent());
             g2.setFont(Theme.FONT_HEADER);
-            g2.drawString("ZONE COMPARISON (STOCK VS 14-DAY SALES)", 16, 26);
+            g2.drawString("OUTLET COMPARISON (STOCK VS 14-DAY SALES)", 16, 26);
 
             g2.setFont(Theme.FONT_SMALL);
             drawLegendItem(g2, w - 185, 18, Theme.TEAL, "Stock");
             drawLegendItem(g2, w - 105, 18, Theme.GOLD, "14d Sales");
 
-            Map<String, ShopZone> zones = mediator.getInventoryManager().getZones();
-            String[] codes = {"FOOD", "ELEC", "FASH", "GROC"};
-            String[] labels = {"Food", "Elec", "Fashion", "Grocery"};
-            int[] stocks = new int[4];
-            int[] sales = new int[4];
+            List<Outlet> outletList = new ArrayList<Outlet>(mediator.getInventoryManager().getOutlets().values());
+            int count = Math.min(6, outletList.size());
+            if (count == 0) {
+                g2.dispose();
+                return;
+            }
+            int[] stocks = new int[count];
+            int[] sales = new int[count];
             int maxVal = 10;
 
-            for (int i = 0; i < 4; i++) {
-                ShopZone z = zones.get(codes[i]);
-                if (z != null) {
-                    stocks[i] = z.getTotalStockCount();
-                    for (Product p : z.getAllProducts()) {
-                        sales[i] += p.getTotalUnitsSold();
-                    }
-                    maxVal = Math.max(maxVal, Math.max(stocks[i], sales[i]));
+            for (int i = 0; i < count; i++) {
+                Outlet o = outletList.get(i);
+                stocks[i] = o.getTotalStockCount();
+                for (Product p : o.getAllProducts()) {
+                    sales[i] += p.getTotalUnitsSold();
                 }
+                maxVal = Math.max(maxVal, Math.max(stocks[i], sales[i]));
             }
 
             int leftX = 52;
@@ -631,7 +632,6 @@ public class DashboardPanel extends JPanel implements InventoryListener {
             int plotW = Math.max(80, rightX - leftX);
             int plotH = Math.max(80, bottomY - topY);
 
-            // Grid + Y-axis labels
             for (int i = 0; i <= 4; i++) {
                 int y = topY + (int) (plotH * (i / 4.0));
                 g2.setColor(Theme.cardBorder());
@@ -641,16 +641,16 @@ public class DashboardPanel extends JPanel implements InventoryListener {
                 g2.setFont(Theme.FONT_SMALL);
                 g2.drawString(String.valueOf(val), 12, y + 4);
             }
-            g2.drawString("Mall Zones (Hover for Zone Health)", leftX + plotW / 2 - 85, h - 10);
+            g2.drawString("Business Outlets (Hover for Stock Health)", leftX + plotW / 2 - 105, h - 10);
 
             hitBoxes.clear();
             hitTitles.clear();
             hitInfos.clear();
 
-            int groupW = plotW / 4;
-            int barW = Math.max(14, Math.min(28, groupW / 3 - 4));
+            int groupW = plotW / count;
+            int barW = Math.max(10, Math.min(22, groupW / 3 - 4));
 
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < count; i++) {
                 int centerX = leftX + i * groupW + groupW / 2;
                 int stockH = (int) (((double) stocks[i] / maxVal) * plotH);
                 int salesH = (int) (((double) sales[i] / maxVal) * plotH);
@@ -661,19 +661,18 @@ public class DashboardPanel extends JPanel implements InventoryListener {
                 g2.setColor(i == hoveredIdx ? Theme.GOLD.brighter() : Theme.GOLD);
                 g2.fillRoundRect(centerX + 2, bottomY - salesH, barW, Math.max(3, salesH), 5, 5);
 
-                // Zone Label + Health Dot
-                ShopZone z = zones.get(codes[i]);
-                UrgencyLevel health = mediator.getInventoryManager().getZoneStockHealth(z);
+                Outlet o = outletList.get(i);
+                UrgencyLevel health = mediator.getInventoryManager().getOutletStockHealth(o);
                 Color dotCol = health == UrgencyLevel.CRITICAL ? Theme.RED_ALERT
                         : (health == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
                 g2.setColor(dotCol);
                 g2.fillOval(centerX - 24, bottomY + 9, 8, 8);
                 g2.setColor(Theme.text());
                 g2.setFont(Theme.FONT_SMALL);
-                g2.drawString(labels[i], centerX - 13, bottomY + 17);
+                g2.drawString(o.getOutletCode(), centerX - 13, bottomY + 17);
 
                 hitBoxes.add(new Rectangle(leftX + i * groupW, topY, groupW, plotH + 22));
-                hitTitles.add(z != null ? z.getName() : labels[i]);
+                hitTitles.add(o.getName() + " [" + o.getOutletCode() + "]");
                 hitInfos.add("Stock: " + stocks[i] + " | 14d Sales: " + sales[i] + " | Status: " + health.getLabel());
             }
 

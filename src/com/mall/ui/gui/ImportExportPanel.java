@@ -2,9 +2,9 @@ package com.mall.ui.gui;
 
 import com.mall.exceptions.ProductNotFoundException;
 import com.mall.model.NonPerishableProduct;
+import com.mall.model.Outlet;
 import com.mall.model.PerishableProduct;
 import com.mall.model.Product;
-import com.mall.model.ShopZone;
 import com.mall.service.DatabaseConnection;
 
 import java.awt.BorderLayout;
@@ -257,17 +257,17 @@ public class ImportExportPanel extends JPanel {
             @Override
             public void run() {
                 try (BufferedWriter bw = new BufferedWriter(new FileWriter(target))) {
-                    bw.write("ID,Name,Zone,Price,Stock,Type,Param");
+                    bw.write("ID,Name,Outlet,Price,Stock,Type,Param");
                     bw.newLine();
                     int count = 0;
                     for (Product p : snapshot) {
-                        String zone = InventoryDialogs.findZoneForProduct(mediator, p.getId());
+                        String outlet = p.getOutletCode();
                         String type = (p instanceof PerishableProduct) ? "Perishable" : "NonPerishable";
                         int param = (p instanceof PerishableProduct)
                                 ? ((PerishableProduct) p).getShelfLifeDays()
                                 : ((NonPerishableProduct) p).getWarrantyMonths();
                         bw.write(String.format("%s,%s,%s,%.2f,%d,%s,%d",
-                                p.getId(), p.getName().replace(",", " "), zone, p.getPrice(), p.getStock(), type, param));
+                                p.getId(), p.getName().replace(",", " "), outlet, p.getPrice(), p.getStock(), type, param));
                         bw.newLine();
                         count++;
                     }
@@ -301,13 +301,13 @@ public class ImportExportPanel extends JPanel {
         }
         File target = ensureCsvExt(chooser.getSelectedFile());
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(target))) {
-            bw.write("ID,Name,Zone,Price,Stock,Type,Param");
+            bw.write("ID,Name,Outlet,Price,Stock,Type,Param");
             bw.newLine();
-            bw.write("F199,Matcha Almond Tart,FOOD,245.00,40,Perishable,3");
+            bw.write("FMN-TART,Matcha Almond Tart,FM-NORTH,245.00,40,Perishable,3");
             bw.newLine();
-            bw.write("E299,USB-C Travel Hub,ELEC,1899.00,25,NonPerishable,12");
+            bw.write("TH-DOCK2,USB-C Travel Hub,TH-HUB,1899.00,25,NonPerishable,12");
             bw.newLine();
-            bw.write("BAD1,Invalid Price Row,FOOD,-50,10,Perishable,3");
+            bw.write("BAD1,Invalid Price Row,FM-NORTH,-50,10,Perishable,3");
             bw.newLine();
             mediator.notifyStatus("Saved sample CSV template to " + target.getName());
         } catch (Exception ex) {
@@ -361,10 +361,10 @@ public class ImportExportPanel extends JPanel {
                             continue;
                         }
 
-                        ShopZone zObj = mediator.getInventoryManager().getZone(zone);
-                        if (zObj == null) {
+                        Outlet outletObj = mediator.getInventoryManager().getOutlet(zone);
+                        if (outletObj == null) {
                             rejected++;
-                            rows.add(new Object[]{lineNo, pid, "REJECTED", "Unknown zone '" + zone + "' (use FOOD/ELEC/FASH/GROC)"});
+                            rows.add(new Object[]{lineNo, pid, "REJECTED", "Unknown outlet '" + zone + "' (e.g. FM-NORTH, UW-MAIN, TH-HUB)"});
                             continue;
                         }
 
@@ -400,8 +400,8 @@ public class ImportExportPanel extends JPanel {
                         }
 
                         Product p = "Perishable".equalsIgnoreCase(type)
-                                ? new PerishableProduct(pid, name, price, stock, zObj.getCategory(), param)
-                                : new NonPerishableProduct(pid, name, price, stock, zObj.getCategory(), param);
+                                ? new PerishableProduct(pid, name, price, stock, "Imported", param)
+                                : new NonPerishableProduct(pid, name, price, stock, "Imported", param);
                         mediator.getInventoryManager().addProduct(zone, p);
                         accepted++;
                         rows.add(new Object[]{lineNo, pid, "ACCEPTED", "Added '" + name + "' to " + zone + " (Stock: " + stock + ")"});

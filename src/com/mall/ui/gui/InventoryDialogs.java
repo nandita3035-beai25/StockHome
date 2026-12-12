@@ -3,11 +3,12 @@ package com.mall.ui.gui;
 import com.mall.exceptions.InvalidQuantityException;
 import com.mall.exceptions.OutOfStockException;
 import com.mall.exceptions.ProductNotFoundException;
+import com.mall.model.Business;
 import com.mall.model.NonPerishableProduct;
+import com.mall.model.Outlet;
 import com.mall.model.PerishableProduct;
 import com.mall.model.Product;
 import com.mall.model.SaleTransaction;
-import com.mall.model.ShopZone;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -356,10 +357,8 @@ public final class InventoryDialogs {
                 try {
                     mediator.getInventoryManager().restockProduct(pid, qty);
                     Product p = mediator.getInventoryManager().getProductById(pid);
-                    String zoneCode = findZoneForProduct(mediator, pid);
-                    mediator.dispatchDeliveryTruck(zoneCode);
                     mediator.notifyInventoryUpdated();
-                    mediator.notifyStatus("Restock dispatched: +" + qty + " units to " + p.getName() + " (Now: " + p.getStock() + ")");
+                    mediator.notifyStatus("Restock dispatched: +" + qty + " units to " + p.getOutletCode() + " - " + p.getName() + " (Now: " + p.getStock() + ")");
                     dialog.dispose();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Restock Error", JOptionPane.ERROR_MESSAGE);
@@ -396,9 +395,11 @@ public final class InventoryDialogs {
         gbc.gridx = 0;
         gbc.insets = new Insets(2, 0, 2, 0);
 
-        final JComboBox<String> zoneCombo = new JComboBox<String>(new String[]{
-            "FOOD (Food Court)", "ELEC (Electronics)", "FASH (Fashion)", "GROC (Grocery)"
-        });
+        java.util.List<String> outletOpts = new java.util.ArrayList<String>();
+        for (Outlet o : mediator.getInventoryManager().getOutlets().values()) {
+            outletOpts.add(o.getOutletCode() + " (" + o.getName() + ")");
+        }
+        final JComboBox<String> outletCombo = new JComboBox<String>(outletOpts.toArray(new String[0]));
         final JTextField idField = new JTextField(16);
         final JLabel idErr = createErrorLabel();
 
@@ -448,8 +449,8 @@ public final class InventoryDialogs {
         });
 
         int r = 0;
-        gbc.gridy = r++; form.add(styledLabel("Target Zone:"), gbc);
-        gbc.gridy = r++; form.add(zoneCombo, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Target Outlet:"), gbc);
+        gbc.gridy = r++; form.add(outletCombo, gbc);
         gbc.gridy = r++; form.add(styledLabel("Unique SKU ID (e.g. F109):"), gbc);
         gbc.gridy = r++; form.add(idField, gbc);
         gbc.gridy = r++; form.add(idErr, gbc);
@@ -576,17 +577,18 @@ public final class InventoryDialogs {
                     int stock = Integer.parseInt(stockField.getText().trim());
                     int extra = Integer.parseInt(extraField.getText().trim());
 
-                    String[] zoneCodes = {"FOOD", "ELEC", "FASH", "GROC"};
-                    String zCode = zoneCodes[zoneCombo.getSelectedIndex()];
-                    String category = mediator.getInventoryManager().getZone(zCode).getCategory();
+                    String selOut = String.valueOf(outletCombo.getSelectedItem());
+                    String outletCode = selOut.split(" ")[0].trim().toUpperCase();
+                    Business biz = mediator.getInventoryManager().getBusinessForOutlet(outletCode);
+                    String category = biz != null ? biz.getBusinessType() : "General";
 
                     Product p = radioPerish.isSelected()
-                            ? new PerishableProduct(pid, name, price, stock, category, extra)
-                            : new NonPerishableProduct(pid, name, price, stock, category, extra);
+                            ? new PerishableProduct(pid, pid, name, price, stock, category, "pcs", "", extra, null)
+                            : new NonPerishableProduct(pid, pid, name, price, stock, category, "pcs", "", extra, null);
 
-                    mediator.getInventoryManager().addProduct(zCode, p);
+                    mediator.getInventoryManager().addProduct(outletCode, p);
                     mediator.notifyInventoryUpdated();
-                    mediator.notifyStatus("Registered new SKU [" + pid + "] " + name + " in " + zCode);
+                    mediator.notifyStatus("Registered new SKU [" + pid + "] " + name + " at " + outletCode);
                     dialog.dispose();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Error Adding SKU", JOptionPane.ERROR_MESSAGE);
@@ -610,12 +612,158 @@ public final class InventoryDialogs {
         return l;
     }
 
-    public static String findZoneForProduct(GuiMediator mediator, String productId) {
-        for (ShopZone z : mediator.getInventoryManager().getZones().values()) {
-            if (z.hasProduct(productId)) {
-                return z.getZoneCode();
+    public static void showAddBusinessDialog(Component parent, final GuiMediator mediator) {
+        final JDialog dialog = createThemedDialog(parent, "Register New Business");
+        JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
+        root.setBackground(Theme.cardBg());
+        root.setBorder(new EmptyBorder(18, 22, 16, 22));
+
+        JLabel hdr = new JLabel("ADD NEW BUSINESS");
+        hdr.setFont(Theme.FONT_HEADER);
+        hdr.setForeground(Theme.titleAccent());
+        root.add(hdr, BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        gbc.gridx = 0;
+        gbc.insets = new Insets(3, 0, 3, 0);
+
+        final JTextField idField = new JTextField("BIZ-CUSTOM", 16);
+        final JTextField nameField = new JTextField(16);
+        final JComboBox<String> typeCombo = new JComboBox<String>(new String[]{
+            "Grocery", "Clothing", "Electronics", "Pharmacy", "Bakery", "Cosmetics", "Stationery", "Furniture", "Custom"
+        });
+        typeCombo.setEditable(true);
+        final JTextField ownerField = new JTextField("Aarav Sharma", 16);
+
+        int r = 0;
+        gbc.gridy = r++; form.add(styledLabel("Business ID:"), gbc);
+        gbc.gridy = r++; form.add(idField, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Business Name:"), gbc);
+        gbc.gridy = r++; form.add(nameField, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Business Type:"), gbc);
+        gbc.gridy = r++; form.add(typeCombo, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Owner Name:"), gbc);
+        gbc.gridy = r++; form.add(ownerField, gbc);
+        root.add(form, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        footer.setOpaque(false);
+        JButton cancelBtn = Theme.createOutlineButton("Cancel");
+        JButton saveBtn = Theme.createButton("Create Business", Theme.TEAL);
+        cancelBtn.addActionListener(new ActionListener() {
+            @Override public void actionPerformed(ActionEvent e) { dialog.dispose(); }
+        });
+        saveBtn.addActionListener(new ActionListener() {
+            @Override public void actionPerformed(ActionEvent e) {
+                String bid = idField.getText().trim().toUpperCase();
+                String bname = nameField.getText().trim();
+                String btype = String.valueOf(typeCombo.getSelectedItem()).trim();
+                String bowner = ownerField.getText().trim();
+                if (bid.isEmpty() || bname.isEmpty()) {
+                    JOptionPane.showMessageDialog(dialog, "Business ID and Name are required.", "Validation", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                mediator.getInventoryManager().registerBusiness(new Business(bid, bname, btype, bowner));
+                mediator.notifyInventoryUpdated();
+                mediator.notifyStatus("Registered Business: " + bname + " (" + btype + ")");
+                dialog.dispose();
+            }
+        });
+        footer.add(cancelBtn);
+        footer.add(saveBtn);
+        root.add(footer, BorderLayout.SOUTH);
+
+        dialog.setContentPane(root);
+        dialog.setMinimumSize(new Dimension(390, 340));
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+    }
+
+    public static void showAddOutletDialog(Component parent, final GuiMediator mediator) {
+        final JDialog dialog = createThemedDialog(parent, "Add Retail Outlet");
+        JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
+        root.setBackground(Theme.cardBg());
+        root.setBorder(new EmptyBorder(18, 22, 16, 22));
+
+        JLabel hdr = new JLabel("ADD OUTLET TO BUSINESS");
+        hdr.setFont(Theme.FONT_HEADER);
+        hdr.setForeground(Theme.titleAccent());
+        root.add(hdr, BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        gbc.gridx = 0;
+        gbc.insets = new Insets(3, 0, 3, 0);
+
+        java.util.List<String> bizList = new java.util.ArrayList<String>();
+        for (Business b : mediator.getInventoryManager().getBusinesses().values()) {
+            bizList.add(b.getBusinessId() + " (" + b.getName() + ")");
+        }
+        final JComboBox<String> bizCombo = new JComboBox<String>(bizList.toArray(new String[0]));
+        final JTextField codeField = new JTextField(14);
+        final JTextField nameField = new JTextField(16);
+        final JTextField locField = new JTextField("Sector 17", 16);
+
+        int r = 0;
+        gbc.gridy = r++; form.add(styledLabel("Parent Business:"), gbc);
+        gbc.gridy = r++; form.add(bizCombo, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Outlet Code (e.g. FM-WEST):"), gbc);
+        gbc.gridy = r++; form.add(codeField, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Outlet Name:"), gbc);
+        gbc.gridy = r++; form.add(nameField, gbc);
+        gbc.gridy = r++; form.add(styledLabel("Location:"), gbc);
+        gbc.gridy = r++; form.add(locField, gbc);
+        root.add(form, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        footer.setOpaque(false);
+        JButton cancelBtn = Theme.createOutlineButton("Cancel");
+        JButton saveBtn = Theme.createButton("Add Outlet", Theme.TEAL);
+        cancelBtn.addActionListener(new ActionListener() {
+            @Override public void actionPerformed(ActionEvent e) { dialog.dispose(); }
+        });
+        saveBtn.addActionListener(new ActionListener() {
+            @Override public void actionPerformed(ActionEvent e) {
+                String bizSel = String.valueOf(bizCombo.getSelectedItem());
+                String bizId = bizSel.split(" ")[0].trim().toUpperCase();
+                String code = codeField.getText().trim().toUpperCase();
+                String oname = nameField.getText().trim();
+                String oloc = locField.getText().trim();
+                if (code.isEmpty() || oname.isEmpty()) {
+                    JOptionPane.showMessageDialog(dialog, "Outlet Code and Name are required.", "Validation", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                mediator.getInventoryManager().registerOutlet(new Outlet(code, bizId, oname, oloc));
+                mediator.notifyInventoryUpdated();
+                mediator.notifyStatus("Registered Outlet [" + code + "] " + oname + " under " + bizId);
+                dialog.dispose();
+            }
+        });
+        footer.add(cancelBtn);
+        footer.add(saveBtn);
+        root.add(footer, BorderLayout.SOUTH);
+
+        dialog.setContentPane(root);
+        dialog.setMinimumSize(new Dimension(390, 350));
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+    }
+
+    public static String findOutletForProduct(GuiMediator mediator, String productId) {
+        for (Outlet o : mediator.getInventoryManager().getOutlets().values()) {
+            if (o.hasProduct(productId)) {
+                return o.getOutletCode();
             }
         }
-        return "FOOD";
+        return "FM-NORTH";
     }
 }

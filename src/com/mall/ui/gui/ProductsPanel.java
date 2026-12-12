@@ -1,10 +1,10 @@
 package com.mall.ui.gui;
 
 import com.mall.exceptions.ProductNotFoundException;
+import com.mall.model.Outlet;
 import com.mall.model.PerishableProduct;
 import com.mall.model.Product;
 import com.mall.model.SaleTransaction;
-import com.mall.model.ShopZone;
 import com.mall.model.UrgencyLevel;
 
 import java.awt.BorderLayout;
@@ -65,9 +65,10 @@ public class ProductsPanel extends JPanel implements InventoryListener {
     private final JPanel centerArea;
 
     private final JTextField searchField;
-    private final JComboBox<String> zoneFilterCombo;
-    private String activeZoneFilter = "ALL";
+    private final JComboBox<String> outletFilterCombo;
+    private String activeOutletFilter = "ALL";
     private String activeUrgencyFilter = "ALL";
+    private boolean updatingCombo = false;
     private int hoveredRow = -1;
 
     private final JButton chipAll;
@@ -109,24 +110,28 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         });
         leftFilter.add(searchField);
 
-        JLabel zoneLbl = new JLabel("Zone:");
-        zoneLbl.setFont(Theme.FONT_BODY_BOLD);
-        zoneLbl.setForeground(Theme.text());
-        leftFilter.add(zoneLbl);
+        JLabel outletLbl = new JLabel("Outlet:");
+        outletLbl.setFont(Theme.FONT_BODY_BOLD);
+        outletLbl.setForeground(Theme.text());
+        leftFilter.add(outletLbl);
 
-        zoneFilterCombo = new JComboBox<String>(new String[]{"ALL ZONES", "FOOD COURT", "ELECTRONICS", "FASHION", "GROCERY"});
-        zoneFilterCombo.setFont(Theme.FONT_BODY);
-        zoneFilterCombo.setToolTipText("Filter products by Mall Zone");
-        zoneFilterCombo.addActionListener(new ActionListener() {
+        outletFilterCombo = new JComboBox<String>(new String[]{"ALL OUTLETS"});
+        outletFilterCombo.setFont(Theme.FONT_BODY);
+        outletFilterCombo.setToolTipText("Filter inventory by Business Outlet");
+        outletFilterCombo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                int idx = zoneFilterCombo.getSelectedIndex();
-                String[] codes = {"ALL", "FOOD", "ELEC", "FASH", "GROC"};
-                activeZoneFilter = codes[idx];
+                if (updatingCombo) return;
+                Object sel = outletFilterCombo.getSelectedItem();
+                if (sel == null || "ALL OUTLETS".equals(sel.toString())) {
+                    activeOutletFilter = "ALL";
+                } else {
+                    activeOutletFilter = sel.toString().split(" ")[0].trim();
+                }
                 refreshTableData();
             }
         });
-        leftFilter.add(zoneFilterCombo);
+        leftFilter.add(outletFilterCombo);
         row1.add(leftFilter, BorderLayout.WEST);
 
         // Action Buttons on Right
@@ -206,7 +211,7 @@ public class ProductsPanel extends JPanel implements InventoryListener {
 
         // 2. Center Area (CardLayout: Table vs Friendly Empty State)
         String[] columnNames = {
-            "ID", "Product Name", "Zone", "Price (\u20B9)", "Stock",
+            "ID", "Product Name", "Outlet / Category", "Price (INR)", "Stock",
             "Stock Bar", "ADS", "Days Left", "Urgency", "Actions"
         };
 
@@ -437,22 +442,34 @@ public class ProductsPanel extends JPanel implements InventoryListener {
 
     private void resetFilters() {
         searchField.setText("");
-        zoneFilterCombo.setSelectedIndex(0);
-        activeZoneFilter = "ALL";
+        if (outletFilterCombo.getItemCount() > 0) outletFilterCombo.setSelectedIndex(0);
+        activeOutletFilter = "ALL";
         activeUrgencyFilter = "ALL";
         updateChipAppearance();
         refreshTableData();
     }
 
-    public void filterByZone(String zoneCode) {
-        if ("FOOD".equals(zoneCode)) zoneFilterCombo.setSelectedIndex(1);
-        else if ("ELEC".equals(zoneCode)) zoneFilterCombo.setSelectedIndex(2);
-        else if ("FASH".equals(zoneCode)) zoneFilterCombo.setSelectedIndex(3);
-        else if ("GROC".equals(zoneCode)) zoneFilterCombo.setSelectedIndex(4);
-        else zoneFilterCombo.setSelectedIndex(0);
-
-        this.activeZoneFilter = zoneCode != null ? zoneCode : "ALL";
+    public void filterByOutlet(String outletCode) {
+        this.activeOutletFilter = outletCode != null ? outletCode.toUpperCase() : "ALL";
+        reloadOutletCombo();
         refreshTableData();
+    }
+
+    private void reloadOutletCombo() {
+        updatingCombo = true;
+        outletFilterCombo.removeAllItems();
+        outletFilterCombo.addItem("ALL OUTLETS");
+        int selectIdx = 0;
+        int idx = 1;
+        for (Outlet o : mediator.getInventoryManager().getOutlets().values()) {
+            outletFilterCombo.addItem(o.getOutletCode() + " - " + o.getName());
+            if (o.getOutletCode().equalsIgnoreCase(activeOutletFilter)) {
+                selectIdx = idx;
+            }
+            idx++;
+        }
+        outletFilterCombo.setSelectedIndex(selectIdx);
+        updatingCombo = false;
     }
 
     public void openRecordSaleDialog() {
@@ -477,6 +494,7 @@ public class ProductsPanel extends JPanel implements InventoryListener {
 
     @Override
     public void onInventoryUpdated() {
+        reloadOutletCombo();
         refreshTableData();
     }
 
@@ -492,11 +510,8 @@ public class ProductsPanel extends JPanel implements InventoryListener {
                 : new ArrayList<Product>(mediator.getInventoryManager().getAlphabeticalCatalog().values());
 
         for (Product p : products) {
-            if (!"ALL".equals(activeZoneFilter)) {
-                ShopZone z = mediator.getInventoryManager().getZone(activeZoneFilter);
-                if (z == null || !z.hasProduct(p.getId())) {
-                    continue;
-                }
+            if (!"ALL".equals(activeOutletFilter) && !activeOutletFilter.equalsIgnoreCase(p.getOutletCode())) {
+                continue;
             }
 
             int daysLeft = mediator.getInventoryManager().getDemandPredictor().estimateDaysUntilStockout(p);
@@ -511,7 +526,7 @@ public class ProductsPanel extends JPanel implements InventoryListener {
             tableModel.addRow(new Object[]{
                 p.getId(),
                 p.getName() + typeBadge,
-                p.getCategory(),
+                p.getOutletCode() + " · " + p.getCategory(),
                 String.format("\u20B9%.2f", p.getPrice()),
                 p.getStock(),
                 p.getStock(),
