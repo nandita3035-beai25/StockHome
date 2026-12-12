@@ -62,11 +62,11 @@ public final class ConsoleAnimation {
      */
     public static void playIntroAnimation() {
         if (!animationsEnabled) {
-            System.out.println(ConsoleColors.bold("=== WELCOME TO MALL OF TOMORROW ==="));
+            System.out.println(ConsoleColors.bold("=== WELCOME TO STOCKHOME INVENTORY INTELLIGENCE ==="));
             return;
         }
 
-        System.out.println("\n" + ConsoleColors.cyan("Connecting to Mall Mainframe Systems..."));
+        System.out.println("\n" + ConsoleColors.cyan("Connecting to StockHome Multi-Outlet Engine..."));
         sleepMs(400);
 
         // Rising Shutter Animation: 6 frames of rolling security gates
