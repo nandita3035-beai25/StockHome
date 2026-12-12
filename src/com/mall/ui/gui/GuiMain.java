@@ -6,9 +6,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * Dedicated Graphical Launcher for "Mall of Tomorrow".
- * Initializes inventory model, seeds realistic retail data,
- * and launches the animated Splash Screen leading into the MainFrame.
+ * Dedicated Graphical Launcher for StockHome Multi-Business Inventory Intelligence.
  */
 public class GuiMain {
 
@@ -38,7 +36,7 @@ public class GuiMain {
         } catch (Exception ignored) {
         }
         if (!loadedFromDb) {
-            DataSeeder.seedMallData(manager);
+            DataSeeder.seedDemoData(manager);
         }
 
         // Launch on Event Dispatch Thread (EDT)

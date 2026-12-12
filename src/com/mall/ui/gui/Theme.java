@@ -55,13 +55,13 @@ public final class Theme {
     public static Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 11);
     public static Font FONT_MONO = new Font("Consolas", Font.PLAIN, 12);
 
-    // Accent Colors (High-contrast tuned)
-    public static final Color GOLD = new Color(229, 184, 66);
-    public static final Color TEAL = new Color(0, 195, 225);
-    public static final Color INDIGO = new Color(92, 124, 250);
-    public static final Color GREEN_SAFE = new Color(46, 184, 92);
-    public static final Color YELLOW_WARN = new Color(235, 160, 10);
-    public static final Color RED_ALERT = new Color(235, 64, 52);
+    // Accent Colors (StockHome Deep Forest Green, Muted Sage & Muted Gold palette)
+    public static final Color GOLD = new Color(201, 170, 117);        // #C9AA75 Muted Gold
+    public static final Color TEAL = new Color(41, 72, 61);           // #29483D Deep Forest Green
+    public static final Color INDIGO = new Color(130, 157, 137);      // #829D89 Muted Sage
+    public static final Color GREEN_SAFE = new Color(46, 138, 86);
+    public static final Color YELLOW_WARN = new Color(208, 146, 30);
+    public static final Color RED_ALERT = new Color(196, 62, 54);
 
     static {
         rebuildFonts();
@@ -121,61 +121,61 @@ public final class Theme {
         }
     }
 
-    // Dynamic Color Getters (Readable contrast in both Light and Dark themes)
+    // Dynamic Color Getters (Warm Ivory / Soft Mist Green light mode + Deep Forest dark mode)
     public static Color bg() {
-        return darkMode ? new Color(11, 17, 30) : new Color(242, 245, 250);
+        return darkMode ? new Color(19, 32, 27) : new Color(245, 243, 236); // #F5F3EC Warm Ivory
     }
 
     public static Color sidebarBg() {
-        return darkMode ? new Color(8, 12, 22) : new Color(233, 238, 246);
+        return darkMode ? new Color(14, 24, 20) : new Color(221, 230, 219); // #DDE6DB Soft Mist Green
     }
 
     public static Color headerBg() {
-        return darkMode ? new Color(15, 23, 42) : new Color(255, 255, 255);
+        return darkMode ? new Color(24, 41, 35) : new Color(255, 255, 255);
     }
 
     public static Color cardBg() {
-        return darkMode ? new Color(21, 31, 49) : new Color(255, 255, 255);
+        return darkMode ? new Color(29, 49, 42) : new Color(255, 255, 255);
     }
 
     public static Color cardBgHover() {
-        return darkMode ? new Color(30, 44, 68) : new Color(244, 247, 252);
+        return darkMode ? new Color(39, 64, 55) : new Color(236, 242, 234);
     }
 
     public static Color cardBorder() {
-        return darkMode ? new Color(45, 62, 88) : new Color(214, 222, 234);
+        return darkMode ? new Color(62, 92, 80) : new Color(205, 217, 204);
     }
 
     public static Color shadowColor() {
-        return darkMode ? new Color(0, 0, 0, 75) : new Color(15, 23, 42, 22);
+        return darkMode ? new Color(0, 0, 0, 70) : new Color(41, 72, 61, 20);
     }
 
     public static Color text() {
-        return darkMode ? new Color(240, 244, 248) : new Color(24, 33, 48);
+        return darkMode ? new Color(244, 242, 236) : new Color(24, 34, 30);
     }
 
     public static Color textMuted() {
-        return darkMode ? new Color(148, 163, 184) : new Color(86, 102, 124);
+        return darkMode ? new Color(165, 184, 173) : new Color(92, 110, 101);
     }
 
     public static Color accentText() {
-        return darkMode ? TEAL : new Color(0, 125, 165);
+        return darkMode ? new Color(156, 189, 165) : new Color(41, 72, 61);
     }
 
     public static Color titleAccent() {
-        return darkMode ? GOLD : new Color(172, 120, 10);
+        return darkMode ? GOLD : new Color(41, 72, 61);
     }
 
     public static Color inputBg() {
-        return darkMode ? new Color(14, 21, 35) : new Color(250, 252, 255);
+        return darkMode ? new Color(22, 36, 31) : new Color(252, 251, 247);
     }
 
     public static Color rowHoverBg() {
-        return darkMode ? new Color(32, 47, 74) : new Color(236, 242, 252);
+        return darkMode ? new Color(36, 58, 50) : new Color(235, 241, 233);
     }
 
     public static Color rowSelectionBg() {
-        return darkMode ? new Color(38, 61, 96) : new Color(216, 230, 250);
+        return darkMode ? new Color(45, 76, 65) : new Color(221, 230, 219);
     }
 
     /**
@@ -333,7 +333,7 @@ public final class Theme {
                     g2.drawRoundRect(9, 1, 6, 6, 2, 2);
                     g2.drawRoundRect(1, 9, 6, 6, 2, 2);
                     g2.fillRoundRect(9, 9, 6, 6, 2, 2);
-                } else if ("MALL_MAP".equals(kind)) {
+                } else if ("NETWORK".equals(kind) || "MALL_MAP".equals(kind)) {
                     g2.drawRect(1, 2, 14, 12);
                     g2.drawLine(8, 2, 8, 14);
                     g2.drawLine(1, 8, 15, 8);

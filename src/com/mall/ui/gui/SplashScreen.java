@@ -62,38 +62,35 @@ public class SplashScreen extends JWindow {
         int w = getWidth();
         int h = getHeight();
 
-        // Dark navy mall background
-        g2.setColor(new Color(11, 17, 30));
+        // Deep Forest Green architectural backdrop
+        g2.setColor(new Color(41, 72, 61));
         g2.fillRect(0, 0, w, h);
 
-        // Gold border
-        g2.setColor(Theme.GOLD);
+        // Muted Gold border
+        g2.setColor(new Color(201, 170, 117));
         g2.setStroke(new BasicStroke(3));
         g2.drawRoundRect(2, 2, w - 5, h - 5, 20, 20);
 
-        // Neon Glow effect for title based on progress
         float alpha = Math.min(1.0f, progress / 70.0f);
-        g2.setColor(new Color(0, 229, 255, (int) (alpha * 255)));
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        String title = "MALL OF TOMORROW";
+        g2.setColor(new Color(245, 243, 236, (int) (alpha * 255)));
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        String title = "STOCKHOME";
         int titleWidth = g2.getFontMetrics().stringWidth(title);
         g2.drawString(title, (w - titleWidth) / 2, 85);
 
         // Subtitle
-        g2.setColor(new Color(229, 184, 66, (int) (alpha * 255)));
+        g2.setColor(new Color(201, 170, 117, (int) (alpha * 255)));
         g2.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        String subtitle = "SMART INVENTORY DEMAND PREDICTOR";
+        String subtitle = "MULTI-BUSINESS INVENTORY DEMAND PREDICTOR";
         int subWidth = g2.getFontMetrics().stringWidth(subtitle);
         g2.drawString(subtitle, (w - subWidth) / 2, 115);
 
-        // Rising Storefront Shutter Simulation Area
         int shutterX = 40;
         int shutterY = 145;
         int shutterW = w - 80;
         int shutterH = 140;
 
-        // Background behind shutter (illuminated store interior)
-        g2.setColor(new Color(20, 32, 54));
+        g2.setColor(new Color(28, 49, 42));
         g2.fillRect(shutterX, shutterY, shutterW, shutterH);
 
         // Glowing storefront interior lights
