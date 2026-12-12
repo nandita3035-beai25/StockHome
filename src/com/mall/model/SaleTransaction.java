@@ -4,19 +4,16 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 /**
- * Model class recording an individual sale transaction event.
- * Instances of this class are stored in a LIFO Deque (Stack)
- * to support the "Undo Last Sale" feature.
- * 
- * Demonstrates:
- * - OOP: Encapsulation, immutable transaction state
- * - Static counter for unique transaction sequence IDs
+ * Model class recording an individual sale transaction event at an outlet.
+ * Stored in a LIFO Deque (ArrayDeque) to support Undo Last Sale.
  */
 public class SaleTransaction {
     private static long transactionSequence = 1000L;
 
     private final long transactionId;
     private final String productId;
+    private final String sku;
+    private final String outletCode;
     private final String productName;
     private final int quantity;
     private final double unitPrice;
@@ -24,8 +21,15 @@ public class SaleTransaction {
     private final long timestamp;
 
     public SaleTransaction(String productId, String productName, int quantity, double unitPrice) {
+        this(productId, productId, "DEFAULT", productName, quantity, unitPrice);
+    }
+
+    public SaleTransaction(String productId, String sku, String outletCode,
+                           String productName, int quantity, double unitPrice) {
         this.transactionId = ++transactionSequence;
         this.productId = productId;
+        this.sku = (sku == null || sku.trim().isEmpty()) ? productId : sku;
+        this.outletCode = (outletCode == null || outletCode.trim().isEmpty()) ? "DEFAULT" : outletCode;
         this.productName = productName;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
@@ -39,6 +43,14 @@ public class SaleTransaction {
 
     public String getProductId() {
         return productId;
+    }
+
+    public String getSku() {
+        return sku;
+    }
+
+    public String getOutletCode() {
+        return outletCode;
     }
 
     public String getProductName() {
@@ -68,7 +80,7 @@ public class SaleTransaction {
 
     @Override
     public String toString() {
-        return String.format("Tx #%d: Sold %d x '%s' (₹%.2f ea) = ₹%.2f at %s",
-                transactionId, quantity, productName, unitPrice, totalAmount, getFormattedTimestamp());
+        return String.format("Tx #%d [%s]: Sold %d x '%s' (INR %.2f ea) = INR %.2f at %s",
+                transactionId, outletCode, quantity, productName, unitPrice, totalAmount, getFormattedTimestamp());
     }
 }
