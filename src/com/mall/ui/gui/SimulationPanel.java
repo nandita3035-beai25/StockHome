@@ -16,7 +16,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
@@ -88,9 +87,8 @@ public class SimulationPanel extends JPanel implements InventoryListener {
             public void actionPerformed(ActionEvent e) {
                 mediator.getInventoryManager().nextDay();
                 mediator.notifyInventoryUpdated();
-                JOptionPane.showMessageDialog(SimulationPanel.this,
-                    "Day closed successfully! Today's sales archived into 14-day history and counters reset.",
-                    "Next Day Rolled", JOptionPane.INFORMATION_MESSAGE);
+                mediator.showToast(ToastManager.ToastType.SUCCESS, "Next Day Rolled",
+                        "Day closed: today's sales archived into 14-day history and reset.");
             }
         });
         leftControl.add(nextDayBtn);

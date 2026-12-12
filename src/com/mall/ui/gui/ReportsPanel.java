@@ -139,6 +139,17 @@ public class ReportsPanel extends JPanel implements InventoryListener {
 
         add(tabbedPane, BorderLayout.CENTER);
 
+        Theme.addThemeChangeListener(new Runnable() {
+            @Override
+            public void run() {
+                Theme.styleTable(topSellersTable);
+                Theme.styleTable(slowMoversTable);
+                Theme.styleTable(deadStockTable);
+                Theme.styleTable(matrixTable);
+                repaint();
+            }
+        });
+
         refreshReports();
     }
 
@@ -149,15 +160,7 @@ public class ReportsPanel extends JPanel implements InventoryListener {
                 return false;
             }
         };
-        table.setFont(Theme.FONT_BODY);
-        table.setRowHeight(30);
-        table.setShowGrid(true);
-        table.setGridColor(Theme.cardBorder());
-        table.setBackground(Theme.cardBg());
-        table.setForeground(Theme.text());
-        table.getTableHeader().setFont(Theme.FONT_BODY_BOLD);
-        table.getTableHeader().setBackground(Theme.headerBg());
-        table.getTableHeader().setForeground(Theme.GOLD);
+        Theme.styleTable(table);
         return table;
     }
 

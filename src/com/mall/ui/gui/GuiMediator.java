@@ -21,12 +21,17 @@ public class GuiMediator {
         void onTruckDispatched(String targetZoneCode);
     }
 
+    public interface ToastListener {
+        void onToast(ToastManager.ToastType type, String title, String message);
+    }
+
     private final InventoryManager inventoryManager;
     private SimulationService simulationService;
     private Thread simulationThread;
     private final List<InventoryListener> listeners;
     private Navigator navigator;
     private DeliveryTruckListener deliveryTruckListener;
+    private ToastListener toastListener;
 
     public GuiMediator(InventoryManager inventoryManager) {
         this.inventoryManager = inventoryManager;
@@ -64,8 +69,12 @@ public class GuiMediator {
         }
     }
 
-    private synchronized void fireListeners() {
-        for (InventoryListener listener : listeners) {
+    private void fireListeners() {
+        List<InventoryListener> snapshot;
+        synchronized (this) {
+            snapshot = new ArrayList<InventoryListener>(listeners);
+        }
+        for (InventoryListener listener : snapshot) {
             try {
                 listener.onInventoryUpdated();
             } catch (Exception e) {
@@ -78,9 +87,18 @@ public class GuiMediator {
         this.navigator = navigator;
     }
 
-    public void navigateTo(String screenName, Object parameter) {
+    public void navigateTo(final String screenName, final Object parameter) {
         if (navigator != null) {
-            navigator.navigateTo(screenName, parameter);
+            if (SwingUtilities.isEventDispatchThread()) {
+                navigator.navigateTo(screenName, parameter);
+            } else {
+                SwingUtilities.invokeLater(new Runnable() {
+                    @Override
+                    public void run() {
+                        navigator.navigateTo(screenName, parameter);
+                    }
+                });
+            }
         }
     }
 
@@ -88,9 +106,28 @@ public class GuiMediator {
         this.deliveryTruckListener = listener;
     }
 
-    public void dispatchDeliveryTruck(String targetZoneCode) {
+    public void dispatchDeliveryTruck(final String targetZoneCode) {
         if (deliveryTruckListener != null) {
-            deliveryTruckListener.onTruckDispatched(targetZoneCode);
+            if (SwingUtilities.isEventDispatchThread()) {
+                deliveryTruckListener.onTruckDispatched(targetZoneCode);
+            } else {
+                SwingUtilities.invokeLater(new Runnable() {
+                    @Override
+                    public void run() {
+                        deliveryTruckListener.onTruckDispatched(targetZoneCode);
+                    }
+                });
+            }
+        }
+    }
+
+    public void setToastListener(ToastListener listener) {
+        this.toastListener = listener;
+    }
+
+    public void showToast(ToastManager.ToastType type, String title, String message) {
+        if (toastListener != null) {
+            toastListener.onToast(type, title, message);
         }
     }
 
@@ -104,6 +141,10 @@ public class GuiMediator {
 
     public synchronized SimulationService getSimulationService() {
         return simulationService;
+    }
+
+    public synchronized Thread getSimulationThread() {
+        return simulationThread;
     }
 
     public synchronized void startSimulation() {
@@ -133,7 +174,6 @@ public class GuiMediator {
 
         if (threadToStop != null) {
             threadToStop.interrupt();
-            // Join with a short timeout off the Event Dispatch Thread (EDT) via helper thread
             new Thread(new Runnable() {
                 @Override
                 public void run() {

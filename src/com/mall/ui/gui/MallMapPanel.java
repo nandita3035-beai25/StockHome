@@ -353,24 +353,40 @@ public class MallMapPanel extends JPanel implements InventoryListener, GuiMediat
         }
 
         // 8. Bottom Map Legend
+        int legW = w - 2 * marginX;
         g2.setColor(Theme.cardBg());
-        g2.fillRoundRect(marginX, h - 35, w - 2 * marginX, 26, 10, 10);
+        g2.fillRoundRect(marginX, h - 36, legW, 28, 10, 10);
         g2.setColor(Theme.cardBorder());
-        g2.drawRoundRect(marginX, h - 35, w - 2 * marginX, 26, 10, 10);
+        g2.drawRoundRect(marginX, h - 36, legW, 28, 10, 10);
 
         g2.setFont(Theme.FONT_SMALL);
+        int lx = marginX + 14;
+        int ly = h - 18;
         g2.setColor(Theme.text());
-        g2.drawString("MALL HEALTH MAP: ", marginX + 16, h - 18);
+        g2.drawString("MALL HEALTH:", lx, ly);
+        lx += 100;
 
         g2.setColor(Theme.GREEN_SAFE);
-        g2.drawString("O  SAFE (>5 Days)", marginX + 150, h - 18);
-        g2.setColor(Theme.YELLOW_WARN);
-        g2.drawString("O  WARNING (<=5 Days)", marginX + 280, h - 18);
-        g2.setColor(Theme.RED_ALERT);
-        g2.drawString("O  CRITICAL (<=2 Days / Pulsing)", marginX + 440, h - 18);
+        g2.fillOval(lx, ly - 9, 9, 9);
+        g2.setColor(Theme.text());
+        g2.drawString("SAFE (>5d)", lx + 14, ly);
+        lx += 98;
 
-        g2.setColor(Theme.TEAL);
-        g2.drawString("(TIP: Click any store to view its inventory)", w - marginX - 250, h - 18);
+        g2.setColor(Theme.YELLOW_WARN);
+        g2.fillOval(lx, ly - 9, 9, 9);
+        g2.setColor(Theme.text());
+        g2.drawString("WARNING (<=5d)", lx + 14, ly);
+        lx += 126;
+
+        g2.setColor(Theme.RED_ALERT);
+        g2.fillOval(lx, ly - 9, 9, 9);
+        g2.setColor(Theme.text());
+        g2.drawString("CRITICAL (<=2d, Pulsing)", lx + 14, ly);
+
+        g2.setColor(Theme.accentText());
+        String tip = "Click any boutique to open shelves";
+        int tipW = g2.getFontMetrics().stringWidth(tip);
+        g2.drawString(tip, w - marginX - tipW - 14, ly);
 
         g2.dispose();
     }
@@ -378,21 +394,20 @@ public class MallMapPanel extends JPanel implements InventoryListener, GuiMediat
     private void renderStore(Graphics2D g2, Rectangle r, String tag, String title, 
                             String code, ShopZone zone, Color accentColor) {
         boolean isHovered = code.equals(hoveredZone);
-        UrgencyLevel health = zone != null ? zone.getZoneStockHealth() : UrgencyLevel.SAFE;
+        UrgencyLevel health = mediator.getInventoryManager().getZoneStockHealth(zone);
 
-        // Health Glow & Pulse
+        // Health Glow & Pulse (pulsing ONLY for critical shops)
         Color glowColor;
         if (health == UrgencyLevel.CRITICAL) {
-            glowColor = new Color(255, 59, 48, (int) (pulseAlpha * 255));
+            glowColor = new Color(Theme.RED_ALERT.getRed(), Theme.RED_ALERT.getGreen(), Theme.RED_ALERT.getBlue(), (int) (pulseAlpha * 255));
+            // Pulsing outer alert ring for critical shop only
+            g2.setColor(new Color(Theme.RED_ALERT.getRed(), Theme.RED_ALERT.getGreen(), Theme.RED_ALERT.getBlue(), (int) (pulseAlpha * 90)));
+            g2.fillRoundRect(r.x - 10, r.y - 10, r.width + 20, r.height + 20, 26, 26);
         } else if (health == UrgencyLevel.WARNING) {
-            glowColor = new Color(255, 179, 0, 160);
+            glowColor = Theme.YELLOW_WARN;
         } else {
-            glowColor = new Color(52, 199, 89, 140);
+            glowColor = Theme.GREEN_SAFE;
         }
-
-        // Draw Outer Glow Halo
-        g2.setColor(new Color(glowColor.getRed(), glowColor.getGreen(), glowColor.getBlue(), 30));
-        g2.fillRoundRect(r.x - 8, r.y - 8, r.width + 16, r.height + 16, 24, 24);
 
         // Store interior background
         g2.setColor(isHovered ? Theme.cardBgHover() : Theme.cardBg());
@@ -425,16 +440,17 @@ public class MallMapPanel extends JPanel implements InventoryListener, GuiMediat
 
         g2.setColor(Theme.text());
         g2.setFont(Theme.FONT_BODY);
-        g2.drawString("Inventory Items: " + totalItems + " SKUs", r.x + 16, r.y + 65);
-        g2.drawString("Total Units In-Stock: " + totalStock, r.x + 16, r.y + 88);
+        g2.drawString("Inventory Items: " + totalItems + " SKUs", r.x + 16, r.y + 62);
+        g2.drawString("Total Units In-Stock: " + totalStock, r.x + 16, r.y + 84);
 
         // Status Badge Pill
         int badgeX = r.x + 16;
-        int badgeY = r.y + 108;
+        int badgeY = r.y + 104;
         g2.setColor(new Color(glowColor.getRed(), glowColor.getGreen(), glowColor.getBlue(), 35));
-        g2.fillRoundRect(badgeX, badgeY, 140, 24, 10, 10);
+        g2.fillRoundRect(badgeX, badgeY, 150, 24, 10, 10);
         g2.setColor(glowColor);
-        g2.drawRoundRect(badgeX, badgeY, 140, 24, 10, 10);
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawRoundRect(badgeX, badgeY, 150, 24, 10, 10);
 
         g2.setFont(Theme.FONT_BODY_BOLD);
         g2.drawString("STATUS: " + health.getLabel(), badgeX + 12, badgeY + 17);
@@ -444,18 +460,19 @@ public class MallMapPanel extends JPanel implements InventoryListener, GuiMediat
         ShopZone zone = mediator.getInventoryManager().getZone(zoneCode);
         if (zone == null) return;
 
+        UrgencyLevel health = mediator.getInventoryManager().getZoneStockHealth(zone);
         String title = zone.getName() + " (" + zone.getCategory() + ")";
         String line1 = "Total Products: " + zone.getProductCount() + " SKUs";
         String line2 = "Units on Hand: " + zone.getTotalStockCount() + " units";
-        String line3 = "Health State: " + zone.getZoneStockHealth().getLabel();
-        String line4 = "-> Click to inspect items";
+        String line3 = "Health State: " + health.getLabel();
+        String line4 = "-> Click to open shelves";
 
-        int boxW = 210;
+        int boxW = 225;
         int boxH = 95;
         int bx = Math.min(pt.x + 15, getWidth() - boxW - 10);
         int by = Math.min(pt.y + 15, getHeight() - boxH - 10);
 
-        g2.setColor(new Color(15, 23, 42, 235));
+        g2.setColor(new Color(15, 23, 42, 238));
         g2.fillRoundRect(bx, by, boxW, boxH, 12, 12);
         g2.setColor(Theme.GOLD);
         g2.setStroke(new BasicStroke(1.5f));
@@ -470,8 +487,8 @@ public class MallMapPanel extends JPanel implements InventoryListener, GuiMediat
         g2.drawString(line1, bx + 10, by + 36);
         g2.drawString(line2, bx + 10, by + 52);
 
-        Color hCol = zone.getZoneStockHealth() == UrgencyLevel.CRITICAL ? Theme.RED_ALERT :
-                     zone.getZoneStockHealth() == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE;
+        Color hCol = health == UrgencyLevel.CRITICAL ? Theme.RED_ALERT :
+                     health == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE;
         g2.setColor(hCol);
         g2.drawString(line3, bx + 10, by + 68);
 
