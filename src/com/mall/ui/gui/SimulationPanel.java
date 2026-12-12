@@ -160,10 +160,10 @@ public class SimulationPanel extends JPanel implements InventoryListener {
         JPanel barsList = new JPanel(new GridLayout(4, 1, 0, 12));
         barsList.setOpaque(false);
 
-        barBurger = new LiveProductBar("F101", "Artisan Burger Combo (Food Court)", 60);
-        barEarbuds = new LiveProductBar("E201", "Aero ANC Earbuds (Electronics)", 40);
-        barJacket = new LiveProductBar("S301", "Vintage Denim Jacket (Fashion)", 30);
-        barMilk = new LiveProductBar("G401", "Farm Fresh Organic Milk (Grocery)", 80);
+        barBurger = new LiveProductBar("FMN-MILK1L", "Farm Fresh A2 Milk 1L (FreshMart North)", 120);
+        barEarbuds = new LiveProductBar("TH-EARBD", "Nordic Studio ANC Headphones (TechHub)", 50);
+        barJacket = new LiveProductBar("UWM-LINEN", "Washed Linen Overshirt (UrbanWear Main)", 60);
+        barMilk = new LiveProductBar("FMC-BREAD", "Ancient Grain Sourdough (FreshMart Central)", 60);
 
         barsList.add(barBurger);
         barsList.add(barEarbuds);

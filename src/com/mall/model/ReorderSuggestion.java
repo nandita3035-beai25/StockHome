@@ -53,8 +53,8 @@ public class ReorderSuggestion implements Comparable<ReorderSuggestion> {
 
     @Override
     public int compareTo(ReorderSuggestion other) {
-        if (this.urgency.getPriorityWeight() != other.urgency.getPriorityWeight()) {
-            return Integer.compare(this.urgency.getPriorityWeight(), other.urgency.getPriorityWeight());
+        if (this.urgency.getPriorityRank() != other.urgency.getPriorityRank()) {
+            return Integer.compare(this.urgency.getPriorityRank(), other.urgency.getPriorityRank());
         }
         if (this.daysUntilStockout != other.daysUntilStockout) {
             return Integer.compare(this.daysUntilStockout, other.daysUntilStockout);

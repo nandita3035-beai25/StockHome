@@ -1,10 +1,13 @@
 package com.mall.util;
 
+import com.mall.model.Business;
 import com.mall.model.NonPerishableProduct;
+import com.mall.model.Outlet;
 import com.mall.model.PerishableProduct;
 import com.mall.model.Product;
 import com.mall.model.ReorderSuggestion;
-import com.mall.model.ShopZone;
+import com.mall.model.StockTransfer;
+import com.mall.model.TransferRecommendation;
 import com.mall.model.UrgencyLevel;
 import com.mall.service.DatabaseConnection;
 import com.mall.service.DemandPredictor;
@@ -22,8 +25,8 @@ import java.util.List;
 import java.util.PriorityQueue;
 
 /**
- * Automated verification harness for StockHome formulas, collections,
- * Streams, multithreading pause/resume, file I/O, and JDBC fallback.
+ * Automated verification harness for StockHome Multi-Business & Multi-Outlet formulas,
+ * collections, Smart Stock Transfers, Streams, pause/resume threads, CSV I/O, and JDBC fallback.
  */
 public class SelfCheck {
 
@@ -32,13 +35,15 @@ public class SelfCheck {
 
     public static void main(String[] args) {
         System.out.println("==================================================================");
-        System.out.println("       STOCKHOME SELF-CHECK VERIFICATION HARNESS (JAVA 8)         ");
+        System.out.println("     STOCKHOME SELF-CHECK VERIFICATION HARNESS (MULTI-OUTLET)     ");
         System.out.println("==================================================================");
 
+        testBusinessAndOutletCreationAndCrud();
         testSimpleAverageDailySales();
         testDaysUntilStockoutAndEdgeCases();
         testReorderPointAndSuggestedQuantity();
         testPriorityQueueUrgencyRanking();
+        testSmartStockTransferLogic();
         testUndoRestoresStockAndTodaysSales();
         testCloseDayKeepsHistoryAt14();
         testStreamApiQueries();
@@ -65,11 +70,33 @@ public class SelfCheck {
         }
     }
 
+    private static void testBusinessAndOutletCreationAndCrud() {
+        InventoryManager manager = new InventoryManager();
+        Business biz = new Business("BIZ-PHARM", "MedCare Pharmacy", "Pharmacy", "Riya");
+        Outlet o1 = new Outlet("MC-1", "BIZ-PHARM", "MedCare East", "Sector 10");
+        Outlet o2 = new Outlet("MC-2", "BIZ-PHARM", "MedCare West", "Sector 20");
+        manager.registerBusiness(biz);
+        manager.registerOutlet(o1);
+        manager.registerOutlet(o2);
+        try {
+            Product item = new PerishableProduct("MC1-VIT", "VITC", "Vitamin C Pack", 180.0, 25, "Pharmacy", "box", "Expiry 2027", 90, Arrays.asList(4, 6));
+            manager.addProduct("MC-1", item);
+            Product found = manager.getProductById("MC1-VIT");
+            boolean ok = biz.getOutletCount() == 2 && found != null && "MC-1".equals(found.getOutletCode());
+            manager.removeProduct("MC1-VIT");
+            boolean removed = o1.getProductCount() == 0;
+            printResult("Business & Outlet Creation + Product CRUD", ok && removed,
+                    String.format("outlets=%d, removed=%s", biz.getOutletCount(), removed));
+        } catch (Exception e) {
+            printResult("Business & Outlet Creation + Product CRUD", false, e.getMessage());
+        }
+    }
+
     private static void testSimpleAverageDailySales() {
         DemandPredictor predictor = new DemandPredictor();
         predictor.setDemandMultiplier(1.0);
-        List<Integer> hist = Arrays.asList(10, 20, 30); // sum = 60, days = 3 -> avg = 20.0
-        Product p = new PerishableProduct("T1", "Test Salad", 120.0, 50, "Food", 3, hist);
+        List<Integer> hist = Arrays.asList(10, 20, 30); // avg = 20.0
+        Product p = new PerishableProduct("T1", "Test Salad", 120.0, 50, "Grocery", 3, hist);
 
         double adsModel = p.calculateAverageDailySales();
         double adsPredictor = predictor.calculateAverageDailySales(p);
@@ -89,15 +116,15 @@ public class SelfCheck {
         DemandPredictor predictor = new DemandPredictor();
         predictor.setDemandMultiplier(1.0);
 
-        Product normal = new PerishableProduct("T2", "Test Juice", 60.0, 50, "Food", 3, Arrays.asList(10, 20, 30));
-        Product zeroStock = new PerishableProduct("T3", "Out Of Stock", 60.0, 0, "Food", 3, Arrays.asList(5, 5));
-        Product emptyHist = new NonPerishableProduct("T4", "New Item", 500.0, 15, "Gadgets", 12, Collections.<Integer>emptyList());
-        Product zeroDemand = new NonPerishableProduct("T5", "Zero Sales", 500.0, 15, "Gadgets", 12, Arrays.asList(0, 0, 0));
+        Product normal = new PerishableProduct("T2", "Test Juice", 60.0, 50, "Grocery", 3, Arrays.asList(10, 20, 30));
+        Product zeroStock = new PerishableProduct("T3", "Out Of Stock", 60.0, 0, "Grocery", 3, Arrays.asList(5, 5));
+        Product emptyHist = new NonPerishableProduct("T4", "New Item", 500.0, 15, "Electronics", 12, Collections.<Integer>emptyList());
+        Product zeroDemand = new NonPerishableProduct("T5", "Zero Sales", 500.0, 15, "Electronics", 12, Arrays.asList(0, 0, 0));
 
-        int dNormal = predictor.estimateDaysUntilStockout(normal);       // floor(50/20) = 2
-        int dZeroStock = predictor.estimateDaysUntilStockout(zeroStock); // 0
-        int dEmpty = predictor.estimateDaysUntilStockout(emptyHist);     // 999
-        int dZeroDemand = predictor.estimateDaysUntilStockout(zeroDemand); // 999
+        int dNormal = predictor.estimateDaysUntilStockout(normal);
+        int dZeroStock = predictor.estimateDaysUntilStockout(zeroStock);
+        int dEmpty = predictor.estimateDaysUntilStockout(emptyHist);
+        int dZeroDemand = predictor.estimateDaysUntilStockout(zeroDemand);
 
         boolean ok = (dNormal == 2) && (dZeroStock == 0) && (dEmpty == 999) && (dZeroDemand == 999);
         printResult("Stockout Days & Zero/Empty Edge Cases", ok,
@@ -109,9 +136,7 @@ public class SelfCheck {
         DemandPredictor predictor = new DemandPredictor();
         predictor.setDemandMultiplier(1.0);
 
-        // ADS = 20.0, Perishable leadTime = 2, safetyStock = ceil(20 * 1.5) = 30
-        // ROP = (20 * 2) + 30 = 70.0; stock = 50 -> suggestedQty = ceil(70 - 50) = 20
-        Product p = new PerishableProduct("T6", "Fresh Milk", 65.0, 50, "Food", 3, Arrays.asList(10, 20, 30));
+        Product p = new PerishableProduct("T6", "Fresh Milk", 65.0, 50, "Grocery", 3, Arrays.asList(10, 20, 30));
         ReorderSuggestion sug = predictor.evaluateReorder(p);
 
         boolean ok = Math.abs(sug.getReorderPoint() - 70.0) < 0.0001
@@ -128,16 +153,13 @@ public class SelfCheck {
     private static void testPriorityQueueUrgencyRanking() {
         InventoryManager manager = new InventoryManager();
         manager.getDemandPredictor().setDemandMultiplier(1.0);
-        ShopZone z = new ShopZone("FOOD", "Food Court", "Food");
-        manager.registerZone(z);
+        manager.registerBusiness(new Business("BIZ1", "FreshMart", "Grocery"));
+        manager.registerOutlet(new Outlet("OUT1", "BIZ1", "North", "Sector 1"));
 
         try {
-            // Safe: 200 units, ADS=10 -> 20 days
-            manager.addProduct("FOOD", new PerishableProduct("S1", "Safe Item", 50.0, 200, "Food", 3, Arrays.asList(10, 10)));
-            // Critical: 15 units, ADS=10 -> 1 day
-            manager.addProduct("FOOD", new PerishableProduct("C1", "Critical Item", 50.0, 15, "Food", 3, Arrays.asList(10, 10)));
-            // Warning: 40 units, ADS=10 -> 4 days
-            manager.addProduct("FOOD", new PerishableProduct("W1", "Warning Item", 50.0, 40, "Food", 3, Arrays.asList(10, 10)));
+            manager.addProduct("OUT1", new PerishableProduct("S1", "Safe Item", 50.0, 200, "Grocery", 3, Arrays.asList(10, 10)));
+            manager.addProduct("OUT1", new PerishableProduct("C1", "Critical Item", 50.0, 15, "Grocery", 3, Arrays.asList(10, 10)));
+            manager.addProduct("OUT1", new PerishableProduct("W1", "Warning Item", 50.0, 40, "Grocery", 3, Arrays.asList(10, 10)));
 
             PriorityQueue<ReorderSuggestion> pq = manager.generateUrgencyQueue();
             ReorderSuggestion first = pq.poll();
@@ -155,13 +177,38 @@ public class SelfCheck {
         }
     }
 
+    private static void testSmartStockTransferLogic() {
+        InventoryManager manager = new InventoryManager();
+        manager.getDemandPredictor().setDemandMultiplier(1.0);
+        DataSeeder.seedDemoData(manager);
+
+        try {
+            List<TransferRecommendation> recs = manager.generateTransferRecommendations("BIZ-FRESH", "ALL");
+            Product srcBefore = manager.getProductById("FMC-MILK1L");
+            Product dstBefore = manager.getProductById("FMN-MILK1L");
+            int totalBefore = srcBefore.getStock() + dstBefore.getStock();
+
+            StockTransfer tr = manager.executeStockTransfer("FMC-MILK1L", "FMN-MILK1L", 25, "Rescue FM-NORTH dairy");
+            int totalAfter = srcBefore.getStock() + dstBefore.getStock();
+
+            boolean ok = !recs.isEmpty()
+                    && totalBefore == totalAfter
+                    && tr.getQuantity() == 25
+                    && !manager.getTransferHistory().isEmpty();
+            printResult("Smart Stock Transfer & Stock Conservation", ok,
+                    String.format("recs=%d, totalBefore=%d, totalAfter=%d", recs.size(), totalBefore, totalAfter));
+        } catch (Exception e) {
+            printResult("Smart Stock Transfer & Stock Conservation", false, e.getMessage());
+        }
+    }
+
     private static void testUndoRestoresStockAndTodaysSales() {
         InventoryManager manager = new InventoryManager();
-        ShopZone z = new ShopZone("FOOD", "Food Court", "Food");
-        manager.registerZone(z);
+        manager.registerBusiness(new Business("BIZ1", "FreshMart", "Grocery"));
+        manager.registerOutlet(new Outlet("OUT1", "BIZ1", "North", "Sector 1"));
         try {
-            Product p = new PerishableProduct("U1", "Undo Burger", 150.0, 30, "Food", 3, Arrays.asList(5, 6));
-            manager.addProduct("FOOD", p);
+            Product p = new PerishableProduct("U1", "Undo Salad", 150.0, 30, "Grocery", 3, Arrays.asList(5, 6));
+            manager.addProduct("OUT1", p);
             manager.recordSale("U1", 4);
             boolean afterSale = (p.getStock() == 26 && p.getTodaysSales() == 4);
             manager.undoLastSale();
@@ -176,12 +223,12 @@ public class SelfCheck {
 
     private static void testCloseDayKeepsHistoryAt14() {
         InventoryManager manager = new InventoryManager();
-        ShopZone z = new ShopZone("GROC", "Grocery", "Grocery");
-        manager.registerZone(z);
+        manager.registerBusiness(new Business("BIZ1", "FreshMart", "Grocery"));
+        manager.registerOutlet(new Outlet("OUT1", "BIZ1", "North", "Sector 1"));
         try {
             Product p = new NonPerishableProduct("D1", "Rice Pack", 240.0, 100, "Grocery", 12,
                     Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14));
-            manager.addProduct("GROC", p);
+            manager.addProduct("OUT1", p);
             manager.recordSale("D1", 25);
             manager.nextDay();
 
@@ -200,20 +247,20 @@ public class SelfCheck {
     private static void testStreamApiQueries() {
         InventoryManager manager = new InventoryManager();
         manager.getDemandPredictor().setDemandMultiplier(1.0);
-        DataSeeder.seedMallData(manager);
+        DataSeeder.seedDemoData(manager);
 
         List<Product> critical = manager.getCriticalProductsStream();
         List<Product> top3 = manager.getTopSellingProducts(3);
         List<String> cats = manager.getDistinctCategoriesStream();
 
-        boolean ok = !critical.isEmpty() && top3.size() == 3 && cats.size() == 4;
+        boolean ok = !critical.isEmpty() && top3.size() == 3 && cats.size() >= 4;
         printResult("Java 8 Streams (filter, sorted, limit, distinct)", ok,
-                String.format("critical=%d, top3=%d, categories=%s", critical.size(), top3.size(), cats));
+                String.format("critical=%d, top3=%d, categories=%d", critical.size(), top3.size(), cats.size()));
     }
 
     private static void testSimulationPauseResumeWaitNotify() {
         InventoryManager manager = new InventoryManager();
-        DataSeeder.seedMallData(manager);
+        DataSeeder.seedDemoData(manager);
         SimulationService sim = new SimulationService(manager);
         Thread t = new Thread(sim, "SelfCheckSimThread");
         t.setDaemon(true);
@@ -245,9 +292,9 @@ public class SelfCheck {
         try {
             temp = File.createTempFile("stockhome_check_", ".csv");
             try (BufferedWriter bw = new BufferedWriter(new FileWriter(temp))) {
-                bw.write("ID,Name,Zone,Price,Stock,Type,Param");
+                bw.write("ID,Name,Outlet,Price,Stock,Type,Param");
                 bw.newLine();
-                bw.write("F199,Check Muffin,FOOD,120.00,25,Perishable,3");
+                bw.write("FMN-T1,Check Muffin,FM-NORTH,120.00,25,Perishable,3");
                 bw.newLine();
             }
             int lines = 0;
@@ -259,7 +306,7 @@ public class SelfCheck {
                     dataRow = line;
                 }
             }
-            boolean ok = lines == 2 && dataRow.startsWith("F199,Check Muffin");
+            boolean ok = lines == 2 && dataRow.startsWith("FMN-T1,Check Muffin");
             printResult("CSV FileReader/FileWriter Round-Trip", ok, "lines=" + lines);
         } catch (Exception e) {
             printResult("CSV FileReader/FileWriter Round-Trip", false, e.getMessage());
@@ -271,7 +318,6 @@ public class SelfCheck {
     }
 
     private static void testDatabaseConnectionSafeFallback() {
-        // Without local MySQL configured, testConnection() must safely return false without crashing
         boolean alive = DatabaseConnection.testConnection();
         String msg = DatabaseConnection.getLastStatusMessage();
         boolean ok = (msg != null && !msg.isEmpty());

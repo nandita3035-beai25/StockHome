@@ -238,13 +238,13 @@ public class DashboardPanel extends JPanel implements InventoryListener {
 
     private void calculateMetrics() {
         InventoryManager mgr = mediator.getInventoryManager();
-        targetTotalProducts = mgr.getTotalProductCount();
+        List<Product> scoped = mgr.getScopedProducts(mediator.getActiveBusinessId(), mediator.getActiveOutletCode());
 
         int crit = 0;
         int warn = 0;
         int todaySold = 0;
 
-        for (Product p : mgr.getAlphabeticalCatalog().values()) {
+        for (Product p : scoped) {
             todaySold += p.getTodaysSales();
             int days = mgr.getDemandPredictor().estimateDaysUntilStockout(p);
             if (days <= 2) {
@@ -254,7 +254,7 @@ public class DashboardPanel extends JPanel implements InventoryListener {
             }
         }
 
-        lblValProducts.setText(String.valueOf(mgr.getTotalProductCount()));
+        lblValProducts.setText(String.valueOf(scoped.size()));
         lblValCritical.setText(String.valueOf(crit));
         lblValWarning.setText(String.valueOf(warn));
         lblValTodaysSales.setText(String.valueOf(todaySold));
@@ -292,7 +292,8 @@ public class DashboardPanel extends JPanel implements InventoryListener {
 
     private void refreshUrgentItems() {
         urgentRowsContainer.removeAll();
-        PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue();
+        PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue(
+                mediator.getActiveBusinessId(), mediator.getActiveOutletCode());
         int shown = 0;
 
         while (!pq.isEmpty() && shown < 5) {
@@ -494,7 +495,8 @@ public class DashboardPanel extends JPanel implements InventoryListener {
             // Bars (Top 5 lowest days left from PriorityQueue)
             hitBoxes.clear();
             hitProducts.clear();
-            PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue();
+            PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue(
+                mediator.getActiveBusinessId(), mediator.getActiveOutletCode());
             List<Product> items = new ArrayList<Product>();
             while (!pq.isEmpty() && items.size() < 5) {
                 items.add(pq.poll().getProduct());

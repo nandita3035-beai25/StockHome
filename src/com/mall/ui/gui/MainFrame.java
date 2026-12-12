@@ -20,6 +20,7 @@ import java.util.Date;
 import java.util.Set;
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -64,6 +65,9 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
     private JButton bellBtn;
     private JButton fontBtn;
     private JButton themeToggleBtn;
+    private JComboBox<String> bizScopeCombo;
+    private JComboBox<String> outScopeCombo;
+    private boolean updatingScopeCombos = false;
 
     public MainFrame(InventoryManager inventoryManager) {
         super("StockHome - Multi-Business & Multi-Outlet Inventory Predictor");
@@ -223,7 +227,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
             }
         });
 
-        themeToggleBtn = Theme.createButton("Light Mode", new Color(60, 80, 110));
+        themeToggleBtn = Theme.createButton("Light Mode", new Color(41, 72, 61));
         themeToggleBtn.setToolTipText("Switch between Dark Mode and Light Mode");
         updateThemeButtonText();
         themeToggleBtn.addActionListener(new ActionListener() {
@@ -233,6 +237,36 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
             }
         });
 
+        bizScopeCombo = new JComboBox<String>(new String[]{"ALL BUSINESSES"});
+        bizScopeCombo.setFont(Theme.FONT_SMALL);
+        bizScopeCombo.setToolTipText("Global Business Filter");
+        bizScopeCombo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (updatingScopeCombos) return;
+                Object sel = bizScopeCombo.getSelectedItem();
+                String bizId = (sel == null || "ALL BUSINESSES".equals(sel.toString())) ? "ALL" : sel.toString().split(" ")[0].trim();
+                mediator.setScope(bizId, "ALL");
+                reloadScopeCombos();
+            }
+        });
+
+        outScopeCombo = new JComboBox<String>(new String[]{"ALL OUTLETS"});
+        outScopeCombo.setFont(Theme.FONT_SMALL);
+        outScopeCombo.setToolTipText("Global Outlet Filter");
+        outScopeCombo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (updatingScopeCombos) return;
+                Object sel = outScopeCombo.getSelectedItem();
+                String outCode = (sel == null || "ALL OUTLETS".equals(sel.toString())) ? "ALL" : sel.toString().split(" ")[0].trim();
+                mediator.setScope(mediator.getActiveBusinessId(), outCode);
+            }
+        });
+        reloadScopeCombos();
+
+        rightControls.add(bizScopeCombo);
+        rightControls.add(outScopeCombo);
         rightControls.add(clockLabel);
         rightControls.add(bellBtn);
         rightControls.add(fontBtn);
@@ -331,6 +365,41 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
     @Override
     public void onInventoryUpdated() {
         updateBellBadge();
+        reloadScopeCombos();
+    }
+
+    private void reloadScopeCombos() {
+        if (bizScopeCombo == null || outScopeCombo == null) return;
+        updatingScopeCombos = true;
+        String activeBiz = mediator.getActiveBusinessId();
+        String activeOut = mediator.getActiveOutletCode();
+
+        bizScopeCombo.removeAllItems();
+        bizScopeCombo.addItem("ALL BUSINESSES");
+        int bIdx = 0;
+        int idx = 1;
+        for (com.mall.model.Business b : mediator.getInventoryManager().getBusinesses().values()) {
+            bizScopeCombo.addItem(b.getBusinessId() + " · " + b.getName());
+            if (b.getBusinessId().equalsIgnoreCase(activeBiz)) {
+                bIdx = idx;
+            }
+            idx++;
+        }
+        bizScopeCombo.setSelectedIndex(bIdx);
+
+        outScopeCombo.removeAllItems();
+        outScopeCombo.addItem("ALL OUTLETS");
+        int oIdx = 0;
+        idx = 1;
+        for (com.mall.model.Outlet o : mediator.getInventoryManager().getOutletsForBusiness(activeBiz)) {
+            outScopeCombo.addItem(o.getOutletCode() + " · " + o.getName());
+            if (o.getOutletCode().equalsIgnoreCase(activeOut)) {
+                oIdx = idx;
+            }
+            idx++;
+        }
+        outScopeCombo.setSelectedIndex(oIdx);
+        updatingScopeCombos = false;
     }
 
     @Override

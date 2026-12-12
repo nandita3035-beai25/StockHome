@@ -225,7 +225,8 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         tableModel.setRowCount(0);
         currentSuggestions.clear();
 
-        PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue();
+        PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue(
+                mediator.getActiveBusinessId(), mediator.getActiveOutletCode());
         int rank = 1;
         boolean filterActionable = onlyActionableChk != null && onlyActionableChk.isSelected();
 
