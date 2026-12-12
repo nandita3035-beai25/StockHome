@@ -2,194 +2,355 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>StockHome — 2D Illustrated Inventory & Demand Studio</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='6' y1='6' x2='38' y2='38'%3E%3Cstop offset='0%25' stop-color='%234F74A6'/%3E%3Cstop offset='100%25' stop-color='%2310B981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5 19.5L20.8 6.4C21.5 5.8 22.5 5.8 23.2 6.4L39 19.5V36C39 37.6 37.6 39 36 39H8C6.4 39 5 37.6 5 36Z' stroke='url(%23g)' stroke-width='3' fill='none'/%3E%3Crect x='11' y='25' width='5.5' height='11' rx='2' fill='%233B82F6'/%3E%3Crect x='19.25' y='19' width='5.5' height='17' rx='2' fill='%2310B981'/%3E%3Crect x='27.5' y='13' width='5.5' height='23' rx='2' fill='%23F59E0B'/%3E%3Cpath d='M22 4C23.5 1.5 27 2 27 4.5C27 7 23.5 6.5 22 4Z' fill='%2310B981'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="StockHome — Smart Inventory Demand Predictor & Mall Operations Studio">
+  <title>StockHome — Smart Inventory Demand Predictor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='6' y1='6' x2='38' y2='38'%3E%3Cstop offset='0%25' stop-color='%232F567E'/%3E%3Cstop offset='100%25' stop-color='%231B6B4A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5 19.5L20.8 6.4C21.5 5.8 22.5 5.8 23.2 6.4L39 19.5V36C39 37.6 37.6 39 36 39H8C6.4 39 5 37.6 5 36Z' stroke='url(%23g)' stroke-width='3' fill='none'/%3E%3Crect x='11' y='25' width='5.5' height='11' rx='2' fill='%232F567E'/%3E%3Crect x='19.25' y='19' width='5.5' height='17' rx='2' fill='%231B6B4A'/%3E%3Crect x='27.5' y='13' width='5.5' height='23' rx='2' fill='%23D48B38'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="theme-soothing">
+<body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
 
-  <!-- TOP SOOTHING HEADER -->
+  <!-- CONSISTENT INLINE SVG ICON SPRITE (stroke icons, currentColor) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="ico-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="ico-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></symbol>
+    <symbol id="ico-shelves" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></symbol>
+    <symbol id="ico-reorders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol>
+    <symbol id="ico-analytics" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+    <symbol id="ico-sim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+    <symbol id="ico-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></symbol>
+    <symbol id="ico-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+    <symbol id="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></symbol>
+    <symbol id="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></symbol>
+    <symbol id="ico-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></symbol>
+    <symbol id="ico-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 01-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0118 8"/><path d="M6.26 6.26A5.86 5.86 0 006 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 00-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+    <symbol id="ico-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></symbol>
+    <symbol id="ico-sunrise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 00-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></symbol>
+    <symbol id="ico-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="ico-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol>
+    <symbol id="ico-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13"/></symbol>
+    <symbol id="ico-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+    <symbol id="ico-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="ico-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="ico-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+    <symbol id="ico-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="ico-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="ico-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+  </svg>
+
+  <!-- HEADER LANDMARK -->
   <header class="app-header">
     <div class="brand-block">
-      <div class="brand-symbol" title="StockHome Intelligent Demand Promenade">
-        <svg width="32" height="32" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="StockHome Logo">
-          <defs>
-            <linearGradient id="shGradRoof" x1="5" y1="6" x2="39" y2="39" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#4F74A6"/>
-              <stop offset="50%" stop-color="#3B82F6"/>
-              <stop offset="100%" stop-color="#10B981"/>
-            </linearGradient>
-            <linearGradient id="shGradBar1" x1="11" y1="25" x2="16.5" y2="36" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#60A5FA"/>
-              <stop offset="100%" stop-color="#3B82F6"/>
-            </linearGradient>
-            <linearGradient id="shGradBar2" x1="19.25" y1="19" x2="24.75" y2="36" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#34D399"/>
-              <stop offset="100%" stop-color="#059669"/>
-            </linearGradient>
-            <linearGradient id="shGradBar3" x1="27.5" y1="13" x2="33" y2="36" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FBBF24"/>
-              <stop offset="100%" stop-color="#D97706"/>
-            </linearGradient>
-          </defs>
-          <!-- Architectural Pavilion & Home Gable Frame -->
-          <path d="M5 19.5L20.8 6.4C21.5 5.8 22.5 5.8 23.2 6.4L39 19.5V36C39 37.65 37.65 39 36 39H8C6.35 39 5 37.65 5 36V19.5Z" 
-                stroke="url(#shGradRoof)" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
-          <!-- Internal Ascending Stock Tiers (Safe -> Active -> Peak) -->
-          <rect x="11" y="25" width="5.5" height="11" rx="2" fill="url(#shGradBar1)"/>
-          <rect x="19.25" y="19" width="5.5" height="17" rx="2" fill="url(#shGradBar2)"/>
-          <rect x="27.5" y="13" width="5.5" height="23" rx="2" fill="url(#shGradBar3)"/>
-          <!-- Predictive Demand Trajectory Vector -->
-          <path d="M9 30C15 25 21 21 34 11" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="34" cy="11" r="2.8" fill="#F59E0B"/>
-          <circle cx="34" cy="11" r="1.2" fill="#FFFFFF"/>
-          <!-- Promenade Garden Botanical Leaf Emblem -->
-          <path d="M22 4.2C23.5 1.8 27 2.2 27 4.8C27 7.2 23.5 6.8 22 4.2Z" fill="#10B981"/>
+      <div class="brand-symbol" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 44 44" fill="none">
+          <path d="M5 19.5L20.8 6.4C21.5 5.8 22.5 5.8 23.2 6.4L39 19.5V36C39 37.65 37.65 39 36 39H8C6.35 39 5 37.65 5 36V19.5Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
+          <rect x="11" y="25" width="5.5" height="11" rx="1.8" fill="currentColor" opacity="0.65"/>
+          <rect x="19.25" y="19" width="5.5" height="17" rx="1.8" fill="currentColor" opacity="0.85"/>
+          <rect x="27.5" y="13" width="5.5" height="23" rx="1.8" fill="currentColor"/>
         </svg>
       </div>
       <div class="brand-meta">
         <h1 class="brand-title">Stock<span class="brand-title-accent">Home</span></h1>
-        <p class="brand-subtitle">Smart Inventory System</p>
+        <p class="brand-subtitle">Smart Inventory Demand Predictor</p>
       </div>
     </div>
 
     <div class="header-status-center">
-      <div class="pill-badge pill-day" id="headerDayBadge">🌅 Day 1</div>
-      <div class="pill-badge pill-health safe" id="headerHealthBadge">
-        <span class="health-dot"></span>
+      <div class="pill-badge pill-day" id="headerDayBadge">Day 1</div>
+      <div class="pill-badge safe" id="headerHealthBadge">
+        <svg class="icon" aria-hidden="true"><use href="#ico-check"/></svg>
         <span id="headerHealthText">Boutiques Optimal</span>
       </div>
     </div>
 
     <div class="header-controls">
-      <button class="btn-icon-btn btn-hamburger" id="btnHamburger" title="Open 5 Core Features Guide" aria-label="Open 5 Core Features">
-        <span class="btn-icon">☰</span>
+      <button type="button" class="btn btn--secondary btn--icon" id="btnHamburger" title="Open 5 Core Features Guide" aria-label="Open 5 Core Features Guide">
+        <svg class="icon" aria-hidden="true"><use href="#ico-menu"/></svg>
       </button>
-      <button class="btn-header-action" id="btnNextDay" title="Advance to Next Day (Archive Today's Sales into 14-Day History)">
-        <span class="btn-icon">🌅</span> Next Day
+      <button type="button" class="btn btn--primary btn--sm" id="btnNextDay" title="Close today's sales and advance day (Shortcut: N)">
+        <svg class="icon" aria-hidden="true"><use href="#ico-sunrise"/></svg>
+        <span>Next Day</span>
       </button>
-      <button class="btn-icon-btn" id="soundToggleBtn" title="Toggle Sound Chimes" aria-label="Toggle Sound">
-        <span class="btn-icon">🔔</span>
+      <button type="button" class="btn btn--secondary btn--icon" id="btnReplayTour" title="Start Interactive Guided Tour" aria-label="Start Interactive Guided Tour">
+        <svg class="icon" aria-hidden="true"><use href="#ico-compass"/></svg>
       </button>
-      <button class="btn-icon-btn" id="themeModeBtn" title="Toggle Twilight Mode" aria-label="Toggle Theme">
-        <span class="btn-icon">🌙</span>
+      <button type="button" class="btn btn--secondary btn--icon" id="btnOpenHelp" title="Keyboard Shortcuts & About (?)" aria-label="Keyboard Shortcuts and About">
+        <svg class="icon" aria-hidden="true"><use href="#ico-help"/></svg>
       </button>
-      <button class="btn-icon-btn" id="btnResetData" title="Reset all inventory and sales to Factory Demo" aria-label="Reset Data">
-        <span class="btn-icon">🔄</span>
+      <button type="button" class="btn btn--secondary btn--icon" id="soundToggleBtn" title="Toggle Audio Chimes" aria-label="Toggle Sound Chimes" aria-pressed="true">
+        <svg class="icon" aria-hidden="true"><use href="#ico-bell"/></svg>
+      </button>
+      <button type="button" class="btn btn--secondary btn--icon" id="themeModeBtn" title="Toggle Dark / Light Theme (Shortcut: T)" aria-label="Toggle Color Theme" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#ico-moon"/></svg>
+      </button>
+      <button type="button" class="btn btn--secondary btn--icon" id="btnResetData" title="Reset inventory to factory demo" aria-label="Reset Data">
+        <svg class="icon" aria-hidden="true"><use href="#ico-refresh"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- NAVIGATION TABS -->
-  <nav class="app-nav">
+  <!-- PRIMARY NAVIGATION LANDMARK -->
+  <nav class="app-nav" aria-label="Primary Views">
     <div class="nav-inner">
-      <button class="nav-item active" data-tab="tab-painted-mall">
-        <span class="nav-icon">🌿</span> Promenade Painting
+      <button type="button" class="nav-item active" data-tab="tab-overview" aria-current="page">
+        <svg class="icon" aria-hidden="true"><use href="#ico-overview"/></svg>
+        <span>Dashboard</span>
       </button>
-      <button class="nav-item" data-tab="tab-overview">
-        <span class="nav-icon">📊</span> Overview & Charts
+      <button type="button" class="nav-item" data-tab="tab-painted-mall">
+        <svg class="icon" aria-hidden="true"><use href="#ico-map"/></svg>
+        <span>Promenade Map</span>
       </button>
-      <button class="nav-item" data-tab="tab-catalog">
-        <span class="nav-icon">🛍️</span> Boutique Shelves
+      <button type="button" class="nav-item" data-tab="tab-catalog">
+        <svg class="icon" aria-hidden="true"><use href="#ico-shelves"/></svg>
+        <span>Boutique Shelves</span>
       </button>
-      <button class="nav-item" data-tab="tab-reorder">
-        <span class="nav-icon">⏳</span> Reorder Queue
+      <button type="button" class="nav-item" data-tab="tab-reorder">
+        <svg class="icon" aria-hidden="true"><use href="#ico-reorders"/></svg>
+        <span>Reorder Queue</span>
         <span class="tab-chip" id="chipReorderCount">0</span>
       </button>
-      <button class="nav-item" data-tab="tab-analytics">
-        <span class="nav-icon">📈</span> Demand Analytics
+      <button type="button" class="nav-item" data-tab="tab-analytics">
+        <svg class="icon" aria-hidden="true"><use href="#ico-analytics"/></svg>
+        <span>Demand Analytics</span>
       </button>
-      <button class="nav-item" data-tab="tab-simulation">
-        <span class="nav-icon">🕊️</span> Gentle Simulation
-        <span class="active-dot" id="simLiveDot"></span>
+      <button type="button" class="nav-item" data-tab="tab-simulation">
+        <svg class="icon" aria-hidden="true"><use href="#ico-sim"/></svg>
+        <span>Simulation</span>
+        <span class="active-dot" id="simLiveDot" aria-hidden="true"></span>
       </button>
     </div>
   </nav>
 
-  <!-- MAIN VIEWPORT -->
-  <main class="app-viewport">
+  <!-- MAIN CONTENT LANDMARK -->
+  <main id="mainContent" class="app-viewport" tabindex="-1">
 
-    <!-- SCREEN 1: 2D PAINTED MALL PROMENADE -->
-    <section id="tab-painted-mall" class="tab-screen active">
+    <!-- SCREEN 1 (LANDING): EXECUTIVE DASHBOARD -->
+    <section id="tab-overview" class="tab-screen active is-skeleton" aria-labelledby="headingOverview">
       <div class="view-header">
         <div class="title-wrap">
-          <span class="category-badge">Hand-Crafted 2D Architectural View</span>
-          <h2>The Garden Promenade Boutiques</h2>
-          <p>An illustrated bird's-eye view of your 4 retail shops. Inspect boutique shelves, monitor live health glows, or dispatch replenishment couriers.</p>
+          <span class="category-badge">Real-Time Operations Hub</span>
+          <div class="heading-with-info">
+            <h2 id="headingOverview">Executive Inventory Dashboard</h2>
+            <div class="info-popover-wrap">
+              <button type="button" class="info-trigger" aria-label="Explain Dashboard Forecasting Formulas" aria-expanded="false" data-popover="popOverview">
+                <svg class="icon" aria-hidden="true"><use href="#ico-info"/></svg>
+              </button>
+              <div class="info-popover" id="popOverview" role="dialog" aria-label="Formula Explanation">
+                <h4>How Forecasting Works</h4>
+                <p>Daily velocity uses a 14-day Linear Weighted Moving Average so recent days weigh more than older days (1x to 14x).</p>
+                <code>ADS = Sum(weight_i * Sales_i) / 105 * Multiplier</code>
+                <p style="margin-top:8px;">Days Left divides current shelf stock by predicted ADS.</p>
+                <code>Days Left = floor(Stock / ADS)</code>
+              </div>
+            </div>
+          </div>
+          <p>Live KPIs, urgent reorder priorities, 14-day sales velocity charts, and sector stock balance.</p>
         </div>
         <div class="header-actions-bar">
-          <button class="btn-action btn-outline" id="btnStrollVisitor">🕊️ Stroll Visitor</button>
-          <button class="btn-action btn-outline" id="btnRestockCourier">🚚 Dispatch Delivery Van</button>
+          <button type="button" class="btn btn--accent btn--sm" id="btnDashQuickSale" title="Shortcut: S">
+            <svg class="icon" aria-hidden="true"><use href="#ico-plus"/></svg>
+            <span>Record Sale</span>
+          </button>
+          <button type="button" class="btn btn--secondary btn--sm" id="btnDashQuickRestock" title="Shortcut: R">
+            <svg class="icon" aria-hidden="true"><use href="#ico-truck"/></svg>
+            <span>Restock</span>
+          </button>
         </div>
       </div>
 
-      <!-- CRISP VECTOR ILLUSTRATED 2D MALL PAINTING -->
+      <!-- Alert Strip -->
+      <div class="alert-strip" id="dashboardAlertStrip" role="status">
+        <div class="alert-strip-content">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#ico-alert"/></svg>
+          <span id="dashboardAlertText">Checking inventory alert thresholds...</span>
+        </div>
+        <button type="button" class="btn btn--secondary btn--sm" id="btnAlertJumpReorder">Inspect Urgent Queue</button>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card-soothing">
+          <div class="kpi-tag-label">TOTAL BOUTIQUE SKUs</div>
+          <div class="kpi-number" id="metricTotalSkus">16</div>
+          <div class="kpi-subtext">Active items in 4 retail zones</div>
+        </div>
+        <div class="kpi-card-soothing alert-red">
+          <div class="kpi-tag-label">CRITICAL ATTENTION</div>
+          <div class="kpi-number" id="metricCriticalCount">4</div>
+          <div class="kpi-subtext">&le; 2 days of stock remaining</div>
+        </div>
+        <div class="kpi-card-soothing alert-yellow">
+          <div class="kpi-tag-label">WARNING THRESHOLD</div>
+          <div class="kpi-number" id="metricWarningCount">4</div>
+          <div class="kpi-subtext">3 to 5 days until stockout</div>
+        </div>
+        <div class="kpi-card-soothing alert-green">
+          <div class="kpi-tag-label">GROSS UNITS SOLD</div>
+          <div class="kpi-number" id="metricUnitsSold">2,902</div>
+          <div class="kpi-subtext" id="metricRevenueText">₹0.00 historical revenue</div>
+        </div>
+      </div>
+
+      <!-- Top 5 Urgent Items on Dashboard -->
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="heading-with-info">
+              <h3>Top 5 Urgent Items</h3>
+              <div class="info-popover-wrap">
+                <button type="button" class="info-trigger" aria-label="Explain Urgency Ranking" aria-expanded="false" data-popover="popUrgency">
+                  <svg class="icon" aria-hidden="true"><use href="#ico-info"/></svg>
+                </button>
+                <div class="info-popover" id="popUrgency" role="dialog" aria-label="Urgency Explanation">
+                  <h4>Urgency Tier Rules</h4>
+                  <p>Products are ranked by fewest days remaining: Critical (&le;2d), Warning (&le;5d), Safe (&gt;5d).</p>
+                  <code>Order Qty = ceil((LeadTime + 7) * ADS + Safety - Stock)</code>
+                </div>
+              </div>
+            </div>
+            <p class="panel-desc">Items nearest to stockout requiring immediate checkout monitoring or vendor restock</p>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" id="btnOpenFullReorders">View All Reorders</button>
+        </div>
+        <div class="table-scroll" id="dashboardUrgentContainer"></div>
+      </div>
+
+      <!-- Accessible Inline SVG Charts Row 1 -->
+      <div class="charts-row">
+        <div class="chart-panel">
+          <div class="panel-header">
+            <div>
+              <h3>Days Left by Product (Threshold Zones)</h3>
+              <p class="panel-desc">Shaded zones mark Critical (&le;2d), Warning (3-5d), and Safe (&gt;5d) buffers</p>
+            </div>
+            <span class="panel-chip">Exhaustion Horizon</span>
+          </div>
+          <div class="chart-body" id="stockoutHorizonWrapper"></div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="panel-header">
+            <div>
+              <h3>Zone Comparison (Stock vs 14d Sales)</h3>
+              <p class="panel-desc">Side-by-side comparison of on-hand units and 14-day sales volume per boutique</p>
+            </div>
+            <span class="panel-chip">4 Mall Zones</span>
+          </div>
+          <div class="chart-body" id="zoneComparisonContainer"></div>
+        </div>
+      </div>
+
+      <!-- Accessible Inline SVG Chart: Sales Trend per Product -->
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div>
+            <h3>Sales Trend per Product (14-Day History)</h3>
+            <p class="panel-desc">Daily consumption trajectory plotted alongside the weighted average baseline</p>
+          </div>
+          <div class="panel-controls">
+            <label for="selectTrendProduct" class="sr-only">Choose product for trend chart</label>
+            <select id="selectTrendProduct" class="soothing-select"></select>
+          </div>
+        </div>
+        <div class="chart-body" id="productTrendChartContainer"></div>
+      </div>
+
+      <!-- Mall-Wide Trend & Top Sellers -->
+      <div class="charts-row">
+        <div class="chart-panel">
+          <div class="panel-header">
+            <div>
+              <h3>14-Day Mall-Wide Aggregated Sales Trend</h3>
+              <p class="panel-desc">Combined daily unit sales across all 4 retail zones</p>
+            </div>
+            <span class="panel-chip">Zone Matrix Sum</span>
+          </div>
+          <div class="chart-body" id="salesTrendCurveContainer"></div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="panel-header">
+            <div>
+              <h3>Top Selling Items by Volume</h3>
+              <p class="panel-desc">Highest cumulative unit sales across 14 tracked days</p>
+            </div>
+            <span class="panel-chip">Historical Top 5</span>
+          </div>
+          <div class="chart-body" id="topSellersBarsWrapper"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: 2D PAINTED MALL PROMENADE -->
+    <section id="tab-painted-mall" class="tab-screen" aria-labelledby="headingPromenade">
+      <div class="view-header">
+        <div class="title-wrap">
+          <span class="category-badge">2D Architectural Floorplan</span>
+          <h2 id="headingPromenade">The Garden Promenade Boutiques</h2>
+          <p>Inspect any boutique storefront by clicking or pressing Enter/Space to check shelves and health buffers.</p>
+        </div>
+        <div class="header-actions-bar">
+          <button type="button" class="btn btn--secondary btn--sm" id="btnStrollVisitor">
+            <svg class="icon" aria-hidden="true"><use href="#ico-user"/></svg>
+            <span>Stroll Visitor</span>
+          </button>
+          <button type="button" class="btn btn--primary btn--sm" id="btnRestockCourier">
+            <svg class="icon" aria-hidden="true"><use href="#ico-truck"/></svg>
+            <span>Dispatch Delivery Van</span>
+          </button>
+        </div>
+      </div>
+
       <div class="painting-frame">
         <div class="promenade-canvas-container" id="promenadeContainer">
-          <!-- Interactive SVG Painting -->
-          <svg id="promenadeSvg" viewBox="0 0 1100 580" preserveAspectRatio="xMidYMid meet">
+          <div class="promenade-tooltip" id="promenadeTooltip" role="tooltip"></div>
+          <svg id="promenadeSvg" viewBox="0 0 1100 580" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive 2D floorplan showing The Botanical Cafe, Studio Nordics Tech, Maison Atelier, and The Rustic Harvest">
             <defs>
-              <!-- Soft watercolor style gradients -->
               <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#EBF0E4"/>
-                <stop offset="100%" stop-color="#DEE7D4"/>
+                <stop offset="0%" style="stop-color: var(--map-grass-top)"/>
+                <stop offset="100%" style="stop-color: var(--map-grass-bot)"/>
               </linearGradient>
               <linearGradient id="promenadePave" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#F2EDE4"/>
-                <stop offset="50%" stop-color="#EDE6DA"/>
-                <stop offset="100%" stop-color="#F2EDE4"/>
+                <stop offset="0%" style="stop-color: var(--map-pave-edge)"/>
+                <stop offset="50%" style="stop-color: var(--map-pave-mid)"/>
+                <stop offset="100%" style="stop-color: var(--map-pave-edge)"/>
               </linearGradient>
               <linearGradient id="waterGrad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#A5C8D4"/>
-                <stop offset="100%" stop-color="#7DA7B8"/>
+                <stop offset="100%" stop-color="#6F9CAF"/>
               </linearGradient>
-
-              <!-- Shop Awning Gradients -->
               <linearGradient id="cafeAwning" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stop-color="#D9776E"/>
-                <stop offset="100%" stop-color="#C05C54"/>
+                <stop offset="100%" stop-color="#B9544C"/>
               </linearGradient>
               <linearGradient id="techAwning" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#5C7C99"/>
-                <stop offset="100%" stop-color="#456990"/>
+                <stop offset="0%" stop-color="#4F749B"/>
+                <stop offset="100%" stop-color="#38587A"/>
               </linearGradient>
               <linearGradient id="fashionAwning" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#A8829C"/>
-                <stop offset="100%" stop-color="#8E6582"/>
+                <stop offset="0%" stop-color="#9B7290"/>
+                <stop offset="100%" stop-color="#7D5673"/>
               </linearGradient>
               <linearGradient id="groceryAwning" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#588157"/>
-                <stop offset="100%" stop-color="#4A7C59"/>
+                <stop offset="0%" stop-color="#527B52"/>
+                <stop offset="100%" stop-color="#3E6B4B"/>
               </linearGradient>
-
-              <!-- Subtle soft shadow -->
               <filter id="softDrop" x="-10%" y="-10%" width="120%" height="125%">
-                <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#2D2823" flood-opacity="0.08"/>
-              </filter>
-              <filter id="shopGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="10" result="blur"/>
-                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#1E1914" flood-opacity="0.1"/>
               </filter>
             </defs>
 
-            <!-- Background Ground & Lawn -->
             <rect x="0" y="0" width="1100" height="580" fill="url(#grassGrad)"/>
-
-            <!-- Decorative Garden Planting Edges -->
-            <path d="M 0 0 C 180 30 240 70 320 0 Z" fill="#D3DEC6"/>
-            <path d="M 780 0 C 860 60 920 30 1100 0 Z" fill="#D3DEC6"/>
-            <path d="M 0 580 C 160 520 250 550 340 580 Z" fill="#D3DEC6"/>
-            <path d="M 760 580 C 850 530 940 540 1100 580 Z" fill="#D3DEC6"/>
-
-            <!-- Stone Flagstone Paved Promenade -->
+            <path d="M 0 0 C 180 30 240 70 320 0 Z" style="fill: var(--map-lawn-edge)"/>
+            <path d="M 780 0 C 860 60 920 30 1100 0 Z" style="fill: var(--map-lawn-edge)"/>
+            <path d="M 0 580 C 160 520 250 550 340 580 Z" style="fill: var(--map-lawn-edge)"/>
+            <path d="M 760 580 C 850 530 940 540 1100 580 Z" style="fill: var(--map-lawn-edge)"/>
             <path d="M 320 0 L 780 0 C 760 200 760 380 780 580 L 320 580 C 340 380 340 200 320 0 Z" fill="url(#promenadePave)"/>
 
-            <!-- Subtle Flagstone Tile Details -->
-            <g stroke="#E0D7C9" stroke-width="1.2" opacity="0.6">
+            <g stroke="#CBBFA9" stroke-width="1" opacity="0.45">
               <line x1="380" y1="90" x2="720" y2="90"/>
               <line x1="360" y1="180" x2="740" y2="180"/>
               <line x1="360" y1="270" x2="740" y2="270"/>
@@ -198,365 +359,291 @@
               <line x1="380" y1="530" x2="720" y2="530"/>
             </g>
 
-            <!-- Central Water Fountain with Calming Rings -->
             <g id="fountainGroup" transform="translate(550, 290)">
-              <!-- Outer Stone Basin -->
-              <circle r="60" fill="#E6DFD3" stroke="#D3C9BC" stroke-width="3"/>
-              <!-- Water Pool -->
+              <circle r="60" fill="#E6DFD3" stroke="#CBBFA9" stroke-width="3"/>
               <circle r="48" fill="url(#waterGrad)"/>
-              <!-- Gentle Ripple Animation Rings -->
-              <circle class="water-ring ring-1" r="26" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.6"/>
-              <circle class="water-ring ring-2" r="38" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.4"/>
-              <!-- Pedestal Fountain Spout -->
+              <circle class="water-ring ring-1" r="26" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.55"/>
+              <circle class="water-ring ring-2" r="38" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.35"/>
               <circle r="12" fill="#EAE5DB" stroke="#C4B8A6" stroke-width="2"/>
-              <circle r="4" fill="#7DA7B8"/>
+              <circle r="4" fill="#6F9CAF"/>
             </g>
 
-            <!-- Garden Planters & Classical Lanterns -->
             <g id="promenadeDecorations">
-              <!-- Planter 1 -->
               <rect x="365" y="125" width="22" height="16" rx="4" fill="#C59B76"/>
-              <circle cx="376" cy="120" r="14" fill="#6A9A7B"/>
-              <!-- Planter 2 -->
+              <circle cx="376" cy="120" r="14" fill="#5F8D70"/>
               <rect x="715" y="125" width="22" height="16" rx="4" fill="#C59B76"/>
-              <circle cx="726" cy="120" r="14" fill="#6A9A7B"/>
-              <!-- Planter 3 -->
+              <circle cx="726" cy="120" r="14" fill="#5F8D70"/>
               <rect x="365" y="440" width="22" height="16" rx="4" fill="#C59B76"/>
-              <circle cx="376" cy="435" r="14" fill="#6A9A7B"/>
-              <!-- Planter 4 -->
+              <circle cx="376" cy="435" r="14" fill="#5F8D70"/>
               <rect x="715" y="440" width="22" height="16" rx="4" fill="#C59B76"/>
-              <circle cx="726" cy="435" r="14" fill="#6A9A7B"/>
-              <!-- Promenade Street Lamps -->
+              <circle cx="726" cy="435" r="14" fill="#5F8D70"/>
               <circle cx="420" cy="220" r="4" fill="#D48B38" opacity="0.8"/>
               <circle cx="680" cy="220" r="4" fill="#D48B38" opacity="0.8"/>
               <circle cx="420" cy="360" r="4" fill="#D48B38" opacity="0.8"/>
               <circle cx="680" cy="360" r="4" fill="#D48B38" opacity="0.8"/>
             </g>
 
-            <!-- ============================================== -->
-            <!-- 4 BOUTIQUE SHOP ILLUSTRATIONS -->
-            <!-- ============================================== -->
-
-            <!-- SHOP 1: FOOD COURT - "The Botanical Cafe" (Top Left) -->
-            <g class="shop-node" id="shopNodeFood" transform="translate(50, 40)" data-zone="FOOD">
-              <!-- Dynamic Glow Aura -->
+            <!-- SHOP 1: FOOD COURT -->
+            <g class="shop-node" id="shopNodeFood" transform="translate(50, 40)" data-zone="FOOD" tabindex="0" role="button" aria-label="The Botanical Cafe food boutique. Press Enter to inspect shelves.">
               <rect class="shop-glow-rect" x="-10" y="-10" width="270" height="225" rx="18" fill="#4A7C59" opacity="0.08"/>
-              <!-- Building Body -->
-              <rect x="0" y="0" width="250" height="205" rx="14" fill="#FFFDF9" stroke="#3D3A36" stroke-width="2.5" filter="url(#softDrop)"/>
-              <!-- Scalloped Striped Awning -->
+              <rect class="shop-focus-ring" x="0" y="0" width="250" height="205" rx="14" style="fill: var(--map-shop-wall); stroke: var(--map-shop-stroke)" stroke-width="2.5" filter="url(#softDrop)"/>
               <rect x="6" y="6" width="238" height="42" rx="8" fill="url(#cafeAwning)"/>
-              <path d="M 6 48 Q 20 58 34 48 Q 48 58 62 48 Q 76 58 90 48 Q 104 58 118 48 Q 132 58 146 48 Q 160 58 174 48 Q 188 58 202 48 Q 216 58 230 48 Q 244 58 244 48" fill="none" stroke="#C05C54" stroke-width="3"/>
-              <!-- Store Name Sign -->
-              <rect x="25" y="14" width="200" height="26" rx="6" fill="#2E2822"/>
-              <text x="125" y="32" text-anchor="middle" fill="#FAF6EE" font-family="Outfit, sans-serif" font-weight="600" font-size="12" letter-spacing="0.5">THE BOTANICAL CAFE</text>
-              <!-- Window Display -->
+              <rect x="25" y="14" width="200" height="26" rx="6" fill="#231E19"/>
+              <text x="125" y="31" text-anchor="middle" fill="#FAF6EE" font-size="12" font-weight="700">THE BOTANICAL CAFE</text>
               <rect x="18" y="62" width="130" height="74" rx="8" fill="#F4EFE6" stroke="#5E584F" stroke-width="1.8"/>
               <line x1="83" y1="62" x2="83" y2="136" stroke="#5E584F" stroke-width="1.5"/>
               <line x1="18" y1="99" x2="148" y2="99" stroke="#5E584F" stroke-width="1.5"/>
-              <!-- Warm Shop Interior Glow & Bakery Items -->
               <circle cx="50" cy="115" r="9" fill="#E8B878"/>
               <circle cx="115" cy="115" r="8" fill="#C9755B"/>
-              <!-- Wooden Door -->
               <rect x="162" y="70" width="68" height="118" rx="6" fill="#D9C2A7" stroke="#3D3A36" stroke-width="2"/>
               <rect x="172" y="80" width="48" height="42" rx="4" fill="#F0EBE1" stroke="#3D3A36" stroke-width="1.5"/>
               <circle cx="218" cy="132" r="3.5" fill="#3D3A36"/>
-              <!-- Health Seal Pill -->
               <g class="health-seal" transform="translate(18, 150)">
                 <rect class="seal-bg" x="0" y="0" width="130" height="26" rx="13" fill="#EAF3EC" stroke="#4A7C59" stroke-width="1.8"/>
                 <circle class="seal-dot" cx="14" cy="13" r="5" fill="#4A7C59"/>
-                <text class="seal-text" x="26" y="17" fill="#2D5A3C" font-family="Outfit, sans-serif" font-weight="600" font-size="11">SAFE BUFFER</text>
+                <text class="seal-text" x="26" y="17" fill="#1F6342" font-weight="700" font-size="11">SAFE BUFFER</text>
               </g>
-              <!-- Stock count badge -->
-              <text class="stock-badge" x="125" y="196" text-anchor="middle" fill="#756C62" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="500">4 SKUs · 405 Units</text>
+              <text class="stock-badge" x="125" y="196" text-anchor="middle" style="fill: var(--text-secondary)" font-size="11" font-weight="600">4 SKUs</text>
             </g>
 
-            <!-- SHOP 2: ELECTRONICS - "Studio Nordics Tech" (Top Right) -->
-            <g class="shop-node" id="shopNodeElec" transform="translate(800, 40)" data-zone="ELEC">
+            <!-- SHOP 2: ELECTRONICS -->
+            <g class="shop-node" id="shopNodeElec" transform="translate(800, 40)" data-zone="ELEC" tabindex="0" role="button" aria-label="Studio Nordics Tech electronics boutique. Press Enter to inspect shelves.">
               <rect class="shop-glow-rect" x="-10" y="-10" width="270" height="225" rx="18" fill="#456990" opacity="0.08"/>
-              <rect x="0" y="0" width="250" height="205" rx="14" fill="#FFFDF9" stroke="#3D3A36" stroke-width="2.5" filter="url(#softDrop)"/>
+              <rect class="shop-focus-ring" x="0" y="0" width="250" height="205" rx="14" style="fill: var(--map-shop-wall); stroke: var(--map-shop-stroke)" stroke-width="2.5" filter="url(#softDrop)"/>
               <rect x="6" y="6" width="238" height="42" rx="8" fill="url(#techAwning)"/>
-              <path d="M 6 48 Q 20 58 34 48 Q 48 58 62 48 Q 76 58 90 48 Q 104 58 118 48 Q 132 58 146 48 Q 160 58 174 48 Q 188 58 202 48 Q 216 58 230 48 Q 244 58 244 48" fill="none" stroke="#456990" stroke-width="3"/>
-              <rect x="25" y="14" width="200" height="26" rx="6" fill="#202A36"/>
-              <text x="125" y="32" text-anchor="middle" fill="#FAF6EE" font-family="Outfit, sans-serif" font-weight="600" font-size="12" letter-spacing="0.5">STUDIO NORDICS TECH</text>
-              <!-- Minimalist Tech Glass Window -->
+              <rect x="25" y="14" width="200" height="26" rx="6" fill="#1E2733"/>
+              <text x="125" y="31" text-anchor="middle" fill="#FAF6EE" font-size="12" font-weight="700">STUDIO NORDICS TECH</text>
               <rect x="18" y="62" width="130" height="74" rx="8" fill="#EAF0F6" stroke="#456990" stroke-width="1.8"/>
               <rect x="36" y="108" width="22" height="16" rx="3" fill="#5C7C99"/>
               <rect x="94" y="102" width="28" height="22" rx="4" fill="#39526D"/>
-              <!-- Clean Entrance Door -->
               <rect x="162" y="70" width="68" height="118" rx="6" fill="#D3DCE6" stroke="#3D3A36" stroke-width="2"/>
               <rect x="172" y="80" width="48" height="42" rx="4" fill="#FFFFFF" stroke="#3D3A36" stroke-width="1.5"/>
               <circle cx="218" cy="132" r="3.5" fill="#3D3A36"/>
               <g class="health-seal" transform="translate(18, 150)">
                 <rect class="seal-bg" x="0" y="0" width="130" height="26" rx="13" fill="#EAF3EC" stroke="#4A7C59" stroke-width="1.8"/>
                 <circle class="seal-dot" cx="14" cy="13" r="5" fill="#4A7C59"/>
-                <text class="seal-text" x="26" y="17" fill="#2D5A3C" font-family="Outfit, sans-serif" font-weight="600" font-size="11">SAFE BUFFER</text>
+                <text class="seal-text" x="26" y="17" fill="#1F6342" font-weight="700" font-size="11">SAFE BUFFER</text>
               </g>
-              <text class="stock-badge" x="125" y="196" text-anchor="middle" fill="#756C62" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="500">4 SKUs · 240 Units</text>
+              <text class="stock-badge" x="125" y="196" text-anchor="middle" style="fill: var(--text-secondary)" font-size="11" font-weight="600">4 SKUs</text>
             </g>
 
-            <!-- SHOP 3: FASHION - "Maison Atelier" (Bottom Left) -->
-            <g class="shop-node" id="shopNodeFash" transform="translate(50, 335)" data-zone="FASH">
+            <!-- SHOP 3: FASHION -->
+            <g class="shop-node" id="shopNodeFash" transform="translate(50, 335)" data-zone="FASH" tabindex="0" role="button" aria-label="Maison Atelier fashion boutique. Press Enter to inspect shelves.">
               <rect class="shop-glow-rect" x="-10" y="-10" width="270" height="225" rx="18" fill="#8E6582" opacity="0.08"/>
-              <rect x="0" y="0" width="250" height="205" rx="14" fill="#FFFDF9" stroke="#3D3A36" stroke-width="2.5" filter="url(#softDrop)"/>
+              <rect class="shop-focus-ring" x="0" y="0" width="250" height="205" rx="14" style="fill: var(--map-shop-wall); stroke: var(--map-shop-stroke)" stroke-width="2.5" filter="url(#softDrop)"/>
               <rect x="6" y="6" width="238" height="42" rx="8" fill="url(#fashionAwning)"/>
-              <path d="M 6 48 Q 20 58 34 48 Q 48 58 62 48 Q 76 58 90 48 Q 104 58 118 48 Q 132 58 146 48 Q 160 58 174 48 Q 188 58 202 48 Q 216 58 230 48 Q 244 58 244 48" fill="none" stroke="#8E6582" stroke-width="3"/>
-              <rect x="25" y="14" width="200" height="26" rx="6" fill="#33242E"/>
-              <text x="125" y="32" text-anchor="middle" fill="#FAF6EE" font-family="Outfit, sans-serif" font-weight="600" font-size="12" letter-spacing="0.5">MAISON ATELIER</text>
-              <!-- Elegant Arched Boutique Window -->
+              <rect x="25" y="14" width="200" height="26" rx="6" fill="#31222C"/>
+              <text x="125" y="31" text-anchor="middle" fill="#FAF6EE" font-size="12" font-weight="700">MAISON ATELIER</text>
               <rect x="18" y="62" width="130" height="74" rx="8" fill="#F7F1F5" stroke="#7A566F" stroke-width="1.8"/>
-              <!-- Mannequin silhouettes -->
               <ellipse cx="50" cy="100" rx="10" ry="18" fill="#BA93AF"/>
               <ellipse cx="110" cy="98" rx="11" ry="20" fill="#9C7391"/>
-              <!-- Glazed French Door -->
               <rect x="162" y="70" width="68" height="118" rx="6" fill="#E6D3DF" stroke="#3D3A36" stroke-width="2"/>
               <rect x="172" y="80" width="48" height="42" rx="4" fill="#FFFFFF" stroke="#3D3A36" stroke-width="1.5"/>
               <circle cx="218" cy="132" r="3.5" fill="#3D3A36"/>
               <g class="health-seal" transform="translate(18, 150)">
                 <rect class="seal-bg" x="0" y="0" width="130" height="26" rx="13" fill="#EAF3EC" stroke="#4A7C59" stroke-width="1.8"/>
                 <circle class="seal-dot" cx="14" cy="13" r="5" fill="#4A7C59"/>
-                <text class="seal-text" x="26" y="17" fill="#2D5A3C" font-family="Outfit, sans-serif" font-weight="600" font-size="11">SAFE BUFFER</text>
+                <text class="seal-text" x="26" y="17" fill="#1F6342" font-weight="700" font-size="11">SAFE BUFFER</text>
               </g>
-              <text class="stock-badge" x="125" y="196" text-anchor="middle" fill="#756C62" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="500">4 SKUs · 285 Units</text>
+              <text class="stock-badge" x="125" y="196" text-anchor="middle" style="fill: var(--text-secondary)" font-size="11" font-weight="600">4 SKUs</text>
             </g>
 
-            <!-- SHOP 4: GROCERY - "The Rustic Harvest" (Bottom Right) -->
-            <g class="shop-node" id="shopNodeGroc" transform="translate(800, 335)" data-zone="GROC">
+            <!-- SHOP 4: GROCERY -->
+            <g class="shop-node" id="shopNodeGroc" transform="translate(800, 335)" data-zone="GROC" tabindex="0" role="button" aria-label="The Rustic Harvest grocery boutique. Press Enter to inspect shelves.">
               <rect class="shop-glow-rect" x="-10" y="-10" width="270" height="225" rx="18" fill="#4A7C59" opacity="0.08"/>
-              <rect x="0" y="0" width="250" height="205" rx="14" fill="#FFFDF9" stroke="#3D3A36" stroke-width="2.5" filter="url(#softDrop)"/>
+              <rect class="shop-focus-ring" x="0" y="0" width="250" height="205" rx="14" style="fill: var(--map-shop-wall); stroke: var(--map-shop-stroke)" stroke-width="2.5" filter="url(#softDrop)"/>
               <rect x="6" y="6" width="238" height="42" rx="8" fill="url(#groceryAwning)"/>
-              <path d="M 6 48 Q 20 58 34 48 Q 48 58 62 48 Q 76 58 90 48 Q 104 58 118 48 Q 132 58 146 48 Q 160 58 174 48 Q 188 58 202 48 Q 216 58 230 48 Q 244 58 244 48" fill="none" stroke="#4A7C59" stroke-width="3"/>
-              <rect x="25" y="14" width="200" height="26" rx="6" fill="#203324"/>
-              <text x="125" y="32" text-anchor="middle" fill="#FAF6EE" font-family="Outfit, sans-serif" font-weight="600" font-size="12" letter-spacing="0.5">THE RUSTIC HARVEST</text>
-              <!-- Market Window -->
+              <rect x="25" y="14" width="200" height="26" rx="6" fill="#1E3022"/>
+              <text x="125" y="31" text-anchor="middle" fill="#FAF6EE" font-size="12" font-weight="700">THE RUSTIC HARVEST</text>
               <rect x="18" y="62" width="130" height="74" rx="8" fill="#F0F6F1" stroke="#4A7C59" stroke-width="1.8"/>
-              <!-- Produce Crates -->
               <rect x="30" y="104" width="36" height="20" rx="3" fill="#D99B66"/>
               <circle cx="48" cy="100" r="7" fill="#C05C54"/>
               <rect x="85" y="104" width="36" height="20" rx="3" fill="#D99B66"/>
               <circle cx="103" cy="100" r="7" fill="#E09F3E"/>
-              <!-- Rustic Door -->
               <rect x="162" y="70" width="68" height="118" rx="6" fill="#D2BEA6" stroke="#3D3A36" stroke-width="2"/>
               <rect x="172" y="80" width="48" height="42" rx="4" fill="#FFFFFF" stroke="#3D3A36" stroke-width="1.5"/>
               <circle cx="218" cy="132" r="3.5" fill="#3D3A36"/>
               <g class="health-seal" transform="translate(18, 150)">
                 <rect class="seal-bg" x="0" y="0" width="130" height="26" rx="13" fill="#EAF3EC" stroke="#4A7C59" stroke-width="1.8"/>
                 <circle class="seal-dot" cx="14" cy="13" r="5" fill="#4A7C59"/>
-                <text class="seal-text" x="26" y="17" fill="#2D5A3C" font-family="Outfit, sans-serif" font-weight="600" font-size="11">SAFE BUFFER</text>
+                <text class="seal-text" x="26" y="17" fill="#1F6342" font-weight="700" font-size="11">SAFE BUFFER</text>
               </g>
-              <text class="stock-badge" x="125" y="196" text-anchor="middle" fill="#756C62" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="500">4 SKUs · 365 Units</text>
+              <text class="stock-badge" x="125" y="196" text-anchor="middle" style="fill: var(--text-secondary)" font-size="11" font-weight="600">4 SKUs</text>
             </g>
 
-            <!-- Dynamic Strolling Visitors Layer (Clean SVG Figures) -->
-            <g id="visitorsLayer"></g>
+            <g id="visitorsLayer" aria-hidden="true"></g>
 
-            <!-- Vintage Restock Courier Delivery Van -->
-            <g id="courierVan" transform="translate(-100, 260)" style="display: none;">
-              <!-- Van Shadow -->
+            <g id="courierVan" transform="translate(-100, 260)" style="display: none;" aria-hidden="true">
               <ellipse cx="30" cy="38" rx="36" ry="10" fill="#2E2822" opacity="0.14"/>
-              <!-- Van Body -->
               <rect x="0" y="6" width="64" height="28" rx="5" fill="#D48B38" stroke="#3D3A36" stroke-width="2"/>
               <path d="M 64 14 L 78 14 L 84 24 L 84 34 L 64 34 Z" fill="#D48B38" stroke="#3D3A36" stroke-width="2"/>
               <rect x="65" y="16" width="14" height="10" rx="2" fill="#FAF6EE" stroke="#3D3A36" stroke-width="1.2"/>
-              <!-- Wheels -->
               <circle cx="16" cy="34" r="7" fill="#2D2823"/>
-              <circle cx="16" cy="34" r="3" fill="#D3C9BC"/>
               <circle cx="68" cy="34" r="7" fill="#2D2823"/>
-              <circle cx="68" cy="34" r="3" fill="#D3C9BC"/>
-              <text x="32" y="24" text-anchor="middle" fill="#FAF6EE" font-family="Outfit, sans-serif" font-size="9" font-weight="700">STOCK</text>
+              <text x="32" y="24" text-anchor="middle" fill="#FAF6EE" font-size="9" font-weight="700">RESTOCK</text>
             </g>
           </svg>
         </div>
 
-        <!-- Painting Legend Bar -->
         <div class="promenade-footer-bar">
           <div class="legend-pills">
-            <span class="legend-pill"><span class="dot safe"></span> Safe Buffer (&gt; 5 Days)</span>
-            <span class="legend-pill"><span class="dot warning"></span> Reorder Buffer (&le; 5 Days)</span>
-            <span class="legend-pill"><span class="dot critical"></span> Critical Stockout (&le; 2 Days)</span>
+            <span class="legend-pill"><span class="dot safe" aria-hidden="true"></span> Safe Buffer (&gt; 5 Days)</span>
+            <span class="legend-pill"><span class="dot warning" aria-hidden="true"></span> Warning Buffer (&le; 5 Days)</span>
+            <span class="legend-pill"><span class="dot critical" aria-hidden="true"></span> Critical Stockout (&le; 2 Days, Pulsing)</span>
           </div>
-          <div class="promenade-tip">💡 Click on any boutique storefront to inspect its shelves and record transactions!</div>
+          <div>Hover, focus, or click any boutique storefront to inspect shelves.</div>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 2: OVERVIEW & CHARTS -->
-    <section id="tab-overview" class="tab-screen">
-      <div class="view-header">
-        <div class="title-wrap">
-          <span class="category-badge">Real-Time Aggregation</span>
-          <h2>Executive Inventory Overview</h2>
-          <p>Key inventory indicators, sales momentum, and forecasted depletion timelines across all mall zones.</p>
-        </div>
-      </div>
-
-      <!-- KPI Summary Cards -->
-      <div class="kpi-grid">
-        <div class="kpi-card-soothing">
-          <div class="kpi-tag-label">TOTAL BOUTIQUE SKUs</div>
-          <div class="kpi-number" id="metricTotalSkus">16</div>
-          <div class="kpi-subtext">Active items in 4 retail sectors</div>
-        </div>
-        <div class="kpi-card-soothing alert-red">
-          <div class="kpi-tag-label">CRITICAL ATTENTION</div>
-          <div class="kpi-number" id="metricCriticalCount">4</div>
-          <div class="kpi-subtext">&le; 2 days of inventory remaining</div>
-        </div>
-        <div class="kpi-card-soothing alert-yellow">
-          <div class="kpi-tag-label">WARNING THRESHOLD</div>
-          <div class="kpi-number" id="metricWarningCount">4</div>
-          <div class="kpi-subtext">&le; 5 days until reorder point</div>
-        </div>
-        <div class="kpi-card-soothing alert-green">
-          <div class="kpi-tag-label">GROSS UNITS SOLD</div>
-          <div class="kpi-number" id="metricUnitsSold">2,902</div>
-          <div class="kpi-subtext" id="metricRevenueText">₹38,410.20 historical revenue</div>
-        </div>
-      </div>
-
-      <!-- Charts Layout -->
-      <div class="charts-row">
-        <!-- Top Sellers Bar Chart -->
-        <div class="chart-panel">
-          <div class="panel-header">
-            <div>
-              <h3>Top Selling Items by Volume</h3>
-              <p class="panel-desc">Highest overall unit consumption across 14 tracked days</p>
-            </div>
-            <span class="panel-chip">Historical Top 5</span>
-          </div>
-          <div class="chart-body" id="topSellersBarsWrapper">
-            <!-- Dynamically populated with clean SVG bar charts -->
-          </div>
-        </div>
-
-        <!-- Stockout Horizon Indicators -->
-        <div class="chart-panel">
-          <div class="panel-header">
-            <div>
-              <h3>Stockout Exhaustion Timelines</h3>
-              <p class="panel-desc">Estimated days before current stock reaches zero</p>
-            </div>
-            <span class="panel-chip">Consumption Velocity</span>
-          </div>
-          <div class="chart-body" id="stockoutHorizonWrapper">
-            <!-- Clean timeline gauges -->
-          </div>
-        </div>
-      </div>
-
-      <!-- 14-Day Sales Matrix Curve -->
-      <div class="chart-panel full-span">
-        <div class="panel-header">
-          <div>
-            <h3>14-Day Mall-Wide Aggregated Footfall & Sales Trend</h3>
-            <p class="panel-desc">Calculated via multi-dimensional array matrix aggregation across all 4 sectors</p>
-          </div>
-          <span class="panel-chip">Zone Matrix Sum</span>
-        </div>
-        <div class="chart-body" id="salesTrendCurveContainer">
-          <!-- Responsive vector line curve -->
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 3: BOUTIQUE SHELVES (CATALOG & CRUD) -->
-    <section id="tab-catalog" class="tab-screen">
+    <!-- SCREEN 3: BOUTIQUE SHELVES (SORTABLE TABLE & CRUD) -->
+    <section id="tab-catalog" class="tab-screen" aria-labelledby="headingCatalog">
       <div class="view-header">
         <div class="title-wrap">
           <span class="category-badge">Inventory Catalog & POS</span>
-          <h2>Boutique Shelves & Product Directory</h2>
-          <p>Search, filter, record point-of-sale customer purchases, replenish stock, or add new artisan goods.</p>
+          <div class="heading-with-info">
+            <h2 id="headingCatalog">Boutique Shelves & Product Directory</h2>
+            <div class="info-popover-wrap">
+              <button type="button" class="info-trigger" aria-label="Explain Stock Ledger and Undo" aria-expanded="false" data-popover="popCatalog">
+                <svg class="icon" aria-hidden="true"><use href="#ico-info"/></svg>
+              </button>
+              <div class="info-popover" id="popCatalog" role="dialog" aria-label="Stock Ledger Explanation">
+                <h4>Daily Sales Counter & Bounded History</h4>
+                <p>Sales deduct stock and increment today's counter. Pressing Next Day closes the day into a 14-day rolling queue.</p>
+                <code>todaysSales += qty; undoStack capped at 20</code>
+              </div>
+            </div>
+          </div>
+          <p>Search, sort, filter by health tier, process customer checkouts, restock, or add new SKUs.</p>
         </div>
         <div class="header-actions-bar">
-          <button class="btn-action btn-green" id="btnOpenSaleModal">💰 Record Sale</button>
-          <button class="btn-action btn-blue" id="btnOpenRestockModal">📦 Restock</button>
-          <button class="btn-action btn-outline" id="btnUndoTransaction">↩️ Undo Sale</button>
-          <button class="btn-action btn-accent" id="btnOpenAddSkuModal">✨ Add SKU</button>
+          <button type="button" class="btn btn--accent btn--sm" id="btnOpenSaleModal" title="Shortcut: S">
+            <svg class="icon" aria-hidden="true"><use href="#ico-plus"/></svg>
+            <span>Record Sale</span>
+          </button>
+          <button type="button" class="btn btn--primary btn--sm" id="btnOpenRestockModal" title="Shortcut: R">
+            <svg class="icon" aria-hidden="true"><use href="#ico-truck"/></svg>
+            <span>Restock</span>
+          </button>
+          <button type="button" class="btn btn--secondary btn--sm" id="btnUndoTransaction">
+            <svg class="icon" aria-hidden="true"><use href="#ico-undo"/></svg>
+            <span>Undo Sale</span>
+          </button>
+          <button type="button" class="btn btn--secondary btn--sm" id="btnOpenAddSkuModal">
+            <svg class="icon" aria-hidden="true"><use href="#ico-plus"/></svg>
+            <span>Add SKU</span>
+          </button>
         </div>
       </div>
 
-      <!-- Filters Row -->
       <div class="filter-strip">
-        <div class="search-box">
-          <span class="search-sym">🔍</span>
-          <input type="text" id="catalogSearch" placeholder="Search by name, SKU ID, or category...">
+        <div class="filter-row-main">
+          <div class="search-box">
+            <span class="search-sym" aria-hidden="true">
+              <svg class="icon"><use href="#ico-search"/></svg>
+            </span>
+            <label for="catalogSearch" class="sr-only">Search catalog by product name or SKU ID</label>
+            <input type="text" id="catalogSearch" placeholder="Search by name or SKU ID (press / to focus)...">
+          </div>
+          <div class="select-group">
+            <label for="selectZoneFilter" class="sr-only">Filter by boutique sector</label>
+            <select id="selectZoneFilter" class="soothing-select">
+              <option value="ALL">All Sectors (4 Boutiques)</option>
+              <option value="FOOD">Food Court — Botanical Cafe</option>
+              <option value="ELEC">Electronics — Studio Nordics</option>
+              <option value="FASH">Fashion — Maison Atelier</option>
+              <option value="GROC">Grocery — Rustic Harvest</option>
+            </select>
+            <label for="selectHealthFilter" class="sr-only">Filter by health status</label>
+            <select id="selectHealthFilter" class="soothing-select">
+              <option value="ALL">All Health Tiers</option>
+              <option value="CRITICAL">Critical (&le; 2 Days)</option>
+              <option value="WARNING">Warning (&le; 5 Days)</option>
+              <option value="SAFE">Safe (&gt; 5 Days)</option>
+            </select>
+          </div>
         </div>
-        <div class="select-group">
-          <select id="selectZoneFilter" class="soothing-select">
-            <option value="ALL">All Sectors (Entire Promenade)</option>
-            <option value="FOOD">Food Court — Botanical Cafe</option>
-            <option value="ELEC">Electronics — Studio Nordics</option>
-            <option value="FASH">Fashion — Maison Atelier</option>
-            <option value="GROC">Grocery — Rustic Harvest</option>
-          </select>
-          <select id="selectHealthFilter" class="soothing-select">
-            <option value="ALL">All Health Tiers</option>
-            <option value="CRITICAL">🔴 Critical Stock (&le; 2 Days)</option>
-            <option value="WARNING">🟡 Warning Buffer (&le; 5 Days)</option>
-            <option value="SAFE">🟢 Safe Inventory (&gt; 5 Days)</option>
-          </select>
+
+        <div class="filter-chips" role="group" aria-label="Quick Health Tier Filter Chips">
+          <button type="button" class="filter-chip active" data-health-chip="ALL">All SKUs</button>
+          <button type="button" class="filter-chip" data-health-chip="CRITICAL">Critical</button>
+          <button type="button" class="filter-chip" data-health-chip="WARNING">Warning</button>
+          <button type="button" class="filter-chip" data-health-chip="SAFE">Safe</button>
         </div>
       </div>
 
-      <!-- Product Cards Grid -->
-      <div class="product-cards-grid" id="productGridContainer">
-        <!-- Rendered dynamically -->
+      <div class="table-card">
+        <div class="table-scroll" id="productGridContainer"></div>
       </div>
     </section>
 
     <!-- SCREEN 4: SMART REORDER QUEUE -->
-    <section id="tab-reorder" class="tab-screen">
+    <section id="tab-reorder" class="tab-screen" aria-labelledby="headingReorder">
       <div class="view-header">
         <div class="title-wrap">
           <span class="category-badge">PriorityQueue Min-Heap</span>
-          <h2>Automated Replenishment Queue</h2>
-          <p>Priority ranking powered by the industrial Reorder Point formula: <code>ROP = (Forecast &times; LeadTime) + SafetyBuffer</code>. Items facing immediate stockout appear at the top.</p>
+          <div class="heading-with-info">
+            <h2 id="headingReorder">Automated Replenishment Queue</h2>
+            <div class="info-popover-wrap">
+              <button type="button" class="info-trigger" aria-label="Explain Reorder Point Formula" aria-expanded="false" data-popover="popReorder">
+                <svg class="icon" aria-hidden="true"><use href="#ico-info"/></svg>
+              </button>
+              <div class="info-popover" id="popReorder" role="dialog" aria-label="Reorder Point Explanation">
+                <h4>Reorder Point (ROP) & Lead Time</h4>
+                <p>Replenishment triggers when Stock falls at or below ROP. Perishables use a 2-day lead time; durable items use 5 days.</p>
+                <code>ROP = (ADS * LeadTime) + SafetyStock</code>
+              </div>
+            </div>
+          </div>
+          <p>Products ranked by urgency tier and fewest days remaining before stockout.</p>
         </div>
-        <button class="btn-action btn-green" id="btnBatchOrderCritical">🚚 Order All Critical Items</button>
+        <button type="button" class="btn btn--accent btn--sm" id="btnBatchOrderCritical">
+          <svg class="icon" aria-hidden="true"><use href="#ico-truck"/></svg>
+          <span>Order All Critical Items</span>
+        </button>
       </div>
 
       <div class="table-card">
-        <table class="soothing-table" id="tableReorders">
-          <thead>
-            <tr>
-              <th>Priority</th>
-              <th>Status</th>
-              <th>SKU</th>
-              <th>Product Name</th>
-              <th>Current Stock</th>
-              <th>Days Left</th>
-              <th>Suggested Order</th>
-              <th>Lead Time</th>
-              <th>Replenishment Rationale</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyReorders">
-            <!-- Dynamically populated -->
-          </tbody>
-        </table>
+        <div class="table-scroll">
+          <table class="soothing-table responsive-cards" id="tableReorders">
+            <thead>
+              <tr>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>SKU</th>
+                <th>Product Name</th>
+                <th>Current Stock</th>
+                <th>Days Left</th>
+                <th>Suggested Order</th>
+                <th>Lead Time</th>
+                <th>Replenishment Rationale</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyReorders"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- SCREEN 5: DEMAND ANALYTICS & 2D MATRIX -->
-    <section id="tab-analytics" class="tab-screen">
+    <section id="tab-analytics" class="tab-screen" aria-labelledby="headingAnalytics">
       <div class="view-header">
         <div class="title-wrap">
           <span class="category-badge">Predictive Operations Research</span>
-          <h2>Demand Forecasting & Sector Matrix</h2>
-          <p>Fine-tune footfall surge multipliers and analyze performance across 4 mathematical models.</p>
+          <h2 id="headingAnalytics">Demand Forecasting & Sector Matrix</h2>
+          <p>Simulate festival demand rushes and inspect Top Sellers, Slow Movers, Dead Stock, and the 14-day Zone Matrix.</p>
         </div>
       </div>
 
-      <!-- Multiplier Card -->
       <div class="multiplier-card">
         <div class="multiplier-info-side">
-          <span class="category-badge">Dynamic Scenario Simulator</span>
+          <span class="category-badge">Scenario Simulator</span>
           <h3>Weekend & Festival Surge Multiplier</h3>
-          <p>Adjust the slider to simulate holiday rushes (1.0x to 2.5x). Demand velocities and stockout days recalculate across the entire platform in real time.</p>
+          <p>Adjust footfall demand (1.0x to 2.5x). Velocity, stockout days, and reorder quantities recalculate live.</p>
         </div>
         <div class="multiplier-slider-side">
-          <div class="slider-display" id="multiplierSliderText">1.00x Base Footfall</div>
+          <label for="sliderDemandMultiplier" class="slider-display" id="multiplierSliderText">1.00x Dynamic Surge</label>
           <input type="range" id="sliderDemandMultiplier" min="100" max="250" value="100" step="5">
           <div class="slider-ticks">
             <span>1.0x Weekday</span>
@@ -567,34 +654,33 @@
         </div>
       </div>
 
-      <!-- Analytics Sub-Tabs -->
-      <div class="analytics-subnav">
-        <button class="subnav-btn active" data-sub="tab-top-sellers">🏆 Top Sellers (Volume)</button>
-        <button class="subnav-btn" data-sub="tab-slow-movers">🐢 Slow Movers (Velocity)</button>
-        <button class="subnav-btn" data-sub="tab-dead-stock">💀 Dead Stock (Tied Capital)</button>
-        <button class="subnav-btn" data-sub="tab-matrix">🧮 2D Sector Matrix (14-Day)</button>
+      <div class="analytics-subnav" role="tablist" aria-label="Report Views">
+        <button type="button" class="subnav-btn active" role="tab" aria-selected="true" data-sub="tab-top-sellers">Top Sellers</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-sub="tab-slow-movers">Slow Movers</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-sub="tab-dead-stock">Dead Stock</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-sub="tab-matrix">2D Zone Matrix (14-Day)</button>
       </div>
 
-      <div class="table-card" id="analyticsTableArea">
-        <!-- Dynamically rendered -->
+      <div class="table-card">
+        <div class="table-scroll" id="analyticsTableArea"></div>
       </div>
     </section>
 
-    <!-- SCREEN 6: GENTLE SIMULATION -->
-    <section id="tab-simulation" class="tab-screen">
+    <!-- SCREEN 6: LIVE TRAFFIC SIMULATION -->
+    <section id="tab-simulation" class="tab-screen" aria-labelledby="headingSimulation">
       <div class="view-header">
         <div class="title-wrap">
           <span class="category-badge">Autonomous Traffic Engine</span>
-          <h2>Gentle Footfall & Purchasing Simulation</h2>
-          <p>A background worker simulates visitors calmly strolling through the promenade and purchasing artisan goods every second.</p>
+          <h2 id="headingSimulation">Footfall & Purchasing Simulation</h2>
+          <p>Simulates continuous customer purchases, shelf depletion, and stockout incidents across all boutiques.</p>
         </div>
         <div class="sim-controls-top">
-          <button class="btn-action btn-blue" id="btnToggleSim">▶ Start Gentle Simulation</button>
-          <button class="btn-action btn-green" id="btnSimNextDay">🌅 Close Day & Advance (<span id="simDayLabel">Day 1</span>)</button>
-          <div class="speed-selector">
-            <span>Interval:</span>
-            <button class="speed-pill active" data-interval="1200">Normal (1.2s)</button>
-            <button class="speed-pill" data-interval="600">Brisk (0.6s)</button>
+          <button type="button" class="btn btn--primary btn--sm" id="btnToggleSim">Start Simulation</button>
+          <button type="button" class="btn btn--accent btn--sm" id="btnSimNextDay">Close Day (<span id="simDayLabel">Day 1</span>)</button>
+          <div class="speed-selector" role="group" aria-label="Simulation Interval">
+            <span>Speed:</span>
+            <button type="button" class="speed-pill active" data-interval="1200">Normal (1.2s)</button>
+            <button type="button" class="speed-pill" data-interval="600">Brisk (0.6s)</button>
           </div>
         </div>
       </div>
@@ -615,31 +701,27 @@
       </div>
 
       <div class="sim-split-grid">
-        <!-- Live depletion meters -->
         <div class="chart-panel">
           <div class="panel-header">
             <div>
               <h3>Real-Time Shelf Depletion Gauges</h3>
-              <p class="panel-desc">Visual stock depletion as visitors buy goods</p>
+              <p class="panel-desc">Watch representative SKUs deplete during simulated checkouts</p>
             </div>
-            <span class="panel-chip pulse-badge">Live Updates</span>
+            <span class="panel-chip">Live Stock</span>
           </div>
-          <div class="sim-shelf-meters" id="simShelfMetersContainer">
-            <!-- 4 primary items -->
-          </div>
+          <div class="sim-shelf-meters" id="simShelfMetersContainer"></div>
         </div>
 
-        <!-- Live Cash Register Audit Feed -->
         <div class="chart-panel">
           <div class="panel-header">
             <div>
               <h3>Register Audit Trail</h3>
-              <p class="panel-desc">Real-time log of customer transactions and restocks</p>
+              <p class="panel-desc">Chronological stream of sales, turnaways, and restocks</p>
             </div>
-            <span class="panel-chip">Transaction Log</span>
+            <span class="panel-chip">Audit Log</span>
           </div>
           <div class="sim-event-feed" id="simEventFeed">
-            <div class="feed-entry system">System initialized. Press 'Start Gentle Simulation' to release promenade visitors.</div>
+            <div class="feed-entry">System initialized. Start simulation or record checkouts manually.</div>
           </div>
         </div>
       </div>
@@ -647,254 +729,278 @@
 
   </main>
 
-  <!-- SOOTHING BOTTOM TICKER -->
-  <footer class="app-ticker">
+  <!-- LIVE TICKER STRIP -->
+  <section class="app-ticker" aria-label="StockHome Live Bulletin">
     <div class="ticker-prefix">
-      <span class="ticker-icon">📢</span> StockHome Bulletin
+      <svg class="icon" aria-hidden="true"><use href="#ico-alert"/></svg>
+      <span>Live Alerts</span>
     </div>
     <div class="ticker-body">
-      <div class="ticker-content" id="liveTickerText">Welcome to StockHome. All 4 boutiques are operating with optimal safety stock buffers.</div>
+      <div class="ticker-content" id="liveTickerText">Welcome to StockHome. Checking stock buffers...</div>
     </div>
     <div class="ticker-audit" id="tickerAuditPill">Audit: Nominal</div>
-  </footer>
+  </section>
 
-  <!-- ============================================== -->
-  <!-- CRISP CLEAN MODALS (NO BLURS) -->
-  <!-- ============================================== -->
-
-  <!-- Modal 1: Record Sale -->
-  <div class="modal-scrim" id="modalSale">
-    <div class="modal-window">
-      <div class="modal-top">
-        <h3>Record Customer Checkout</h3>
-        <button class="modal-btn-close" data-modal="modalSale">&times;</button>
+  <!-- FOOTER LANDMARK -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>StockHome</strong> — Smart Inventory Demand Predictor &bull; College Java OOP &amp; Data Structures Project
       </div>
-      <div class="modal-content">
-        <label>Select Artisan Product:</label>
-        <select id="inputSaleProduct" class="soothing-select full"></select>
-        <label>Quantity to Purchase:</label>
-        <input type="number" id="inputSaleQty" class="soothing-input" min="1" max="100" value="1">
-        <div class="modal-callout" id="salePreviewCallout"></div>
-      </div>
-      <div class="modal-bottom">
-        <button class="btn-action btn-outline" data-modal="modalSale">Cancel</button>
-        <button class="btn-action btn-green" id="btnConfirmSale">Complete Purchase (₹)</button>
+      <div class="footer-links">
+        <span>14-Day WMA &bull; ROP &bull; Min-Heap Urgency</span>
+        <button type="button" class="btn btn--ghost btn--sm" id="btnFooterAbout">Formulas &amp; Shortcuts (?)</button>
+        <a href="https://github.com/nandita3035-beai25/StockHome" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
       </div>
     </div>
+  </footer>
+
+  <!-- =========================================================================
+       ACCESSIBLE MODALS (Inline Validation, Focus Trap, Esc to Close)
+       ========================================================================= -->
+
+  <!-- Modal 1: Record Sale -->
+  <div class="modal-scrim" id="modalSale" role="dialog" aria-modal="true" aria-labelledby="titleModalSale">
+    <form class="modal-window" id="formSale" novalidate>
+      <div class="modal-top">
+        <h3 id="titleModalSale">Record Customer Checkout</h3>
+        <button type="button" class="modal-btn-close" data-modal="modalSale" aria-label="Close Record Sale dialog">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="form-field">
+          <label for="inputSaleProduct">Select Product</label>
+          <select id="inputSaleProduct" class="soothing-select full"></select>
+        </div>
+        <div class="form-field">
+          <label for="inputSaleQty">Quantity to Purchase</label>
+          <input type="number" id="inputSaleQty" class="soothing-input" min="1" max="500" value="1" required aria-describedby="errSaleQty">
+          <span class="field-error" id="errSaleQty" aria-live="polite"></span>
+        </div>
+        <div class="modal-callout" id="salePreviewCallout">Select a product and quantity to preview total.</div>
+      </div>
+      <div class="modal-bottom">
+        <button type="button" class="btn btn--secondary" data-modal="modalSale">Cancel</button>
+        <button type="submit" class="btn btn--accent" id="btnConfirmSale">Complete Purchase</button>
+      </div>
+    </form>
   </div>
 
   <!-- Modal 2: Restock -->
-  <div class="modal-scrim" id="modalRestock">
-    <div class="modal-window">
+  <div class="modal-scrim" id="modalRestock" role="dialog" aria-modal="true" aria-labelledby="titleModalRestock">
+    <form class="modal-window" id="formRestock" novalidate>
       <div class="modal-top">
-        <h3>Restock Boutique Supplies</h3>
-        <button class="modal-btn-close" data-modal="modalRestock">&times;</button>
+        <h3 id="titleModalRestock">Restock Boutique Supplies</h3>
+        <button type="button" class="modal-btn-close" data-modal="modalRestock" aria-label="Close Restock dialog">&times;</button>
       </div>
       <div class="modal-content">
-        <label>Select Product to Replenish:</label>
-        <select id="inputRestockProduct" class="soothing-select full"></select>
-        <label>Restock Units:</label>
-        <input type="number" id="inputRestockQty" class="soothing-input" min="1" max="500" value="25">
+        <div class="form-field">
+          <label for="inputRestockProduct">Select Product to Replenish</label>
+          <select id="inputRestockProduct" class="soothing-select full"></select>
+        </div>
+        <div class="form-field">
+          <label for="inputRestockQty">Restock Units</label>
+          <input type="number" id="inputRestockQty" class="soothing-input" min="1" max="2000" value="25" required aria-describedby="errRestockQty">
+          <span class="field-error" id="errRestockQty" aria-live="polite"></span>
+        </div>
       </div>
       <div class="modal-bottom">
-        <button class="btn-action btn-outline" data-modal="modalRestock">Cancel</button>
-        <button class="btn-action btn-blue" id="btnConfirmRestock">Dispatch Delivery Van</button>
+        <button type="button" class="btn btn--secondary" data-modal="modalRestock">Cancel</button>
+        <button type="submit" class="btn btn--primary" id="btnConfirmRestock">Dispatch Delivery Van</button>
       </div>
-    </div>
+    </form>
   </div>
 
   <!-- Modal 3: Add SKU -->
-  <div class="modal-scrim" id="modalAddSku">
-    <div class="modal-window">
+  <div class="modal-scrim" id="modalAddSku" role="dialog" aria-modal="true" aria-labelledby="titleModalAddSku">
+    <form class="modal-window" id="formAddSku" novalidate>
       <div class="modal-top">
-        <h3>Add New Artisan Product</h3>
-        <button class="modal-btn-close" data-modal="modalAddSku">&times;</button>
+        <h3 id="titleModalAddSku">Add New Product SKU</h3>
+        <button type="button" class="modal-btn-close" data-modal="modalAddSku" aria-label="Close Add SKU dialog">&times;</button>
       </div>
       <div class="modal-content">
-        <label>Host Boutique Sector:</label>
-        <select id="inputNewZone" class="soothing-select full">
-          <option value="FOOD">Food Court — The Botanical Cafe</option>
-          <option value="ELEC">Electronics — Studio Nordics Tech</option>
-          <option value="FASH">Fashion — Maison Atelier</option>
-          <option value="GROC">Grocery — The Rustic Harvest</option>
-        </select>
-        <label>Unique SKU ID (e.g. F105):</label>
-        <input type="text" id="inputNewId" class="soothing-input" placeholder="e.g. F105">
-        <label>Product Name:</label>
-        <input type="text" id="inputNewName" class="soothing-input" placeholder="e.g. Cardamom Cinnamon Bun">
+        <div class="form-field">
+          <label for="inputNewZone">Host Boutique Sector</label>
+          <select id="inputNewZone" class="soothing-select full">
+            <option value="FOOD">Food Court — The Botanical Cafe</option>
+            <option value="ELEC">Electronics — Studio Nordics Tech</option>
+            <option value="FASH">Fashion — Maison Atelier</option>
+            <option value="GROC">Grocery — The Rustic Harvest</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="inputNewId">Unique SKU ID (e.g. F105)</label>
+          <input type="text" id="inputNewId" class="soothing-input" placeholder="e.g. F105" required aria-describedby="errNewId">
+          <span class="field-error" id="errNewId" aria-live="polite"></span>
+        </div>
+        <div class="form-field">
+          <label for="inputNewName">Product Name</label>
+          <input type="text" id="inputNewName" class="soothing-input" placeholder="e.g. Cardamom Cinnamon Bun" required aria-describedby="errNewName">
+          <span class="field-error" id="errNewName" aria-live="polite"></span>
+        </div>
         <div class="input-duo">
-          <div>
-            <label>Retail Price (₹):</label>
-            <input type="number" id="inputNewPrice" class="soothing-input" step="0.01" value="8.50">
+          <div class="form-field">
+            <label for="inputNewPrice">Retail Price (₹)</label>
+            <input type="number" id="inputNewPrice" class="soothing-input" step="0.01" min="0.01" value="180.00" required aria-describedby="errNewPrice">
+            <span class="field-error" id="errNewPrice" aria-live="polite"></span>
           </div>
-          <div>
-            <label>Initial Units:</label>
-            <input type="number" id="inputNewStock" class="soothing-input" value="45">
+          <div class="form-field">
+            <label for="inputNewStock">Initial Units</label>
+            <input type="number" id="inputNewStock" class="soothing-input" min="0" value="45" required aria-describedby="errNewStock">
+            <span class="field-error" id="errNewStock" aria-live="polite"></span>
           </div>
         </div>
-        <label>Product Classification:</label>
-        <div class="radio-pill-group">
-          <label class="radio-pill"><input type="radio" name="newSkuType" value="perishable" checked> Perishable (Shelf Life)</label>
-          <label class="radio-pill"><input type="radio" name="newSkuType" value="nonperishable"> Durable (Warranty)</label>
+        <div class="form-field">
+          <label>Product Classification</label>
+          <div class="radio-pill-group">
+            <label class="radio-pill"><input type="radio" name="newSkuType" value="perishable" checked> Perishable (Shelf Life)</label>
+            <label class="radio-pill"><input type="radio" name="newSkuType" value="nonperishable"> Durable (Warranty)</label>
+          </div>
         </div>
-        <label id="lblNewSkuParam">Shelf Life in Days:</label>
-        <input type="number" id="inputNewParam" class="soothing-input" value="4">
+        <div class="form-field">
+          <label id="lblNewSkuParam" for="inputNewParam">Shelf Life in Days</label>
+          <input type="number" id="inputNewParam" class="soothing-input" min="1" value="4" required aria-describedby="errNewParam">
+          <span class="field-error" id="errNewParam" aria-live="polite"></span>
+        </div>
       </div>
       <div class="modal-bottom">
-        <button class="btn-action btn-outline" data-modal="modalAddSku">Cancel</button>
-        <button class="btn-action btn-accent" id="btnConfirmAddSku">Register Product</button>
+        <button type="button" class="btn btn--secondary" data-modal="modalAddSku">Cancel</button>
+        <button type="submit" class="btn btn--accent" id="btnConfirmAddSku" disabled>Register Product</button>
       </div>
-    </div>
+    </form>
   </div>
 
   <!-- Modal 4: Boutique Inspection Shelf -->
-  <div class="modal-scrim" id="modalInspect">
+  <div class="modal-scrim" id="modalInspect" role="dialog" aria-modal="true" aria-labelledby="inspectShopTitle">
     <div class="modal-window wide">
       <div class="modal-top">
         <h3 id="inspectShopTitle">Boutique Inspection</h3>
-        <button class="modal-btn-close" data-modal="modalInspect">&times;</button>
+        <button type="button" class="modal-btn-close" data-modal="modalInspect" aria-label="Close Boutique Inspection dialog">&times;</button>
       </div>
       <div class="modal-content">
-        <div class="inspect-stats-banner" id="inspectStatsBanner"></div>
-        <h4 style="margin: 14px 0 8px; font-size: 15px;">Items on Display:</h4>
-        <div class="inspect-table-wrap" id="inspectTableWrap"></div>
+        <div class="modal-callout" id="inspectStatsBanner"></div>
+        <div class="table-scroll" id="inspectTableWrap"></div>
       </div>
       <div class="modal-bottom">
-        <button class="btn-action btn-outline" data-modal="modalInspect">Close</button>
-        <button class="btn-action btn-blue" id="btnGoToBoutiqueCatalog">Open in Directory &rarr;</button>
+        <button type="button" class="btn btn--secondary" data-modal="modalInspect">Close</button>
+        <button type="button" class="btn btn--primary" id="btnGoToBoutiqueCatalog">Open in Shelves</button>
       </div>
     </div>
   </div>
 
-  <!-- ============================================== -->
-  <!-- 5 CORE FEATURES HAMBURGER DRAWER -->
-  <!-- ============================================== -->
-  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
-  <aside class="features-drawer" id="featuresDrawer" aria-label="5 Core Features Guide" aria-hidden="true">
-    <div class="drawer-header">
-      <div class="drawer-header-title">
-        <span class="drawer-badge">Academic & Operations Guide</span>
-        <h3>5 Core Inventory Features</h3>
-        <p>Mathematical formulations, data structures, and live system locations.</p>
+  <!-- Modal 5: Accessible Confirmation Dialog (Destructive Actions) -->
+  <div class="modal-scrim" id="modalConfirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="modal-window">
+      <div class="modal-top">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button type="button" class="modal-btn-close" data-modal="modalConfirm" aria-label="Cancel confirmation">&times;</button>
       </div>
-      <button class="drawer-close-btn" id="btnCloseDrawer" aria-label="Close Features Drawer">&times;</button>
+      <div class="modal-content">
+        <p id="confirmMessage"></p>
+      </div>
+      <div class="modal-bottom">
+        <button type="button" class="btn btn--secondary" data-modal="modalConfirm">Cancel</button>
+        <button type="button" class="btn btn--danger" id="btnConfirmProceed">Confirm</button>
+      </div>
     </div>
+  </div>
 
+  <!-- Modal 6: Keyboard Shortcuts & About Dialog (Press ?) -->
+  <div class="modal-scrim" id="modalHelp" role="dialog" aria-modal="true" aria-labelledby="titleModalHelp">
+    <div class="modal-window wide">
+      <div class="modal-top">
+        <h3 id="titleModalHelp">StockHome Guide, Shortcuts &amp; Formulas</h3>
+        <button type="button" class="modal-btn-close" data-modal="modalHelp" aria-label="Close Help dialog">&times;</button>
+      </div>
+      <div class="modal-content">
+        <h4>Keyboard Shortcuts</h4>
+        <div class="shortcut-grid">
+          <div class="shortcut-item"><span>Switch Primary Tabs</span><span><kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>6</kbd></span></div>
+          <div class="shortcut-item"><span>Focus Catalog Search</span><kbd>/</kbd></div>
+          <div class="shortcut-item"><span>Record Sale Modal</span><kbd>S</kbd></div>
+          <div class="shortcut-item"><span>Restock Modal</span><kbd>R</kbd></div>
+          <div class="shortcut-item"><span>Advance Next Day</span><kbd>N</kbd></div>
+          <div class="shortcut-item"><span>Toggle Light / Dark Theme</span><kbd>T</kbd></div>
+          <div class="shortcut-item"><span>Open This Help Guide</span><kbd>?</kbd></div>
+          <div class="shortcut-item"><span>Close Active Modal / Tour</span><kbd>Esc</kbd></div>
+        </div>
+        <h4 style="margin-top: 8px;">Core Operations Research Formulas</h4>
+        <div class="modal-callout">
+          <strong>1. Average Daily Sales (ADS):</strong> 14-day Linear Weighted Moving Average (<code>Sum(i * Sales_i) / 105 * Multiplier</code>).<br>
+          <strong>2. Days Until Stockout:</strong> <code>floor(Stock / ADS)</code> (returns safe/no consumption when ADS = 0).<br>
+          <strong>3. Reorder Point (ROP):</strong> <code>(ADS * LeadTime) + SafetyStock</code>; orders target <code>LeadTime + 7</code> days plus safety.<br>
+          <strong>4. Urgency Ranking:</strong> Min-Heap sorting into Critical (&le;2d), Warning (&le;5d), and Safe (&gt;5d).
+        </div>
+        <p style="font-size: 12px; color: var(--text-secondary);">
+          Built in Vanilla HTML/CSS/JS mirroring the Java 8 Swing &amp; Collections backend. Source: <a href="https://github.com/nandita3035-beai25/StockHome" target="_blank" rel="noopener noreferrer">github.com/nandita3035-beai25/StockHome</a>
+        </p>
+      </div>
+      <div class="modal-bottom">
+        <button type="button" class="btn btn--secondary" id="btnHelpStartTour">Replay Guided Tour</button>
+        <button type="button" class="btn btn--primary" data-modal="modalHelp">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 CORE FEATURES HAMBURGER DRAWER -->
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
+  <aside class="features-drawer" id="featuresDrawer" aria-label="5 Core Features Guide" aria-hidden="true" inert>
+    <div class="drawer-header">
+      <div>
+        <span class="category-badge">Viva Reference</span>
+        <h3>5 Core Inventory Features</h3>
+      </div>
+      <button type="button" class="modal-btn-close" id="btnCloseDrawer" aria-label="Close Features Drawer">&times;</button>
+    </div>
     <div class="drawer-body">
-      <!-- Feature 1 -->
       <div class="drawer-feature-card">
-        <div class="feature-card-top">
-          <span class="feature-num-badge">1</span>
-          <div class="feature-title-wrap">
-            <h4>Maintain Stock & Sales Records</h4>
-            <span class="feature-tag tag-green">Real-Time Ledger</span>
-          </div>
-        </div>
-        <p class="feature-desc">
-          Maintains real-time stock quantities across 4 boutique sectors. POS checkouts decrement stock and increment a dedicated <code>todaysSales</code> counter. Calling <strong>Next Day</strong> triggers <code>closeDay()</code>: appends today's sales into a rolling 14-day history queue (bounded at 14 days) and resets the day accumulator.
-        </p>
-        <div class="feature-formula-box">
-          <span class="formula-label">Mechanism & Bounds:</span>
-          <code>todaysSales += qty; closeDay() &rarr; max 14 entries</code>
-        </div>
-        <div class="feature-extra-note">
-          <strong>Atomic Undo:</strong> Capped 20-entry LIFO transaction stack restores both shelf stock and today's sales.
-        </div>
-        <button class="drawer-jump-btn" data-jump="tab-catalog">
-          <span>Go to Boutique Shelves</span> &rarr;
-        </button>
+        <div class="feature-card-top"><span class="feature-num-badge">1</span><h4>Maintain Stock &amp; Sales Records</h4></div>
+        <p class="feature-desc">Tracks stock and <code>todaysSales</code>. Clicking <strong>Next Day</strong> runs <code>closeDay()</code> to roll daily totals into bounded 14-day history. 20-entry Undo stack reverts sales.</p>
+        <div class="feature-formula-box"><code>todaysSales += qty; closeDay() &rarr; max 14 days</code></div>
+        <button type="button" class="btn btn--secondary btn--sm drawer-jump-btn" data-jump="tab-catalog">Open Boutique Shelves</button>
       </div>
-
-      <!-- Feature 2 -->
       <div class="drawer-feature-card">
-        <div class="feature-card-top">
-          <span class="feature-num-badge">2</span>
-          <div class="feature-title-wrap">
-            <h4>Calculate Average Daily Sales (ADS)</h4>
-            <span class="feature-tag tag-blue">14-Day Linear WMA</span>
-          </div>
-        </div>
-        <p class="feature-desc">
-          Predicts velocity using a 14-day Linear Weighted Moving Average. Day 1 (oldest) has weight 1; Day 14 (yesterday) has weight 14. Total weights sum to 105. Recent sales carry 14&times; more statistical weight than older days.
-        </p>
-        <div class="feature-formula-box">
-          <span class="formula-label">Formula:</span>
-          <code>ADS = &Sigma;(i &times; Sales[i]) / 105 &nbsp;(where i = 1..14)</code>
-        </div>
-        <button class="drawer-jump-btn" data-jump="tab-overview">
-          <span>Go to Overview & Charts</span> &rarr;
-        </button>
+        <div class="feature-card-top"><span class="feature-num-badge">2</span><h4>Calculate Average Daily Sales (ADS)</h4></div>
+        <p class="feature-desc">14-day Linear Weighted Moving Average assigns weight 1 to oldest day and 14 to yesterday (denominator 105), scaled by demand multiplier.</p>
+        <div class="feature-formula-box"><code>ADS = Sum(i * Sales[i]) / 105 * Multiplier</code></div>
+        <button type="button" class="btn btn--secondary btn--sm drawer-jump-btn" data-jump="tab-overview">Open Dashboard Charts</button>
       </div>
-
-      <!-- Feature 3 -->
       <div class="drawer-feature-card">
-        <div class="feature-card-top">
-          <span class="feature-num-badge">3</span>
-          <div class="feature-title-wrap">
-            <h4>Estimate Days Until Stock Runs Out</h4>
-            <span class="feature-tag tag-purple">Velocity & Surge</span>
-          </div>
-        </div>
-        <p class="feature-desc">
-          Forecasts the exhaustion timeline before shelves reach zero. Factors in the dynamic footfall multiplier (1.0&times; to 2.5&times; for weekend and holiday rushes). Safe against zero-sales products (marked infinite safe).
-        </p>
-        <div class="feature-formula-box">
-          <span class="formula-label">Formula:</span>
-          <code>Days Left = Current Stock / (ADS &times; Multiplier)</code>
-        </div>
-        <button class="drawer-jump-btn" data-jump="tab-analytics">
-          <span>Go to Demand Analytics</span> &rarr;
-        </button>
+        <div class="feature-card-top"><span class="feature-num-badge">3</span><h4>Estimate Days Until Stockout</h4></div>
+        <p class="feature-desc">Calculates remaining shelf runway under normal or festival surge multipliers.</p>
+        <div class="feature-formula-box"><code>Days Left = floor(Stock / (ADS * Multiplier))</code></div>
+        <button type="button" class="btn btn--secondary btn--sm drawer-jump-btn" data-jump="tab-analytics">Open Demand Analytics</button>
       </div>
-
-      <!-- Feature 4 -->
       <div class="drawer-feature-card">
-        <div class="feature-card-top">
-          <span class="feature-num-badge">4</span>
-          <div class="feature-title-wrap">
-            <h4>Generate Reorder Suggestions</h4>
-            <span class="feature-tag tag-amber">ROP & Safety Buffer</span>
-          </div>
-        </div>
-        <p class="feature-desc">
-          Triggers automatic replenishment when shelf stock breaches the Reorder Point (ROP). Computes the economic restock quantity to cover supplier lead time delay plus an additional 7-day safety buffer.
-        </p>
-        <div class="feature-formula-box">
-          <span class="formula-label">Formulas:</span>
-          <code>ROP = (ADS &times; Lead Time) + Safety Stock</code><br>
-          <code>Suggested Qty = (Lead Time + 7) &times; ADS</code>
-        </div>
-        <button class="drawer-jump-btn" data-jump="tab-reorder">
-          <span>Go to Smart Reorder Queue</span> &rarr;
-        </button>
+        <div class="feature-card-top"><span class="feature-num-badge">4</span><h4>Generate Reorder Suggestions</h4></div>
+        <p class="feature-desc">Flags items below Reorder Point (ROP) and sizes replenishment for lead time + 7-day cycle + safety buffer.</p>
+        <div class="feature-formula-box"><code>ROP = (ADS * LeadTime) + SafetyStock</code></div>
+        <button type="button" class="btn btn--secondary btn--sm drawer-jump-btn" data-jump="tab-reorder">Open Reorder Queue</button>
       </div>
-
-      <!-- Feature 5 -->
       <div class="drawer-feature-card">
-        <div class="feature-card-top">
-          <span class="feature-num-badge">5</span>
-          <div class="feature-title-wrap">
-            <h4>Rank Products by Urgency</h4>
-            <span class="feature-tag tag-red">PriorityQueue Min-Heap</span>
-          </div>
-        </div>
-        <p class="feature-desc">
-          Uses a Java <code>PriorityQueue</code> (Min-Heap) ordered by fewest days until stockout. Immediately segments all inventory items into 3 operational risk tiers:
-        </p>
-        <div class="drawer-tiers-list">
-          <div class="tier-pill tier-crit">🔴 <strong>CRITICAL</strong>: &le; 2 days of stock remaining</div>
-          <div class="tier-pill tier-warn">🟡 <strong>WARNING</strong>: &le; 5 days until reorder point</div>
-          <div class="tier-pill tier-safe">🟢 <strong>SAFE</strong>: &gt; 5 days healthy buffer</div>
-        </div>
-        <button class="drawer-jump-btn" data-jump="tab-reorder">
-          <span>Go to Smart Reorder Queue</span> &rarr;
-        </button>
+        <div class="feature-card-top"><span class="feature-num-badge">5</span><h4>Rank Products by Urgency</h4></div>
+        <p class="feature-desc">Min-Heap ordering places CRITICAL (&le;2d), then WARNING (&le;5d), then SAFE (&gt;5d) items first.</p>
+        <button type="button" class="btn btn--secondary btn--sm drawer-jump-btn" data-jump="tab-reorder">View Ranked Queue</button>
       </div>
     </div>
   </aside>
 
-  <!-- Toast Container -->
-  <div class="toast-stack" id="toastStack"></div>
+  <!-- GUIDED SPOTLIGHT TOUR -->
+  <div class="tour-spotlight" id="tourSpotlight" aria-hidden="true"></div>
+  <div class="tour-card" id="tourCard" role="dialog" aria-modal="false" aria-labelledby="tourTitle" aria-hidden="true">
+    <span class="tour-step-tag" id="tourStepLabel">Step 1 of 6</span>
+    <h3 id="tourTitle">Welcome to StockHome</h3>
+    <p id="tourBody"></p>
+    <div class="tour-controls">
+      <button type="button" class="btn btn--ghost btn--sm" id="btnTourSkip">Skip</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn--secondary btn--sm" id="btnTourBack">Back</button>
+        <button type="button" class="btn btn--primary btn--sm" id="btnTourNext">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBLE TOAST REGION -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
   <script src="app.js"></script>
 </body>
