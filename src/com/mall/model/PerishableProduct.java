@@ -24,6 +24,12 @@ public class PerishableProduct extends Product {
         this.shelfLifeDays = shelfLifeDays;
     }
 
+    public PerishableProduct(String id, String sku, String name, double price, int stock, String category,
+                             String unit, String attributeNote, int shelfLifeDays, List<Integer> initialHistory) {
+        super(id, sku, name, price, stock, category, unit, attributeNote, initialHistory);
+        this.shelfLifeDays = shelfLifeDays;
+    }
+
     /**
      * Perishable items have rapid supplier replenishment cycles (e.g., 2 days)
      * to keep stock fresh.

@@ -23,6 +23,12 @@ public class NonPerishableProduct extends Product {
         this.warrantyMonths = warrantyMonths;
     }
 
+    public NonPerishableProduct(String id, String sku, String name, double price, int stock, String category,
+                                String unit, String attributeNote, int warrantyMonths, List<Integer> initialHistory) {
+        super(id, sku, name, price, stock, category, unit, attributeNote, initialHistory);
+        this.warrantyMonths = warrantyMonths;
+    }
+
     /**
      * Non-perishable goods typically require longer factory/distributor
      * lead times (e.g., 5 days).
