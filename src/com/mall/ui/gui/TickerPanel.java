@@ -116,7 +116,7 @@ public class TickerPanel extends JPanel implements InventoryListener {
     private void updateAlertMessages() {
         Set<String> criticalAlerts = mediator.getInventoryManager().getActiveCriticalAlerts();
         if (criticalAlerts.isEmpty()) {
-            this.announcementText = "*** MALL STATUS: ALL ZONES HEALTHY *** No critical stockout warnings active.";
+            this.announcementText = "*** STOCKHOME STATUS: ALL OUTLETS HEALTHY *** No critical stockout warnings active.";
         } else {
             StringBuilder sb = new StringBuilder("*** CRITICAL STOCK ALERTS: ");
             for (String a : criticalAlerts) {

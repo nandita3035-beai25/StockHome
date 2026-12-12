@@ -1,6 +1,6 @@
 package com.mall.ui.gui;
 
-import com.mall.model.ShopZone;
+import com.mall.model.Outlet;
 import com.mall.model.UrgencyLevel;
 
 import java.awt.BorderLayout;
@@ -68,13 +68,13 @@ public class SidebarPanel extends JPanel implements InventoryListener {
         brandPanel.setOpaque(false);
         brandPanel.setBorder(new EmptyBorder(16, 16, 12, 16));
 
-        logoLabel = new JLabel("MALL OF TOMORROW");
+        logoLabel = new JLabel("STOCKHOME");
         logoLabel.setFont(Theme.FONT_HEADER);
         logoLabel.setForeground(Theme.titleAccent());
         logoLabel.setHorizontalAlignment(SwingConstants.CENTER);
         brandPanel.add(logoLabel, BorderLayout.NORTH);
 
-        subLabel = new JLabel("Smart Inventory Predictor");
+        subLabel = new JLabel("Multi-Business Intelligence");
         subLabel.setFont(Theme.FONT_SMALL);
         subLabel.setForeground(Theme.accentText());
         subLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -95,11 +95,11 @@ public class SidebarPanel extends JPanel implements InventoryListener {
 
         String[][] items = {
             {"DASHBOARD", "Dashboard", "KPIs, Urgent Top 5 & Charts", "Go to Home Dashboard (Ctrl+D)"},
-            {"MALL_MAP", "Mall Map", "Interactive Floorplan & Alerts", "View 2D Floorplan (Ctrl+M)"},
-            {"PRODUCTS", "Products & POS", "Search, Filter, Sell & Restock", "Catalog & Inventory Actions (Ctrl+S / Ctrl+R)"},
+            {"NETWORK", "Businesses & Transfers", "Outlets Hierarchy & Rebalancing", "View Businesses, Outlets & Transfers (Ctrl+M)"},
+            {"PRODUCTS", "Inventory Catalog", "Search, Filter, Sell & Restock", "Catalog & Inventory Actions (Ctrl+S / Ctrl+R)"},
             {"REORDERS", "Reorder Queue", "Min-Heap Urgency Ranking", "View Priority Reorder Queue"},
             {"REPORTS", "Reports & Matrix", "Demand Surge & 14-Day Matrix", "Velocity Reports & Multiplier"},
-            {"SIMULATION", "Live Simulation", "Footfall Traffic & Close Day", "Run Customer Traffic Thread"},
+            {"SIMULATION", "Live Simulation", "Demand Simulation & Close Day", "Run Demand Traffic Thread"},
             {"IMPORT_EXPORT", "Import / Export & DB", "CSV Catalog & MySQL Persistence", "CSV Operations & MySQL Sync"},
             {"HELP", "How It Works", "Formulas & Shortcut Guide", "Plain-Word Formulas & Help"}
         };
@@ -242,12 +242,12 @@ public class SidebarPanel extends JPanel implements InventoryListener {
 
     private void updateHealthBadge() {
         UrgencyLevel worst = UrgencyLevel.SAFE;
-        for (ShopZone zone : mediator.getInventoryManager().getZones().values()) {
-            UrgencyLevel zHealth = mediator.getInventoryManager().getZoneStockHealth(zone);
-            if (zHealth == UrgencyLevel.CRITICAL) {
+        for (Outlet outlet : mediator.getInventoryManager().getOutlets().values()) {
+            UrgencyLevel oHealth = mediator.getInventoryManager().getOutletStockHealth(outlet);
+            if (oHealth == UrgencyLevel.CRITICAL) {
                 worst = UrgencyLevel.CRITICAL;
                 break;
-            } else if (zHealth == UrgencyLevel.WARNING) {
+            } else if (oHealth == UrgencyLevel.WARNING) {
                 worst = UrgencyLevel.WARNING;
             }
         }

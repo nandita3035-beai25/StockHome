@@ -1,7 +1,6 @@
 package com.mall.ui.gui;
 
 import com.mall.model.ReorderSuggestion;
-import com.mall.model.ShopZone;
 import com.mall.model.UrgencyLevel;
 
 import java.awt.BorderLayout;
@@ -276,11 +275,9 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         }
 
         int ordered = 0;
-        String lastZone = "FOOD";
         for (ReorderSuggestion sug : criticals) {
             try {
                 mediator.getInventoryManager().restockProduct(sug.getProduct().getId(), sug.getSuggestedQuantity());
-                lastZone = InventoryDialogs.findZoneForProduct(mediator, sug.getProduct().getId());
                 ordered++;
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Batch Error", JOptionPane.ERROR_MESSAGE);
@@ -288,7 +285,6 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         }
 
         if (ordered > 0) {
-            mediator.dispatchDeliveryTruck(lastZone);
             mediator.notifyInventoryUpdated();
             mediator.notifyStatus("Dispatched replenishment for " + ordered + " critical SKUs.");
         }
@@ -314,10 +310,9 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         if (confirm == JOptionPane.YES_OPTION) {
             try {
                 mediator.getInventoryManager().restockProduct(sug.getProduct().getId(), sug.getSuggestedQuantity());
-                String zoneCode = InventoryDialogs.findZoneForProduct(mediator, sug.getProduct().getId());
-                mediator.dispatchDeliveryTruck(zoneCode);
+                String outletCode = sug.getProduct().getOutletCode();
                 mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Restocked +" + sug.getSuggestedQuantity() + " units to " + zoneCode
+                mediator.notifyStatus("Restocked +" + sug.getSuggestedQuantity() + " units to " + outletCode
                         + " (" + sug.getProduct().getName() + ").");
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Order Error", JOptionPane.ERROR_MESSAGE);

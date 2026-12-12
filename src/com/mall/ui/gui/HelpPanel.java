@@ -66,7 +66,7 @@ public class HelpPanel extends JPanel {
             {
                 "5. Rank Products by Urgency (Min-Heap PriorityQueue)",
                 "All products are placed into a Java PriorityQueue (Min-Heap) sorted by urgency tier and fewest days remaining:\n"
-                        + "  - CRITICAL: <= 2 days remaining (red pulsing alert on Mall Map)\n"
+                        + "  - CRITICAL: <= 2 days remaining (red alert on Business & Outlet Network)\n"
                         + "  - WARNING: 3 to 5 days remaining (amber buffer)\n"
                         + "  - SAFE: > 5 days remaining (green healthy stock)",
                 "Data Structure: PriorityQueue<ReorderSuggestion> (O(log N) poll in urgency order)"
@@ -75,7 +75,7 @@ public class HelpPanel extends JPanel {
                 "6. Multithreading, MySQL Persistence & Shortcuts",
                 "  - Simulation uses Runnable + synchronized stock updates + wait()/notifyAll() pause/resume.\n"
                         + "  - Import/Export uses FileReader/FileWriter + BufferedReader/BufferedWriter CSV plus optional MySQL JDBC sync.\n"
-                        + "  - Shortcuts: Ctrl+S (Sale), Ctrl+R (Restock), F5 (Refresh), Ctrl+D (Dashboard), Ctrl+M (Mall Map).",
+                        + "  - Shortcuts: Ctrl+S (Sale), Ctrl+R (Restock), F5 (Refresh), Ctrl+D (Dashboard), Ctrl+M (Businesses & Transfers).",
                 "Tip: Click the Bell icon in the header anytime to view active critical alerts."
             }
         };

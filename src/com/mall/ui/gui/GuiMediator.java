@@ -17,10 +17,6 @@ public class GuiMediator {
         void navigateTo(String screenName, Object parameter);
     }
 
-    public interface DeliveryTruckListener {
-        void onTruckDispatched(String targetZoneCode);
-    }
-
     public interface StatusListener {
         void onStatusMessage(String message);
     }
@@ -30,8 +26,9 @@ public class GuiMediator {
     private Thread simulationThread;
     private final List<InventoryListener> listeners;
     private Navigator navigator;
-    private DeliveryTruckListener deliveryTruckListener;
     private StatusListener statusListener;
+    private String activeBusinessId = "ALL";
+    private String activeOutletCode = "ALL";
 
     public GuiMediator(InventoryManager inventoryManager) {
         this.inventoryManager = inventoryManager;
@@ -102,23 +99,18 @@ public class GuiMediator {
         }
     }
 
-    public void setDeliveryTruckListener(DeliveryTruckListener listener) {
-        this.deliveryTruckListener = listener;
+    public synchronized void setScope(String businessId, String outletCode) {
+        this.activeBusinessId = (businessId == null || businessId.trim().isEmpty()) ? "ALL" : businessId.trim().toUpperCase();
+        this.activeOutletCode = (outletCode == null || outletCode.trim().isEmpty()) ? "ALL" : outletCode.trim().toUpperCase();
+        notifyInventoryUpdated();
     }
 
-    public void dispatchDeliveryTruck(final String targetZoneCode) {
-        if (deliveryTruckListener != null) {
-            if (SwingUtilities.isEventDispatchThread()) {
-                deliveryTruckListener.onTruckDispatched(targetZoneCode);
-            } else {
-                SwingUtilities.invokeLater(new Runnable() {
-                    @Override
-                    public void run() {
-                        deliveryTruckListener.onTruckDispatched(targetZoneCode);
-                    }
-                });
-            }
-        }
+    public synchronized String getActiveBusinessId() {
+        return activeBusinessId;
+    }
+
+    public synchronized String getActiveOutletCode() {
+        return activeOutletCode;
     }
 
     public void setStatusListener(StatusListener listener) {
@@ -197,7 +189,7 @@ public class GuiMediator {
             public void run() {
                 simulationService.run();
             }
-        }, "MallGuiSimThread");
+        }, "StockHomeSimThread");
 
         simulationThread.setDaemon(true);
         simulationThread.start();

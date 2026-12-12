@@ -49,7 +49,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
 
     // Screen Panels (8 clean screens)
     private DashboardPanel dashboardPanel;
-    private MallMapPanel mallMapPanel;
+    private BusinessNetworkPanel networkPanel;
     private ProductsPanel productsPanel;
     private ReorderPanel reorderPanel;
     private ReportsPanel reportsPanel;
@@ -66,7 +66,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
     private JButton themeToggleBtn;
 
     public MainFrame(InventoryManager inventoryManager) {
-        super("Mall of Tomorrow - Smart Inventory Demand Predictor");
+        super("StockHome - Multi-Business & Multi-Outlet Inventory Predictor");
         this.mediator = new GuiMediator(inventoryManager);
         this.mediator.setNavigator(this);
         this.mediator.addInventoryListener(this);
@@ -93,7 +93,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         contentPanel.setOpaque(false);
 
         dashboardPanel = new DashboardPanel(mediator);
-        mallMapPanel = new MallMapPanel(mediator);
+        networkPanel = new BusinessNetworkPanel(mediator);
         productsPanel = new ProductsPanel(mediator);
         reorderPanel = new ReorderPanel(mediator);
         reportsPanel = new ReportsPanel(mediator);
@@ -102,7 +102,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         helpPanel = new HelpPanel();
 
         contentPanel.add(dashboardPanel, "DASHBOARD");
-        contentPanel.add(mallMapPanel, "MALL_MAP");
+        contentPanel.add(networkPanel, "NETWORK");
         contentPanel.add(productsPanel, "PRODUCTS");
         contentPanel.add(reorderPanel, "REORDERS");
         contentPanel.add(reportsPanel, "REPORTS");
@@ -174,7 +174,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         // Left Branding + Active Screen Title
         JPanel leftBrand = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         leftBrand.setOpaque(false);
-        brandTitleLabel = new JLabel("MALL OF TOMORROW");
+        brandTitleLabel = new JLabel("STOCKHOME.");
         brandTitleLabel.setFont(Theme.FONT_TITLE);
         brandTitleLabel.setForeground(Theme.titleAccent());
 
@@ -274,10 +274,10 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
             }
         });
 
-        bindShortcut(root, "SHORTCUT_MAP", KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.CTRL_DOWN_MASK), new AbstractAction() {
+        bindShortcut(root, "SHORTCUT_NETWORK", KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.CTRL_DOWN_MASK), new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                navigateTo("MALL_MAP", null);
+                navigateTo("NETWORK", null);
             }
         });
     }
@@ -291,7 +291,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         JPopupMenu menu = new JPopupMenu();
         Set<String> alerts = mediator.getInventoryManager().getActiveCriticalAlerts();
         if (alerts.isEmpty()) {
-            JMenuItem healthy = new JMenuItem("All boutiques optimal — 0 critical alerts");
+            JMenuItem healthy = new JMenuItem("All outlets optimal — 0 critical alerts");
             healthy.setEnabled(false);
             menu.add(healthy);
         } else {
@@ -315,7 +315,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
 
     private void updateClock() {
         SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
-        clockLabel.setText("MALL " + sdf.format(new Date()));
+        clockLabel.setText("SYNC " + sdf.format(new Date()));
     }
 
     private void updateThemeButtonText() {
@@ -340,7 +340,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         screenTitleLabel.setText("|  " + getScreenLabel(screenName));
 
         if ("PRODUCTS".equals(screenName) && parameter instanceof String) {
-            productsPanel.filterByZone((String) parameter);
+            productsPanel.filterByOutlet((String) parameter);
         }
 
         mediator.notifyInventoryUpdated();
@@ -348,11 +348,11 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
 
     private String getScreenLabel(String screenName) {
         if ("DASHBOARD".equals(screenName)) return "Executive Dashboard";
-        if ("MALL_MAP".equals(screenName)) return "2D Interactive Mall Floorplan";
-        if ("PRODUCTS".equals(screenName)) return "Products & POS Catalog";
+        if ("NETWORK".equals(screenName)) return "Businesses, Outlets & Smart Transfers";
+        if ("PRODUCTS".equals(screenName)) return "Outlet Inventory Catalog";
         if ("REORDERS".equals(screenName)) return "Smart Reorder Queue (Min-Heap)";
         if ("REPORTS".equals(screenName)) return "Strategic Reports & Multiplier";
-        if ("SIMULATION".equals(screenName)) return "Multi-Threaded Footfall Simulation";
+        if ("SIMULATION".equals(screenName)) return "Multi-Threaded Demand Simulation";
         if ("IMPORT_EXPORT".equals(screenName)) return "CSV Import / Export & MySQL DB";
         if ("HELP".equals(screenName)) return "How It Works & Formulas";
         return screenName;

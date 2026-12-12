@@ -1,7 +1,7 @@
 package com.mall.ui.gui;
 
+import com.mall.model.Outlet;
 import com.mall.model.Product;
-import com.mall.model.ShopZone;
 import com.mall.service.DemandPredictor;
 
 import java.awt.BorderLayout;
@@ -129,13 +129,13 @@ public class ReportsPanel extends JPanel implements InventoryListener {
         deadStockPanel.add(deadCapitalLabel, BorderLayout.SOUTH);
         tabbedPane.addTab("Dead Stock (Zero Sales)", deadStockPanel);
 
-        // Tab 4: 2D Sales Matrix
+        // Tab 4: 2D Outlet Sales Matrix
         String[] matrixCols = new String[]{
-            "Zone", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "ZONE TOTAL"
+            "Outlet", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "OUTLET TOTAL"
         };
         matrixModel = new DefaultTableModel(matrixCols, 0);
         matrixTable = createStyledTable(matrixModel);
-        tabbedPane.addTab("2D Zone Matrix (14-Day)", new JScrollPane(matrixTable));
+        tabbedPane.addTab("2D Outlet Matrix (14-Day)", new JScrollPane(matrixTable));
 
         add(tabbedPane, BorderLayout.CENTER);
 
@@ -223,29 +223,30 @@ public class ReportsPanel extends JPanel implements InventoryListener {
         }
         deadCapitalLabel.setText(String.format("Total Capital Locked in Dead Stock: ₹%.2f", totalDeadCapital));
 
-        // 4. 2D Zone Sales Matrix
+        // 4. 2D Outlet Sales Matrix
         matrixModel.setRowCount(0);
-        Map<String, ShopZone> zones = mediator.getInventoryManager().getZones();
+        Map<String, Outlet> outlets = mediator.getInventoryManager().getOutlets();
         DemandPredictor predictor = mediator.getInventoryManager().getDemandPredictor();
 
-        int[][] matrix = predictor.buildZoneSalesMatrix(zones, 14);
-        int[] zoneTotals = predictor.calculateZoneTotals(matrix);
-        int[] dailyTotals = predictor.calculateMallDailyTotals(matrix);
+        int[][] matrix = predictor.buildOutletSalesMatrix(outlets, 14);
+        int[] outletTotals = predictor.calculateOutletTotals(matrix);
+        int[] dailyTotals = predictor.calculateNetworkDailyTotals(matrix);
 
-        String[] zoneNames = {"Food Court", "Electronics", "Fashion Hub", "Super Grocery"};
-        for (int r = 0; r < matrix.length; r++) {
+        int rIdx = 0;
+        for (Outlet o : outlets.values()) {
             Object[] row = new Object[16];
-            row[0] = zoneNames[r];
+            row[0] = o.getOutletCode() + " · " + o.getName();
             for (int c = 0; c < 14; c++) {
-                row[c + 1] = matrix[r][c];
+                row[c + 1] = matrix[rIdx][c];
             }
-            row[15] = zoneTotals[r];
+            row[15] = outletTotals[rIdx];
             matrixModel.addRow(row);
+            rIdx++;
         }
 
         // Add daily totals summary row
         Object[] totalRow = new Object[16];
-        totalRow[0] = "MALL TOTAL DAILY";
+        totalRow[0] = "NETWORK TOTAL DAILY";
         int grandTotal = 0;
         for (int c = 0; c < dailyTotals.length; c++) {
             totalRow[c + 1] = dailyTotals[c];
