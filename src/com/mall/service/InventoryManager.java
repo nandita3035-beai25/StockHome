@@ -3,10 +3,13 @@ package com.mall.service;
 import com.mall.exceptions.InvalidQuantityException;
 import com.mall.exceptions.OutOfStockException;
 import com.mall.exceptions.ProductNotFoundException;
+import com.mall.model.Business;
+import com.mall.model.Outlet;
 import com.mall.model.Product;
 import com.mall.model.ReorderSuggestion;
 import com.mall.model.SaleTransaction;
-import com.mall.model.ShopZone;
+import com.mall.model.StockTransfer;
+import com.mall.model.TransferRecommendation;
 import com.mall.model.UrgencyLevel;
 
 import java.sql.SQLException;
@@ -28,115 +31,139 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
- * Core business management facade orchestrating all mall inventory operations.
- * 
- * Demonstrates:
- * - OOP: Facade design pattern, Encapsulation
- * - Collections extensively utilized:
- *   1. HashMap: O(1) fast product lookups by ID
- *   2. LinkedHashMap: Preserves mall zone layout sequence
- *   3. LinkedList: Maintains FIFO recent event audit log
- *   4. Deque (ArrayDeque): LIFO Stack for "Undo Last Sale"
- *   5. HashSet: Tracks unique categories and active critical product IDs
- *   6. PriorityQueue: Urgency ranking min-heap (most critical item polled first)
- *   7. TreeMap: Sorted alphabetical product index
- *   8. ArrayList: Filtered search results and reports
- *   9. Iterator: Explicit traversal demonstrating hasNext() and next()
- *  10. Comparable: Natural order ranking in PriorityQueue
- *  11. Comparator: Custom comparators for Top Sellers, Slow Movers, Dead Stock
- * - Multithreading: synchronized methods ensuring thread-safe concurrency
- * - Custom Exceptions: OutOfStockException, InvalidQuantityException, ProductNotFoundException
+ * Core Multi-Business & Multi-Outlet Inventory Management Facade.
+ *
+ * Coordinates:
+ * - Businesses -> Outlets -> Products hierarchy
+ * - Synchronized Sales, Restock, Undo (ArrayDeque), Next Day, and Smart Stock Transfers
+ * - Simple Average Demand Predictions & Min-Heap Urgency Queue (PriorityQueue)
+ * - Java 8 Stream API analytical queries & MySQL JDBC persistence
  */
 public class InventoryManager {
 
-    // 1. LinkedHashMap: preserves order of zones (Food Court -> Electronics -> Fashion -> Grocery)
-    private final Map<String, ShopZone> zones;
-
-    // 2. HashMap: fast O(1) global product index
+    private final Map<String, Business> businesses;
+    private final Map<String, Outlet> outlets;
     private final Map<String, Product> productLookup;
-
-    // 3. LinkedList: audit trail of recent 15 inventory activities
     private final LinkedList<String> activityLog;
-
-    // 4. Deque (ArrayDeque): LIFO Stack for undoing sales transactions
     private final Deque<SaleTransaction> undoStack;
-
-    // 5. HashSet: tracks unique product categories
+    private final List<StockTransfer> transferHistory;
     private final Set<String> uniqueCategories;
 
-    // Service dependencies
     private final DemandPredictor demandPredictor;
     private final InventoryRepository repository;
 
     public InventoryManager() {
-        this.zones = new LinkedHashMap<String, ShopZone>();
+        this.businesses = new LinkedHashMap<String, Business>();
+        this.outlets = new LinkedHashMap<String, Outlet>();
         this.productLookup = new HashMap<String, Product>();
         this.activityLog = new LinkedList<String>();
         this.undoStack = new ArrayDeque<SaleTransaction>();
+        this.transferHistory = new ArrayList<StockTransfer>();
         this.uniqueCategories = new HashSet<String>();
         this.demandPredictor = new DemandPredictor();
         this.repository = new InventoryRepository();
     }
 
-    /**
-     * Clears in-memory collections prior to loading persisted records from MySQL.
-     */
     public synchronized void clearAll() {
-        zones.clear();
+        businesses.clear();
+        outlets.clear();
         productLookup.clear();
         activityLog.clear();
         undoStack.clear();
+        transferHistory.clear();
         uniqueCategories.clear();
     }
 
     // =========================================================================
-    // ZONE MANAGEMENT
+    // BUSINESS & OUTLET MANAGEMENT
     // =========================================================================
 
-    public synchronized void registerZone(ShopZone zone) {
-        if (zone != null) {
-            zones.put(zone.getZoneCode().toUpperCase(), zone);
-            logActivity("Zone registered: [" + zone.getZoneCode() + "] " + zone.getName());
+    public synchronized void registerBusiness(Business business) {
+        if (business != null) {
+            businesses.put(business.getBusinessId().toUpperCase(), business);
+            logActivity("Business registered: [" + business.getBusinessId() + "] " + business.getName() + " (" + business.getBusinessType() + ")");
         }
     }
 
-    public synchronized ShopZone getZone(String zoneCode) {
-        if (zoneCode == null) return null;
-        return zones.get(zoneCode.toUpperCase());
+    public synchronized void registerOutlet(Outlet outlet) {
+        if (outlet != null) {
+            outlets.put(outlet.getOutletCode().toUpperCase(), outlet);
+            Business parent = businesses.get(outlet.getBusinessId().toUpperCase());
+            if (parent != null) {
+                parent.addOutlet(outlet);
+            }
+            logActivity("Outlet registered: [" + outlet.getOutletCode() + "] " + outlet.getName());
+        }
     }
 
-    public synchronized Map<String, ShopZone> getZones() {
-        return Collections.unmodifiableMap(zones);
+    public synchronized Business getBusiness(String businessId) {
+        if (businessId == null) return null;
+        return businesses.get(businessId.trim().toUpperCase());
+    }
+
+    public synchronized Map<String, Business> getBusinesses() {
+        return Collections.unmodifiableMap(businesses);
+    }
+
+    public synchronized Outlet getOutlet(String outletCode) {
+        if (outletCode == null) return null;
+        return outlets.get(outletCode.trim().toUpperCase());
+    }
+
+    public synchronized Map<String, Outlet> getOutlets() {
+        return Collections.unmodifiableMap(outlets);
+    }
+
+    public synchronized List<Outlet> getOutletsForBusiness(String businessId) {
+        if (businessId == null || "ALL".equalsIgnoreCase(businessId)) {
+            return new ArrayList<Outlet>(outlets.values());
+        }
+        Business biz = getBusiness(businessId);
+        return biz != null ? biz.getOutlets() : Collections.<Outlet>emptyList();
+    }
+
+    public synchronized Business getBusinessForOutlet(String outletCode) {
+        Outlet outlet = getOutlet(outletCode);
+        if (outlet == null) return null;
+        return getBusiness(outlet.getBusinessId());
+    }
+
+    public synchronized List<Product> getScopedProducts(String businessId, String outletCode) {
+        List<Product> result = new ArrayList<Product>();
+        boolean filterBiz = businessId != null && !businessId.trim().isEmpty() && !"ALL".equalsIgnoreCase(businessId);
+        boolean filterOut = outletCode != null && !outletCode.trim().isEmpty() && !"ALL".equalsIgnoreCase(outletCode);
+
+        for (Outlet outlet : outlets.values()) {
+            if (filterBiz && !outlet.getBusinessId().equalsIgnoreCase(businessId)) {
+                continue;
+            }
+            if (filterOut && !outlet.getOutletCode().equalsIgnoreCase(outletCode)) {
+                continue;
+            }
+            result.addAll(outlet.getAllProducts());
+        }
+        return result;
     }
 
     // =========================================================================
-    // PRODUCT CRUD OPERATIONS (Synchronized & Thread-Safe)
+    // PRODUCT CRUD OPERATIONS
     // =========================================================================
 
-    /**
-     * Adds a new product to a designated mall zone.
-     */
-    public synchronized void addProduct(String zoneCode, Product product) throws ProductNotFoundException {
-        if (zoneCode == null || product == null) {
-            throw new IllegalArgumentException("Zone code and product cannot be null.");
+    public synchronized void addProduct(String outletCode, Product product) throws ProductNotFoundException {
+        if (outletCode == null || product == null) {
+            throw new IllegalArgumentException("Outlet code and product cannot be null.");
         }
-
-        ShopZone zone = getZone(zoneCode);
-        if (zone == null) {
-            throw new ProductNotFoundException("Zone with code '" + zoneCode + "' does not exist.");
+        Outlet outlet = getOutlet(outletCode);
+        if (outlet == null) {
+            throw new ProductNotFoundException("Outlet with code '" + outletCode + "' does not exist.");
         }
-
-        zone.addProduct(product);
+        outlet.addProduct(product);
         productLookup.put(product.getId().toUpperCase(), product);
-        uniqueCategories.add(product.getCategory()); // HashSet records unique category
-
-        logActivity(String.format("Added product '%s' (%s) to zone [%s]", 
-                product.getName(), product.getId(), zone.getName()));
+        uniqueCategories.add(product.getCategory());
+        logActivity(String.format("Added [%s] %s (%d %s) to %s",
+                product.getId(), product.getName(), product.getStock(), product.getUnit(), outlet.getName()));
     }
 
-    /**
-     * Finds a product by its ID in O(1) time via HashMap.
-     */
     public synchronized Product getProductById(String productId) throws ProductNotFoundException {
         if (productId == null) {
             throw new ProductNotFoundException("Product ID cannot be null.");
@@ -148,135 +175,116 @@ public class InventoryManager {
         return p;
     }
 
-    /**
-     * Removes a product from the mall inventory.
-     */
     public synchronized Product removeProduct(String productId) throws ProductNotFoundException {
-        Product p = getProductById(productId); // Throws if not found
-
-        // Remove from lookup
+        Product p = getProductById(productId);
         productLookup.remove(p.getId().toUpperCase());
-
-        // Remove from its host zone
-        for (ShopZone zone : zones.values()) {
-            if (zone.hasProduct(p.getId())) {
-                zone.removeProduct(p.getId());
+        for (Outlet outlet : outlets.values()) {
+            if (outlet.hasProduct(p.getId())) {
+                outlet.removeProduct(p.getId());
                 break;
             }
         }
-
-        logActivity("Removed product: " + p.getName() + " [" + p.getId() + "]");
+        logActivity("Removed SKU [" + p.getId() + "] " + p.getName());
         repository.deleteProduct(p.getId());
         return p;
     }
 
-    /**
-     * Case-insensitive search using String methods: toLowerCase(), contains(), trim().
-     */
     public synchronized List<Product> searchProducts(String query) {
         List<Product> results = new ArrayList<Product>();
         if (query == null || query.trim().isEmpty()) {
             return results;
         }
-
-        String cleanQuery = query.trim().toLowerCase(); // String manipulation
-
-        // Explicit Iterator usage:
+        String cleanQuery = query.trim().toLowerCase();
         Iterator<Product> it = productLookup.values().iterator();
         while (it.hasNext()) {
             Product p = it.next();
-            if (p.getName().toLowerCase().contains(cleanQuery) ||
-                p.getId().toLowerCase().contains(cleanQuery) ||
-                p.getCategory().toLowerCase().contains(cleanQuery)) {
+            if (p.getName().toLowerCase().contains(cleanQuery)
+                    || p.getId().toLowerCase().contains(cleanQuery)
+                    || p.getSku().toLowerCase().contains(cleanQuery)
+                    || p.getCategory().toLowerCase().contains(cleanQuery)
+                    || p.getOutletCode().toLowerCase().contains(cleanQuery)) {
                 results.add(p);
             }
         }
-
         return results;
     }
 
     // =========================================================================
-    // SALES & RESTOCK TRANSACTIONS (Synchronized & Thread-Safe)
+    // SALES, UNDO, RESTOCK & DAY ROLLOVER
     // =========================================================================
 
-    /**
-     * Records a customer purchase, decrements stock, logs to undo stack.
-     */
     public synchronized SaleTransaction recordSale(String productId, int quantity)
             throws ProductNotFoundException, OutOfStockException, InvalidQuantityException {
 
         if (quantity <= 0) {
             throw new InvalidQuantityException(quantity);
         }
-
-        Product product = getProductById(productId); // Throws ProductNotFoundException
-
+        Product product = getProductById(productId);
         if (product.getStock() < quantity) {
             throw new OutOfStockException(product.getId(), quantity, product.getStock());
         }
 
-        // Deduct stock and record in daily sales
         product.deductStock(quantity);
         product.recordSaleEntry(quantity);
 
-        // Create transaction and push onto LIFO Deque Stack (capped at 20 entries)
-        SaleTransaction tx = new SaleTransaction(product.getId(), product.getName(), quantity, product.getPrice());
-        undoStack.push(tx); // Deque push() for undo functionality
+        SaleTransaction tx = new SaleTransaction(
+                product.getId(), product.getSku(), product.getOutletCode(),
+                product.getName(), quantity, product.getPrice());
+        undoStack.push(tx);
         while (undoStack.size() > 20) {
-            undoStack.removeLast(); // Cap undo stack at max 20 entries
+            undoStack.removeLast();
         }
 
-        logActivity(String.format("Sale: %dx '%s' (₹%.2f). Stock remaining: %d",
-                quantity, product.getName(), tx.getTotalAmount(), product.getStock()));
+        logActivity(String.format("Sale @%s: %dx '%s' (INR %.2f). Left: %d %s",
+                product.getOutletCode(), quantity, product.getName(), tx.getTotalAmount(), product.getStock(), product.getUnit()));
 
-        repository.recordTransaction(product.getId(), "SALE", product.getStock(), product.getTodaysSales(),
-                quantity, "Sale #" + tx.getTransactionId());
+        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getSku(),
+                "SALE", product.getStock(), product.getTodaysSales(), quantity, "Sale #" + tx.getTransactionId());
         return tx;
     }
 
-    /**
-     * Undoes the most recent sale transaction using Deque (LIFO Stack).
-     * Peeks first, looks up product, pops only on successful lookup,
-     * restores stock and subtracts units from today's sales.
-     */
     public synchronized SaleTransaction undoLastSale() throws IllegalStateException, ProductNotFoundException {
         if (undoStack.isEmpty()) {
-            throw new IllegalStateException("Undo stack is empty! No sales transactions available to revert.");
+            throw new IllegalStateException("Undo stack is empty! No sales transactions to revert.");
         }
-
-        // Peek first: do not pop until product lookup succeeds
         SaleTransaction lastTx = undoStack.peek();
-        Product product = getProductById(lastTx.getProductId()); // May throw ProductNotFoundException
-
-        // Only pop after product lookup has successfully resolved
+        Product product = getProductById(lastTx.getProductId());
         undoStack.pop();
 
-        // Restore deducted units back into inventory
         product.addStock(lastTx.getQuantity());
-
-        // Also subtract from today's sales counter
         product.deductTodaysSales(lastTx.getQuantity());
 
-        logActivity(String.format("REVERTED Sale #%d: Restored %d units of '%s'. Stock now: %d",
-                lastTx.getTransactionId(), lastTx.getQuantity(), product.getName(), product.getStock()));
+        logActivity(String.format("Undo #%d @%s: Restored %d units of '%s'. Stock now: %d",
+                lastTx.getTransactionId(), product.getOutletCode(), lastTx.getQuantity(), product.getName(), product.getStock()));
 
-        repository.recordTransaction(product.getId(), "UNDO", product.getStock(), product.getTodaysSales(),
-                lastTx.getQuantity(), "Undo Sale #" + lastTx.getTransactionId());
+        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getSku(),
+                "UNDO", product.getStock(), product.getTodaysSales(), lastTx.getQuantity(), "Undo Sale #" + lastTx.getTransactionId());
         return lastTx;
     }
 
-    /**
-     * Closes the day for all products across all mall zones:
-     * Appends today's sales to each product's 14-day history, resets today's counter to 0,
-     * keeps history bounded at max 14 entries, and logs the day roll event.
-     */
+    public synchronized void restockProduct(String productId, int quantity)
+            throws ProductNotFoundException, InvalidQuantityException {
+
+        if (quantity <= 0) {
+            throw new InvalidQuantityException("Restock quantity must be positive", quantity);
+        }
+        Product product = getProductById(productId);
+        product.addStock(quantity);
+
+        logActivity(String.format("Restock @%s: +%d %s of '%s'. Stock: %d",
+                product.getOutletCode(), quantity, product.getUnit(), product.getName(), product.getStock()));
+
+        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getSku(),
+                "RESTOCK", product.getStock(), product.getTodaysSales(), quantity, "Restock +" + quantity);
+    }
+
     public synchronized void nextDay() {
         int totalDayUnits = 0;
         for (Product p : productLookup.values()) {
             totalDayUnits += p.getTodaysSales();
             p.closeDay();
         }
-        logActivity(String.format("Next Day: Closed day for %d products (total %d units sold today). 14-day history updated.",
+        logActivity(String.format("Next Day: Closed sales day for %d products (%d total units sold). History rolled.",
                 productLookup.size(), totalDayUnits));
         try {
             if (DatabaseConnection.isDriverAvailable()) {
@@ -286,108 +294,232 @@ public class InventoryManager {
         }
     }
 
+    // =========================================================================
+    // SMART INTER-OUTLET STOCK TRANSFERS (Distinctive Project Feature)
+    // =========================================================================
+
     /**
-     * Restocks units for a product.
+     * Evaluates all outlets within each business to identify excess stock at one outlet
+     * that can safely rescue a low/critical outlet carrying the same SKU & compatible unit.
      */
-    public synchronized void restockProduct(String productId, int quantity)
-            throws ProductNotFoundException, InvalidQuantityException {
+    public synchronized List<TransferRecommendation> generateTransferRecommendations(String businessIdFilter, String outletCodeFilter) {
+        List<TransferRecommendation> recommendations = new ArrayList<TransferRecommendation>();
+
+        for (Business biz : businesses.values()) {
+            if (businessIdFilter != null && !"ALL".equalsIgnoreCase(businessIdFilter)
+                    && !biz.getBusinessId().equalsIgnoreCase(businessIdFilter)) {
+                continue;
+            }
+            List<Outlet> bizOutlets = biz.getOutlets();
+            if (bizOutlets.size() < 2) {
+                continue;
+            }
+
+            // Compare each outlet pair for shared SKUs where one needs stock and the other has surplus above its ROP
+            for (Outlet destOutlet : bizOutlets) {
+                for (Product destProd : destOutlet.getAllProducts()) {
+                    double destAds = demandPredictor.calculateAverageDailySales(destProd);
+                    if (destAds <= 0.0001) {
+                        continue;
+                    }
+                    double destRop = demandPredictor.calculateReorderPoint(destProd);
+                    int destDaysBefore = demandPredictor.estimateDaysUntilStockout(destProd);
+                    if (destProd.getStock() >= destRop && destDaysBefore > 5) {
+                        continue;
+                    }
+                    int destNeeded = Math.max(1, (int) Math.ceil(destRop) - destProd.getStock());
+
+                    for (Outlet srcOutlet : bizOutlets) {
+                        if (srcOutlet.getOutletCode().equalsIgnoreCase(destOutlet.getOutletCode())) {
+                            continue;
+                        }
+                        if (outletCodeFilter != null && !"ALL".equalsIgnoreCase(outletCodeFilter)
+                                && !srcOutlet.getOutletCode().equalsIgnoreCase(outletCodeFilter)
+                                && !destOutlet.getOutletCode().equalsIgnoreCase(outletCodeFilter)) {
+                            continue;
+                        }
+
+                        Product srcProd = srcOutlet.findBySku(destProd.getSku());
+                        if (srcProd == null || !srcProd.getUnit().equalsIgnoreCase(destProd.getUnit())) {
+                            continue;
+                        }
+
+                        double srcRop = demandPredictor.calculateReorderPoint(srcProd);
+                        int srcSafeFloor = Math.max(5, (int) Math.ceil(srcRop));
+                        int srcExcess = srcProd.getStock() - srcSafeFloor;
+                        if (srcExcess <= 0) {
+                            continue;
+                        }
+
+                        int recommendedQty = Math.min(srcExcess, destNeeded);
+                        if (recommendedQty <= 0) {
+                            continue;
+                        }
+
+                        int srcDaysBefore = demandPredictor.estimateDaysUntilStockout(srcProd);
+                        double srcAds = demandPredictor.calculateAverageDailySales(srcProd);
+                        int srcDaysAfter = srcAds <= 0.0001 ? 999 : (int) Math.floor((srcProd.getStock() - recommendedQty) / srcAds);
+                        int destDaysAfter = (int) Math.floor((destProd.getStock() + recommendedQty) / destAds);
+
+                        String reason = String.format(
+                                "%s is %s (%dd left, %d %s); %s holds +%d excess above its ROP (%d).",
+                                destOutlet.getName(),
+                                demandPredictor.determineUrgency(destDaysBefore).getLabel(),
+                                destDaysBefore, destProd.getStock(), destProd.getUnit(),
+                                srcOutlet.getName(), srcExcess, srcSafeFloor);
+
+                        recommendations.add(new TransferRecommendation(
+                                biz, srcOutlet, destOutlet, srcProd, destProd,
+                                recommendedQty, srcExcess, destNeeded,
+                                srcDaysBefore, srcDaysAfter, destDaysBefore, destDaysAfter, reason));
+                    }
+                }
+            }
+        }
+        return recommendations;
+    }
+
+    /**
+     * Executes a synchronized stock transfer between two compatible outlets of the SAME business.
+     * Validates identical SKU, compatible unit, positive quantity, and source excess threshold.
+     * Preserves total stock across both outlets.
+     */
+    public synchronized StockTransfer executeStockTransfer(String sourceProductId, String destProductId,
+                                                           int quantity, String note)
+            throws ProductNotFoundException, InvalidQuantityException, OutOfStockException {
 
         if (quantity <= 0) {
-            throw new InvalidQuantityException("Restock quantity must be positive", quantity);
+            throw new InvalidQuantityException("Transfer quantity must be positive", quantity);
         }
 
-        Product product = getProductById(productId);
-        product.addStock(quantity);
+        Product srcProd = getProductById(sourceProductId);
+        Product dstProd = getProductById(destProductId);
 
-        logActivity(String.format("Restocked: +%d units to '%s' [%s]. Current stock: %d",
-                quantity, product.getName(), product.getId(), product.getStock()));
-        repository.recordTransaction(product.getId(), "RESTOCK", product.getStock(), product.getTodaysSales(),
-                quantity, "Restock +" + quantity);
+        if (srcProd.getOutletCode().equalsIgnoreCase(dstProd.getOutletCode())) {
+            throw new IllegalArgumentException("Source and destination outlets must be different.");
+        }
+
+        Outlet srcOutlet = getOutlet(srcProd.getOutletCode());
+        Outlet dstOutlet = getOutlet(dstProd.getOutletCode());
+        if (srcOutlet == null || dstOutlet == null || !srcOutlet.getBusinessId().equalsIgnoreCase(dstOutlet.getBusinessId())) {
+            throw new IllegalArgumentException("Transfers are only allowed between outlets of the same business.");
+        }
+
+        if (!srcProd.getSku().equalsIgnoreCase(dstProd.getSku())) {
+            throw new IllegalArgumentException("SKU mismatch: cannot transfer '" + srcProd.getSku() + "' into '" + dstProd.getSku() + "'.");
+        }
+        if (!srcProd.getUnit().equalsIgnoreCase(dstProd.getUnit())) {
+            throw new IllegalArgumentException("Unit mismatch: '" + srcProd.getUnit() + "' vs '" + dstProd.getUnit() + "'.");
+        }
+        if (srcProd.getStock() < quantity) {
+            throw new OutOfStockException(srcProd.getId(), quantity, srcProd.getStock());
+        }
+
+        // Preserve source safety floor
+        int srcFloor = (int) Math.ceil(demandPredictor.calculateReorderPoint(srcProd));
+        if (srcProd.getStock() - quantity < srcFloor) {
+            throw new IllegalArgumentException(String.format(
+                    "Transfer rejected: %s must retain at least %d %s (ROP safety floor).",
+                    srcOutlet.getName(), srcFloor, srcProd.getUnit()));
+        }
+
+        int srcBefore = srcProd.getStock();
+        int dstBefore = dstProd.getStock();
+
+        srcProd.deductStock(quantity);
+        dstProd.addStock(quantity);
+
+        int srcAfter = srcProd.getStock();
+        int dstAfter = dstProd.getStock();
+
+        StockTransfer transfer = new StockTransfer(
+                srcOutlet.getBusinessId(), srcOutlet.getOutletCode(), dstOutlet.getOutletCode(),
+                srcProd.getSku(), srcProd.getName(), srcProd.getUnit(), quantity,
+                srcBefore, srcAfter, dstBefore, dstAfter, note);
+        transferHistory.add(0, transfer);
+        logActivity(transfer.toString());
+
+        repository.recordStockTransfer(srcProd.getId(), srcAfter, dstProd.getId(), dstAfter, transfer);
+        return transfer;
+    }
+
+    public synchronized void addLoadedTransferRecord(StockTransfer transfer) {
+        if (transfer != null) {
+            transferHistory.add(transfer);
+        }
+    }
+
+    public synchronized List<StockTransfer> getTransferHistory() {
+        return Collections.unmodifiableList(new ArrayList<StockTransfer>(transferHistory));
     }
 
     // =========================================================================
     // PREDICTIONS & PRIORITY QUEUE RANKINGS
     // =========================================================================
 
-    /**
-     * Evaluates all products and enqueues reorder suggestions into a PriorityQueue.
-     * Demonstrates PriorityQueue (Min-Heap) ordered by Urgency and Days left.
-     */
     public synchronized PriorityQueue<ReorderSuggestion> generateUrgencyQueue() {
-        // PriorityQueue naturally orders by ReorderSuggestion's compareTo()
-        PriorityQueue<ReorderSuggestion> pq = new PriorityQueue<ReorderSuggestion>();
+        return generateUrgencyQueue("ALL", "ALL");
+    }
 
-        // Explicit Iterator usage:
-        Iterator<Product> it = productLookup.values().iterator();
-        while (it.hasNext()) {
-            Product p = it.next();
-            ReorderSuggestion suggestion = demandPredictor.evaluateReorder(p);
+    public synchronized PriorityQueue<ReorderSuggestion> generateUrgencyQueue(String businessId, String outletCode) {
+        PriorityQueue<ReorderSuggestion> pq = new PriorityQueue<ReorderSuggestion>();
+        for (Product p : getScopedProducts(businessId, outletCode)) {
+            Outlet out = getOutlet(p.getOutletCode());
+            Business biz = out != null ? getBusiness(out.getBusinessId()) : null;
+            ReorderSuggestion suggestion = demandPredictor.evaluateReorder(
+                    p,
+                    biz != null ? biz.getName() : "",
+                    out != null ? out.getOutletCode() : p.getOutletCode(),
+                    out != null ? out.getName() : "");
             if (suggestion != null) {
-                pq.offer(suggestion); // Insert into heap
+                pq.offer(suggestion);
             }
         }
-
         return pq;
     }
 
-    /**
-     * Retrieves all active Critical alerts (HashSet ensures no duplicate alerts).
-     */
     public synchronized Set<String> getActiveCriticalAlerts() {
         Set<String> criticalAlerts = new HashSet<String>();
         for (Product p : productLookup.values()) {
             int days = demandPredictor.estimateDaysUntilStockout(p);
             if (days <= 2) {
-                criticalAlerts.add(String.format("CRITICAL: '%s' [%s] in %s has only %d units left (%d days)!",
-                        p.getName(), p.getId(), p.getCategory(), p.getStock(), days));
+                criticalAlerts.add(String.format("CRITICAL @%s: '%s' [%s] — %d %s left (%dd)!",
+                        p.getOutletCode(), p.getName(), p.getSku(), p.getStock(), p.getUnit(), days));
             }
         }
         return criticalAlerts;
     }
 
     // =========================================================================
-    // REPORT GENERATION (Comparators, TreeMap, Iterator)
+    // STREAM API & REPORT QUERIES
     // =========================================================================
 
-    /**
-     * Returns products sorted by total sales descending (Top Sellers).
-     * Demonstrates custom Comparator and Collections.sort().
-     */
     public synchronized List<Product> getTopSellersReport() {
-        List<Product> list = new ArrayList<Product>(productLookup.values());
-
-        // Custom Comparator: Top Sellers (highest total sales first)
-        Collections.sort(list, new Comparator<Product>() {
-            @Override
-            public int compare(Product p1, Product p2) {
-                return Integer.compare(p2.getTotalUnitsSold(), p1.getTotalUnitsSold());
-            }
-        });
-
-        return list;
+        return getTopSellingProducts(productLookup.size(), "ALL", "ALL");
     }
 
-    /**
-     * Returns products with the lowest daily sales velocity (Slow Movers).
-     */
+    public synchronized List<Product> getTopSellingProducts(int limit) {
+        return getTopSellingProducts(limit, "ALL", "ALL");
+    }
+
+    public synchronized List<Product> getTopSellingProducts(int limit, String businessId, String outletCode) {
+        return getScopedProducts(businessId, outletCode).stream()
+                .sorted((p1, p2) -> Integer.compare(p2.getTotalUnitsSold(), p1.getTotalUnitsSold()))
+                .limit(Math.max(1, limit))
+                .collect(Collectors.toList());
+    }
+
     public synchronized List<Product> getSlowMoversReport() {
         List<Product> list = new ArrayList<Product>(productLookup.values());
-
-        // Custom Comparator: Slow Movers (lowest average daily sales first)
         Collections.sort(list, new Comparator<Product>() {
             @Override
             public int compare(Product p1, Product p2) {
                 return Double.compare(p1.averageDailySales(), p2.averageDailySales());
             }
         });
-
         return list;
     }
 
-    /**
-     * Returns dead stock: items with zero or negligible sales in recent history
-     * sorted by remaining excess stock descending.
-     */
     public synchronized List<Product> getDeadStockReport() {
         List<Product> deadStock = new ArrayList<Product>();
         for (Product p : productLookup.values()) {
@@ -395,38 +527,52 @@ public class InventoryManager {
                 deadStock.add(p);
             }
         }
-
-        // Custom Comparator: Dead stock with highest stuck inventory first
         Collections.sort(deadStock, new Comparator<Product>() {
             @Override
             public int compare(Product p1, Product p2) {
                 return Integer.compare(p2.getStock(), p1.getStock());
             }
         });
-
         return deadStock;
     }
 
-    /**
-     * Returns all products sorted alphabetically using TreeMap.
-     * Demonstrates TreeMap automatic key ordering.
-     */
+    public synchronized List<Product> getCriticalProductsStream() {
+        return getCriticalProductsStream("ALL", "ALL");
+    }
+
+    public synchronized List<Product> getCriticalProductsStream(String businessId, String outletCode) {
+        return getScopedProducts(businessId, outletCode).stream()
+                .filter(p -> demandPredictor.estimateDaysUntilStockout(p) <= 2)
+                .sorted((p1, p2) -> Integer.compare(
+                        demandPredictor.estimateDaysUntilStockout(p1),
+                        demandPredictor.estimateDaysUntilStockout(p2)))
+                .collect(Collectors.toList());
+    }
+
+    public synchronized List<String> getDistinctCategoriesStream() {
+        return productLookup.values().stream()
+                .map(Product::getCategory)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+    }
+
     public synchronized Map<String, Product> getAlphabeticalCatalog() {
         Map<String, Product> treeMap = new TreeMap<String, Product>();
         for (Product p : productLookup.values()) {
-            treeMap.put(p.getName(), p); // TreeMap automatically maintains ascending order of product names
+            treeMap.put(p.getName() + " [" + p.getId() + "]", p);
         }
         return treeMap;
     }
 
     // =========================================================================
-    // AUDIT & LOGGING (LinkedList)
+    // LOGGING & MYSQL PERSISTENCE
     // =========================================================================
 
     private synchronized void logActivity(String entry) {
-        activityLog.addFirst(entry); // LinkedList addFirst
-        while (activityLog.size() > 15) {
-            activityLog.removeLast(); // Keep recent 15
+        activityLog.addFirst(entry);
+        while (activityLog.size() > 20) {
+            activityLog.removeLast();
         }
     }
 
@@ -446,10 +592,10 @@ public class InventoryManager {
         return demandPredictor;
     }
 
-    public synchronized UrgencyLevel getZoneStockHealth(ShopZone zone) {
-        if (zone == null) return UrgencyLevel.SAFE;
+    public synchronized UrgencyLevel getOutletStockHealth(Outlet outlet) {
+        if (outlet == null) return UrgencyLevel.SAFE;
         boolean hasWarning = false;
-        for (Product p : zone.getAllProducts()) {
+        for (Product p : outlet.getAllProducts()) {
             int days = demandPredictor.estimateDaysUntilStockout(p);
             if (days <= 2) {
                 return UrgencyLevel.CRITICAL;
@@ -461,54 +607,14 @@ public class InventoryManager {
     }
 
     public synchronized Deque<SaleTransaction> getUndoStack() {
-        return new ArrayDeque<SaleTransaction>(undoStack); // Defensive copy
+        return new ArrayDeque<SaleTransaction>(undoStack);
     }
-
-    // =========================================================================
-    // LAMBDA & STREAM API QUERIES (Simple filter, map, sorted, distinct, limit)
-    // =========================================================================
-
-    /**
-     * Returns critical products (daysUntilStockout <= 2) sorted by days ascending.
-     */
-    public synchronized List<Product> getCriticalProductsStream() {
-        return productLookup.values().stream()
-                .filter(p -> demandPredictor.estimateDaysUntilStockout(p) <= 2)
-                .sorted((p1, p2) -> Integer.compare(
-                        demandPredictor.estimateDaysUntilStockout(p1),
-                        demandPredictor.estimateDaysUntilStockout(p2)))
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Returns top N best-selling products using Stream sorted() and limit().
-     */
-    public synchronized List<Product> getTopSellingProducts(int limit) {
-        return productLookup.values().stream()
-                .sorted((p1, p2) -> Integer.compare(p2.getTotalUnitsSold(), p1.getTotalUnitsSold()))
-                .limit(Math.max(1, limit))
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Returns sorted distinct product categories using Stream map() and distinct().
-     */
-    public synchronized List<String> getDistinctCategoriesStream() {
-        return productLookup.values().stream()
-                .map(Product::getCategory)
-                .distinct()
-                .sorted()
-                .collect(Collectors.toList());
-    }
-
-    // =========================================================================
-    // MYSQL DATABASE PERSISTENCE HELPERS
-    // =========================================================================
 
     public synchronized boolean saveToDatabase() throws SQLException {
         boolean saved = repository.saveAll(this);
         if (saved) {
-            logActivity("Saved full inventory snapshot (" + productLookup.size() + " products) to MySQL.");
+            logActivity("Saved snapshot (" + businesses.size() + " businesses, "
+                    + outlets.size() + " outlets, " + productLookup.size() + " SKUs) to MySQL.");
         }
         return saved;
     }
@@ -516,7 +622,8 @@ public class InventoryManager {
     public synchronized boolean loadFromDatabase() throws SQLException {
         boolean loaded = repository.loadIntoManager(this);
         if (loaded) {
-            logActivity("Loaded inventory snapshot (" + productLookup.size() + " products) from MySQL.");
+            logActivity("Loaded snapshot (" + businesses.size() + " businesses, "
+                    + outlets.size() + " outlets, " + productLookup.size() + " SKUs) from MySQL.");
         }
         return loaded;
     }

@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Background worker service simulating live customer traffic in Mall of Tomorrow.
+ * Background worker service simulating customer demand across business outlets.
  *
  * Demonstrates:
  * - Multithreading: implements java.lang.Runnable
