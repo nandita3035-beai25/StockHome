@@ -5,6 +5,7 @@ import com.mall.model.NonPerishableProduct;
 import com.mall.model.PerishableProduct;
 import com.mall.model.Product;
 import com.mall.model.ShopZone;
+import com.mall.service.DatabaseConnection;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -17,15 +18,14 @@ import java.awt.event.ActionListener;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -48,6 +48,7 @@ public class ImportExportPanel extends JPanel {
     private final DefaultTableModel summaryModel;
     private final JTable summaryTable;
     private final JScrollPane scrollPane;
+    private final JLabel lblDbStatus;
 
     public ImportExportPanel(final GuiMediator mediator) {
         this.mediator = mediator;
@@ -62,10 +63,10 @@ public class ImportExportPanel extends JPanel {
 
         JPanel titleBox = new JPanel(new BorderLayout(0, 4));
         titleBox.setOpaque(false);
-        JLabel title = new JLabel("CSV IMPORT / EXPORT MANAGER");
+        JLabel title = new JLabel("CSV IMPORT / EXPORT & MYSQL DATABASE SYNC");
         title.setFont(Theme.FONT_TITLE);
         title.setForeground(Theme.titleAccent());
-        JLabel sub = new JLabel("Format: ID,Name,Zone(FOOD/ELEC/FASH/GROC),Price,Stock,Type(Perishable/NonPerishable),Param(Days/Months)");
+        JLabel sub = new JLabel("CSV uses FileReader/FileWriter + BufferedReader/BufferedWriter. MySQL sync uses JDBC PreparedStatement + Transactions.");
         sub.setFont(Theme.FONT_SMALL);
         sub.setForeground(Theme.textMuted());
         titleBox.add(title, BorderLayout.NORTH);
@@ -141,6 +142,83 @@ public class ImportExportPanel extends JPanel {
         centerPanel.add(scrollPane, BorderLayout.CENTER);
         add(centerPanel, BorderLayout.CENTER);
 
+        // South: Merged MySQL Database Connection & Persistence Controls
+        JPanel dbCard = Theme.createCard();
+        dbCard.setLayout(new BorderLayout(10, 8));
+
+        JPanel dbLeft = new JPanel(new BorderLayout(0, 4));
+        dbLeft.setOpaque(false);
+        JLabel dbTitle = new JLabel("MYSQL JDBC PERSISTENCE (OPTIONAL EXTERNAL DB)");
+        dbTitle.setFont(Theme.FONT_BODY_BOLD);
+        dbTitle.setForeground(Theme.titleAccent());
+        lblDbStatus = new JLabel("DB Status: " + DatabaseConnection.getLastStatusMessage());
+        lblDbStatus.setFont(Theme.FONT_SMALL);
+        lblDbStatus.setForeground(Theme.textMuted());
+        dbLeft.add(dbTitle, BorderLayout.NORTH);
+        dbLeft.add(lblDbStatus, BorderLayout.SOUTH);
+        dbCard.add(dbLeft, BorderLayout.CENTER);
+
+        JPanel dbBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        dbBtns.setOpaque(false);
+        JButton testDbBtn = Theme.createOutlineButton("Test DB");
+        testDbBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                boolean ok = DatabaseConnection.testConnection();
+                lblDbStatus.setText("DB Status: " + DatabaseConnection.getLastStatusMessage());
+                lblDbStatus.setForeground(ok ? Theme.GREEN_SAFE : Theme.YELLOW_WARN);
+                mediator.notifyStatus(DatabaseConnection.getLastStatusMessage());
+            }
+        });
+        JButton saveDbBtn = Theme.createButton("Save Snapshot to MySQL", Theme.TEAL);
+        saveDbBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    mediator.getInventoryManager().saveToDatabase();
+                    lblDbStatus.setText("DB Status: Snapshot saved to MySQL.");
+                    lblDbStatus.setForeground(Theme.GREEN_SAFE);
+                    mediator.notifyStatus("Saved inventory snapshot to MySQL database.");
+                } catch (Exception ex) {
+                    lblDbStatus.setText("DB Status: " + ex.getMessage());
+                    lblDbStatus.setForeground(Theme.RED_ALERT);
+                    JOptionPane.showMessageDialog(ImportExportPanel.this,
+                            "MySQL Save Unavailable:\n" + ex.getMessage() + "\nEnsure MySQL is running, Connector/J JAR is in lib/, and DB_PASSWORD is set.",
+                            "MySQL Persistence", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        });
+        JButton loadDbBtn = Theme.createOutlineButton("Load from MySQL");
+        loadDbBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    boolean loaded = mediator.getInventoryManager().loadFromDatabase();
+                    if (loaded) {
+                        mediator.notifyInventoryUpdated();
+                        lblDbStatus.setText("DB Status: Loaded inventory from MySQL.");
+                        lblDbStatus.setForeground(Theme.GREEN_SAFE);
+                        mediator.notifyStatus("Loaded inventory snapshot from MySQL database.");
+                    } else {
+                        JOptionPane.showMessageDialog(ImportExportPanel.this,
+                                "MySQL connected, but tables are currently empty.",
+                                "Load from MySQL", JOptionPane.INFORMATION_MESSAGE);
+                    }
+                } catch (Exception ex) {
+                    lblDbStatus.setText("DB Status: " + ex.getMessage());
+                    lblDbStatus.setForeground(Theme.RED_ALERT);
+                    JOptionPane.showMessageDialog(ImportExportPanel.this,
+                            "MySQL Load Unavailable:\n" + ex.getMessage(),
+                            "MySQL Persistence", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        });
+        dbBtns.add(testDbBtn);
+        dbBtns.add(saveDbBtn);
+        dbBtns.add(loadDbBtn);
+        dbCard.add(dbBtns, BorderLayout.EAST);
+        add(dbCard, BorderLayout.SOUTH);
+
         Theme.addThemeChangeListener(new Runnable() {
             @Override
             public void run() {
@@ -178,7 +256,7 @@ public class ImportExportPanel extends JPanel {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(target), "UTF-8"))) {
+                try (BufferedWriter bw = new BufferedWriter(new FileWriter(target))) {
                     bw.write("ID,Name,Zone,Price,Stock,Type,Param");
                     bw.newLine();
                     int count = 0;
@@ -197,15 +275,15 @@ public class ImportExportPanel extends JPanel {
                     SwingUtilities.invokeLater(new Runnable() {
                         @Override
                         public void run() {
-                            mediator.showToast(ToastManager.ToastType.SUCCESS, "CSV Exported",
-                                    exported + " products saved to " + target.getName());
+                            mediator.notifyStatus("Exported " + exported + " products to " + target.getName());
                         }
                     });
                 } catch (final Exception ex) {
                     SwingUtilities.invokeLater(new Runnable() {
                         @Override
                         public void run() {
-                            mediator.showToast(ToastManager.ToastType.ERROR, "Export Failed", ex.getMessage());
+                            JOptionPane.showMessageDialog(ImportExportPanel.this,
+                                    "CSV Export failed: " + ex.getMessage(), "Export Failed", JOptionPane.ERROR_MESSAGE);
                         }
                     });
                 }
@@ -222,7 +300,7 @@ public class ImportExportPanel extends JPanel {
             return;
         }
         File target = ensureCsvExt(chooser.getSelectedFile());
-        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(target), "UTF-8"))) {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(target))) {
             bw.write("ID,Name,Zone,Price,Stock,Type,Param");
             bw.newLine();
             bw.write("F199,Matcha Almond Tart,FOOD,245.00,40,Perishable,3");
@@ -231,9 +309,9 @@ public class ImportExportPanel extends JPanel {
             bw.newLine();
             bw.write("BAD1,Invalid Price Row,FOOD,-50,10,Perishable,3");
             bw.newLine();
-            mediator.showToast(ToastManager.ToastType.INFO, "Sample Saved", "Saved sample CSV to " + target.getName());
+            mediator.notifyStatus("Saved sample CSV template to " + target.getName());
         } catch (Exception ex) {
-            mediator.showToast(ToastManager.ToastType.ERROR, "Save Failed", ex.getMessage());
+            JOptionPane.showMessageDialog(this, "Save failed: " + ex.getMessage(), "Save Failed", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -254,7 +332,7 @@ public class ImportExportPanel extends JPanel {
                 int rejected = 0;
                 int lineNo = 0;
 
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(source), "UTF-8"))) {
+                try (BufferedReader br = new BufferedReader(new FileReader(source))) {
                     String line;
                     while ((line = br.readLine()) != null) {
                         lineNo++;
@@ -332,7 +410,8 @@ public class ImportExportPanel extends JPanel {
                     SwingUtilities.invokeLater(new Runnable() {
                         @Override
                         public void run() {
-                            mediator.showToast(ToastManager.ToastType.ERROR, "Import Failed", ex.getMessage());
+                            JOptionPane.showMessageDialog(ImportExportPanel.this,
+                                    "CSV Import failed: " + ex.getMessage(), "Import Failed", JOptionPane.ERROR_MESSAGE);
                         }
                     });
                     return;
@@ -351,10 +430,7 @@ public class ImportExportPanel extends JPanel {
                         lblAccepted.setText(String.valueOf(accCount));
                         lblRejected.setText(String.valueOf(rejCount));
                         mediator.notifyInventoryUpdated();
-                        mediator.showToast(
-                                rejCount > 0 ? ToastManager.ToastType.WARNING : ToastManager.ToastType.SUCCESS,
-                                "CSV Import Complete",
-                                accCount + " accepted, " + rejCount + " rejected.");
+                        mediator.notifyStatus("CSV Import complete: " + accCount + " accepted, " + rejCount + " rejected.");
                     }
                 });
             }

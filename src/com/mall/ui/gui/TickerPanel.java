@@ -102,6 +102,17 @@ public class TickerPanel extends JPanel implements InventoryListener {
         repaint();
     }
 
+    public void setStatusText(String msg) {
+        if (msg == null || msg.trim().isEmpty()) {
+            return;
+        }
+        String clean = msg.trim();
+        if (clean.length() > 64) {
+            clean = clean.substring(0, 61) + "...";
+        }
+        activityLabel.setText(clean);
+    }
+
     private void updateAlertMessages() {
         Set<String> criticalAlerts = mediator.getInventoryManager().getActiveCriticalAlerts();
         if (criticalAlerts.isEmpty()) {

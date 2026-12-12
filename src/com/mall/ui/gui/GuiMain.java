@@ -32,7 +32,14 @@ public class GuiMain {
                 }
             }
         }
-        DataSeeder.seedMallData(manager);
+        boolean loadedFromDb = false;
+        try {
+            loadedFromDb = manager.loadFromDatabase();
+        } catch (Exception ignored) {
+        }
+        if (!loadedFromDb) {
+            DataSeeder.seedMallData(manager);
+        }
 
         // Launch on Event Dispatch Thread (EDT)
         SwingUtilities.invokeLater(new Runnable() {

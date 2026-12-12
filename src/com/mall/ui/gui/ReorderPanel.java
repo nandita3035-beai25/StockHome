@@ -111,7 +111,7 @@ public class ReorderPanel extends JPanel implements InventoryListener {
             @Override
             public void actionPerformed(ActionEvent e) {
                 refreshQueueData();
-                mediator.showToast(ToastManager.ToastType.INFO, "Queue Refreshed", "Reorder Min-Heap recalculated.");
+                mediator.notifyStatus("Reorder Min-Heap recalculated.");
             }
         });
         headerRight.add(refreshBtn);
@@ -263,7 +263,8 @@ public class ReorderPanel extends JPanel implements InventoryListener {
             }
         }
         if (criticals.isEmpty()) {
-            mediator.showToast(ToastManager.ToastType.INFO, "Shops Healthy", "No critical items currently require restocking.");
+            JOptionPane.showMessageDialog(this, "No critical items currently require restocking.",
+                    "Shops Healthy", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
@@ -282,15 +283,14 @@ public class ReorderPanel extends JPanel implements InventoryListener {
                 lastZone = InventoryDialogs.findZoneForProduct(mediator, sug.getProduct().getId());
                 ordered++;
             } catch (Exception ex) {
-                mediator.showToast(ToastManager.ToastType.ERROR, "Batch Error", ex.getMessage());
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Batch Error", JOptionPane.ERROR_MESSAGE);
             }
         }
 
         if (ordered > 0) {
             mediator.dispatchDeliveryTruck(lastZone);
             mediator.notifyInventoryUpdated();
-            mediator.showToast(ToastManager.ToastType.SUCCESS, "Batch Restock Complete",
-                    "Dispatched replenishment for " + ordered + " critical SKUs.");
+            mediator.notifyStatus("Dispatched replenishment for " + ordered + " critical SKUs.");
         }
     }
 
@@ -299,8 +299,9 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         ReorderSuggestion sug = currentSuggestions.get(row);
 
         if (sug.getSuggestedQuantity() <= 0) {
-            mediator.showToast(ToastManager.ToastType.INFO, "Stock Healthy",
-                    sug.getProduct().getName() + " is already above its Reorder Point.");
+            JOptionPane.showMessageDialog(this,
+                    sug.getProduct().getName() + " is already above its Reorder Point.",
+                    "Stock Healthy", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
@@ -316,10 +317,10 @@ public class ReorderPanel extends JPanel implements InventoryListener {
                 String zoneCode = InventoryDialogs.findZoneForProduct(mediator, sug.getProduct().getId());
                 mediator.dispatchDeliveryTruck(zoneCode);
                 mediator.notifyInventoryUpdated();
-                mediator.showToast(ToastManager.ToastType.SUCCESS, "Restock Ordered",
-                        "+" + sug.getSuggestedQuantity() + " units dispatched to " + zoneCode + " (" + sug.getProduct().getName() + ").");
+                mediator.notifyStatus("Restocked +" + sug.getSuggestedQuantity() + " units to " + zoneCode
+                        + " (" + sug.getProduct().getName() + ").");
             } catch (Exception e) {
-                mediator.showToast(ToastManager.ToastType.ERROR, "Order Error", e.getMessage());
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Order Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }

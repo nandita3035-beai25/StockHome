@@ -1,7 +1,5 @@
 package com.mall.ui.gui;
 
-import com.mall.model.Product;
-import com.mall.model.ReorderSuggestion;
 import com.mall.service.InventoryManager;
 
 import java.awt.BorderLayout;
@@ -19,7 +17,6 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.PriorityQueue;
 import java.util.Set;
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
@@ -38,9 +35,9 @@ import javax.swing.border.EmptyBorder;
  *
  * Features:
  * - Starts on Home Dashboard with 4 KPI cards, Top 5 Urgent, and custom Graphics2D charts
- * - Non-blocking ToastManager overlay and Notification Bell with critical alerts list
+ * - Bottom status ticker bar + Notification Bell with critical alerts popup
  * - Global keyboard shortcuts (Ctrl+S Sale, Ctrl+R Restock, F5 Refresh, Ctrl+D Dashboard, Ctrl+M Map)
- * - Guided Demo walkthrough button + Light/Dark theme + Font-size toggle
+ * - Light/Dark theme + Font-size toggle
  */
 public class MainFrame extends JFrame implements GuiMediator.Navigator, InventoryListener {
 
@@ -49,9 +46,8 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
     private final TickerPanel tickerPanel;
     private final JPanel contentPanel;
     private final java.awt.CardLayout cardLayout;
-    private final ToastManager toastManager;
 
-    // Screen Panels
+    // Screen Panels (8 clean screens)
     private DashboardPanel dashboardPanel;
     private MallMapPanel mallMapPanel;
     private ProductsPanel productsPanel;
@@ -59,9 +55,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
     private ReportsPanel reportsPanel;
     private SimulationPanel simulationPanel;
     private ImportExportPanel importExportPanel;
-    private ThreadMonitorPanel threadMonitorPanel;
-    private RaceConditionLabPanel raceLabPanel;
-    private DatabaseBackupPanel databasePanel;
     private HelpPanel helpPanel;
 
     // Header Components
@@ -69,12 +62,8 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
     private JLabel brandTitleLabel;
     private JLabel clockLabel;
     private JButton bellBtn;
-    private JButton demoBtn;
     private JButton fontBtn;
     private JButton themeToggleBtn;
-
-    private Timer guidedDemoTimer;
-    private boolean demoRunning = false;
 
     public MainFrame(InventoryManager inventoryManager) {
         super("Mall of Tomorrow - Smart Inventory Demand Predictor");
@@ -86,14 +75,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         setMinimumSize(new Dimension(1100, 700));
         setSize(1280, 820);
         setLocationRelativeTo(null);
-
-        this.toastManager = new ToastManager(this);
-        this.mediator.setToastListener(new GuiMediator.ToastListener() {
-            @Override
-            public void onToast(ToastManager.ToastType type, String title, String message) {
-                toastManager.showToast(type, title, message);
-            }
-        });
 
         JPanel rootPanel = new JPanel(new BorderLayout());
         rootPanel.setBackground(Theme.bg());
@@ -118,9 +99,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         reportsPanel = new ReportsPanel(mediator);
         simulationPanel = new SimulationPanel(mediator);
         importExportPanel = new ImportExportPanel(mediator);
-        threadMonitorPanel = new ThreadMonitorPanel(mediator);
-        raceLabPanel = new RaceConditionLabPanel(mediator);
-        databasePanel = new DatabaseBackupPanel(mediator);
         helpPanel = new HelpPanel();
 
         contentPanel.add(dashboardPanel, "DASHBOARD");
@@ -130,9 +108,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         contentPanel.add(reportsPanel, "REPORTS");
         contentPanel.add(simulationPanel, "SIMULATION");
         contentPanel.add(importExportPanel, "IMPORT_EXPORT");
-        contentPanel.add(threadMonitorPanel, "THREADS");
-        contentPanel.add(raceLabPanel, "RACE_LAB");
-        contentPanel.add(databasePanel, "DATABASE");
         contentPanel.add(helpPanel, "HELP");
 
         rootPanel.add(contentPanel, BorderLayout.CENTER);
@@ -141,14 +116,18 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         tickerPanel = new TickerPanel(mediator);
         rootPanel.add(tickerPanel, BorderLayout.SOUTH);
 
+        this.mediator.setStatusListener(new GuiMediator.StatusListener() {
+            @Override
+            public void onStatusMessage(String message) {
+                tickerPanel.setStatusText(message);
+            }
+        });
+
         installKeyboardShortcuts();
 
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                if (guidedDemoTimer != null && guidedDemoTimer.isRunning()) {
-                    guidedDemoTimer.stop();
-                }
                 mediator.stopSimulation();
             }
         });
@@ -224,15 +203,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         });
         clockTimer.start();
 
-        demoBtn = Theme.createButton("Guided Demo", Theme.INDIGO);
-        demoBtn.setToolTipText("Run automated 4-step walkthrough: Sale -> Stockout -> Reorder -> Restock");
-        demoBtn.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                runGuidedDemo();
-            }
-        });
-
         bellBtn = Theme.createOutlineButton("Alerts (0)");
         bellBtn.setIcon(Theme.createNavIcon("BELL", Theme.RED_ALERT));
         bellBtn.setToolTipText("View list of active Critical Stock Alerts");
@@ -264,7 +234,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         });
 
         rightControls.add(clockLabel);
-        rightControls.add(demoBtn);
         rightControls.add(bellBtn);
         rightControls.add(fontBtn);
         rightControls.add(themeToggleBtn);
@@ -294,7 +263,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
             @Override
             public void actionPerformed(ActionEvent e) {
                 mediator.notifyInventoryUpdated();
-                mediator.showToast(ToastManager.ToastType.INFO, "Refreshed", "All dashboards, charts, and queues updated.");
+                mediator.notifyStatus("Refreshed all dashboards, charts, and reorder queues.");
             }
         });
 
@@ -344,79 +313,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         menu.show(bellBtn, 0, bellBtn.getHeight());
     }
 
-    private void runGuidedDemo() {
-        if (demoRunning) {
-            if (guidedDemoTimer != null) guidedDemoTimer.stop();
-            demoRunning = false;
-            demoBtn.setText("Guided Demo");
-            mediator.showToast(ToastManager.ToastType.INFO, "Demo Stopped", "Guided walkthrough cancelled.");
-            return;
-        }
-
-        demoRunning = true;
-        demoBtn.setText("Stop Demo");
-        final int[] step = {0};
-        final String[] targetSku = {"F101"};
-        final int[] restockQty = {30};
-
-        // Pick top urgent SKU or fallback to F101
-        PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue();
-        if (!pq.isEmpty()) {
-            ReorderSuggestion top = pq.peek();
-            targetSku[0] = top.getProduct().getId();
-            restockQty[0] = Math.max(25, top.getSuggestedQuantity());
-        }
-
-        guidedDemoTimer = new Timer(2200, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                step[0]++;
-                if (step[0] == 1) {
-                    navigateTo("PRODUCTS", null);
-                    try {
-                        Product p = mediator.getInventoryManager().getProductById(targetSku[0]);
-                        int sellQty = Math.min(2, Math.max(1, p.getStock()));
-                        if (p.getStock() > 0) {
-                            mediator.getInventoryManager().recordSale(targetSku[0], sellQty);
-                            mediator.notifyInventoryUpdated();
-                        }
-                        mediator.showToast(ToastManager.ToastType.INFO, "Demo 1/4: Sale Recorded",
-                                "Sold " + sellQty + "x " + p.getName() + " [" + targetSku[0] + "].");
-                    } catch (Exception ex) {
-                        mediator.showToast(ToastManager.ToastType.WARNING, "Demo 1/4: Stockout", ex.getMessage());
-                    }
-                } else if (step[0] == 2) {
-                    navigateTo("MALL_MAP", null);
-                    mediator.showToast(ToastManager.ToastType.WARNING, "Demo 2/4: Stockout Risk Alert",
-                            "Critical shops pulse red on the 2D Mall Floorplan.");
-                } else if (step[0] == 3) {
-                    navigateTo("REORDERS", null);
-                    mediator.showToast(ToastManager.ToastType.INFO, "Demo 3/4: Min-Heap Reorder Queue",
-                            "PriorityQueue ranks lowest days-left SKU [" + targetSku[0] + "] at top.");
-                } else if (step[0] == 4) {
-                    try {
-                        mediator.getInventoryManager().restockProduct(targetSku[0], restockQty[0]);
-                        String zone = InventoryDialogs.findZoneForProduct(mediator, targetSku[0]);
-                        navigateTo("MALL_MAP", null);
-                        mediator.dispatchDeliveryTruck(zone);
-                        mediator.notifyInventoryUpdated();
-                        mediator.showToast(ToastManager.ToastType.SUCCESS, "Demo 4/4: Restock Dispatched",
-                                "Added +" + restockQty[0] + " units & sent courier to " + zone + "!");
-                    } catch (Exception ex) {
-                        mediator.showToast(ToastManager.ToastType.ERROR, "Demo Error", ex.getMessage());
-                    }
-                } else {
-                    guidedDemoTimer.stop();
-                    demoRunning = false;
-                    demoBtn.setText("Guided Demo");
-                    navigateTo("DASHBOARD", null);
-                }
-            }
-        });
-        guidedDemoTimer.setInitialDelay(150);
-        guidedDemoTimer.start();
-    }
-
     private void updateClock() {
         SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
         clockLabel.setText("MALL " + sdf.format(new Date()));
@@ -457,10 +353,7 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         if ("REORDERS".equals(screenName)) return "Smart Reorder Queue (Min-Heap)";
         if ("REPORTS".equals(screenName)) return "Strategic Reports & Multiplier";
         if ("SIMULATION".equals(screenName)) return "Multi-Threaded Footfall Simulation";
-        if ("IMPORT_EXPORT".equals(screenName)) return "CSV Import & Export";
-        if ("THREADS".equals(screenName)) return "Live JVM Thread Monitor";
-        if ("RACE_LAB".equals(screenName)) return "Concurrency & Race Condition Lab";
-        if ("DATABASE".equals(screenName)) return "Data Store Status & Backup";
+        if ("IMPORT_EXPORT".equals(screenName)) return "CSV Import / Export & MySQL DB";
         if ("HELP".equals(screenName)) return "How It Works & Formulas";
         return screenName;
     }

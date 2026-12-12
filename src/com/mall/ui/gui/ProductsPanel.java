@@ -529,19 +529,18 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         try {
             SaleTransaction reverted = mediator.getInventoryManager().undoLastSale();
             mediator.notifyInventoryUpdated();
-            mediator.showToast(ToastManager.ToastType.INFO, "Sale Reverted",
-                    "Restored " + reverted.getQuantity() + "x " + reverted.getProductName());
+            mediator.notifyStatus("Sale reverted: restored " + reverted.getQuantity() + "x " + reverted.getProductName());
         } catch (IllegalStateException ise) {
-            mediator.showToast(ToastManager.ToastType.WARNING, "Nothing to Undo", ise.getMessage());
+            JOptionPane.showMessageDialog(this, ise.getMessage(), "Nothing to Undo", JOptionPane.WARNING_MESSAGE);
         } catch (ProductNotFoundException pnfe) {
-            mediator.showToast(ToastManager.ToastType.ERROR, "Undo Failed", pnfe.getMessage());
+            JOptionPane.showMessageDialog(this, pnfe.getMessage(), "Undo Failed", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void handleRemoveProduct() {
         int viewRow = table.getSelectedRow();
         if (viewRow < 0) {
-            mediator.showToast(ToastManager.ToastType.WARNING, "No Selection", "Select a product row to remove.");
+            JOptionPane.showMessageDialog(this, "Select a product row to remove.", "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int modelRow = table.convertRowIndexToModel(viewRow);
@@ -557,9 +556,9 @@ public class ProductsPanel extends JPanel implements InventoryListener {
             try {
                 mediator.getInventoryManager().removeProduct(pid);
                 mediator.notifyInventoryUpdated();
-                mediator.showToast(ToastManager.ToastType.SUCCESS, "SKU Removed", "[" + pid + "] deleted from catalog.");
+                mediator.notifyStatus("Removed SKU [" + pid + "] from catalog.");
             } catch (ProductNotFoundException e) {
-                mediator.showToast(ToastManager.ToastType.ERROR, "Remove Error", e.getMessage());
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Remove Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }

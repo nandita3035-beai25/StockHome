@@ -9,6 +9,7 @@ import com.mall.model.SaleTransaction;
 import com.mall.model.ShopZone;
 import com.mall.model.UrgencyLevel;
 
+import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * Core business management facade orchestrating all mall inventory operations.
@@ -62,8 +64,9 @@ public class InventoryManager {
     // 5. HashSet: tracks unique product categories
     private final Set<String> uniqueCategories;
 
-    // Service dependency
+    // Service dependencies
     private final DemandPredictor demandPredictor;
+    private final InventoryRepository repository;
 
     public InventoryManager() {
         this.zones = new LinkedHashMap<String, ShopZone>();
@@ -72,6 +75,18 @@ public class InventoryManager {
         this.undoStack = new ArrayDeque<SaleTransaction>();
         this.uniqueCategories = new HashSet<String>();
         this.demandPredictor = new DemandPredictor();
+        this.repository = new InventoryRepository();
+    }
+
+    /**
+     * Clears in-memory collections prior to loading persisted records from MySQL.
+     */
+    public synchronized void clearAll() {
+        zones.clear();
+        productLookup.clear();
+        activityLog.clear();
+        undoStack.clear();
+        uniqueCategories.clear();
     }
 
     // =========================================================================
@@ -151,6 +166,7 @@ public class InventoryManager {
         }
 
         logActivity("Removed product: " + p.getName() + " [" + p.getId() + "]");
+        repository.deleteProduct(p.getId());
         return p;
     }
 
@@ -213,6 +229,8 @@ public class InventoryManager {
         logActivity(String.format("Sale: %dx '%s' (₹%.2f). Stock remaining: %d",
                 quantity, product.getName(), tx.getTotalAmount(), product.getStock()));
 
+        repository.recordTransaction(product.getId(), "SALE", product.getStock(), product.getTodaysSales(),
+                quantity, "Sale #" + tx.getTransactionId());
         return tx;
     }
 
@@ -242,6 +260,8 @@ public class InventoryManager {
         logActivity(String.format("REVERTED Sale #%d: Restored %d units of '%s'. Stock now: %d",
                 lastTx.getTransactionId(), lastTx.getQuantity(), product.getName(), product.getStock()));
 
+        repository.recordTransaction(product.getId(), "UNDO", product.getStock(), product.getTodaysSales(),
+                lastTx.getQuantity(), "Undo Sale #" + lastTx.getTransactionId());
         return lastTx;
     }
 
@@ -258,6 +278,12 @@ public class InventoryManager {
         }
         logActivity(String.format("Next Day: Closed day for %d products (total %d units sold today). 14-day history updated.",
                 productLookup.size(), totalDayUnits));
+        try {
+            if (DatabaseConnection.isDriverAvailable()) {
+                repository.saveAll(this);
+            }
+        } catch (SQLException ignored) {
+        }
     }
 
     /**
@@ -275,6 +301,8 @@ public class InventoryManager {
 
         logActivity(String.format("Restocked: +%d units to '%s' [%s]. Current stock: %d",
                 quantity, product.getName(), product.getId(), product.getStock()));
+        repository.recordTransaction(product.getId(), "RESTOCK", product.getStock(), product.getTodaysSales(),
+                quantity, "Restock +" + quantity);
     }
 
     // =========================================================================
@@ -434,5 +462,62 @@ public class InventoryManager {
 
     public synchronized Deque<SaleTransaction> getUndoStack() {
         return new ArrayDeque<SaleTransaction>(undoStack); // Defensive copy
+    }
+
+    // =========================================================================
+    // LAMBDA & STREAM API QUERIES (Simple filter, map, sorted, distinct, limit)
+    // =========================================================================
+
+    /**
+     * Returns critical products (daysUntilStockout <= 2) sorted by days ascending.
+     */
+    public synchronized List<Product> getCriticalProductsStream() {
+        return productLookup.values().stream()
+                .filter(p -> demandPredictor.estimateDaysUntilStockout(p) <= 2)
+                .sorted((p1, p2) -> Integer.compare(
+                        demandPredictor.estimateDaysUntilStockout(p1),
+                        demandPredictor.estimateDaysUntilStockout(p2)))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns top N best-selling products using Stream sorted() and limit().
+     */
+    public synchronized List<Product> getTopSellingProducts(int limit) {
+        return productLookup.values().stream()
+                .sorted((p1, p2) -> Integer.compare(p2.getTotalUnitsSold(), p1.getTotalUnitsSold()))
+                .limit(Math.max(1, limit))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns sorted distinct product categories using Stream map() and distinct().
+     */
+    public synchronized List<String> getDistinctCategoriesStream() {
+        return productLookup.values().stream()
+                .map(Product::getCategory)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+    }
+
+    // =========================================================================
+    // MYSQL DATABASE PERSISTENCE HELPERS
+    // =========================================================================
+
+    public synchronized boolean saveToDatabase() throws SQLException {
+        boolean saved = repository.saveAll(this);
+        if (saved) {
+            logActivity("Saved full inventory snapshot (" + productLookup.size() + " products) to MySQL.");
+        }
+        return saved;
+    }
+
+    public synchronized boolean loadFromDatabase() throws SQLException {
+        boolean loaded = repository.loadIntoManager(this);
+        if (loaded) {
+            logActivity("Loaded inventory snapshot (" + productLookup.size() + " products) from MySQL.");
+        }
+        return loaded;
     }
 }

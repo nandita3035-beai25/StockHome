@@ -80,8 +80,6 @@ public class DashboardPanel extends JPanel implements InventoryListener {
     private final StockoutGaugePanel stockoutGaugeChart;
     private final ZoneComparisonChartPanel zoneComparisonChart;
 
-    private final Timer countUpTimer;
-
     public DashboardPanel(final GuiMediator mediator) {
         this.mediator = mediator;
         mediator.addInventoryListener(this);
@@ -203,39 +201,6 @@ public class DashboardPanel extends JPanel implements InventoryListener {
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollPane, BorderLayout.CENTER);
 
-        // Timer for count-up animation
-        countUpTimer = new Timer(25, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                boolean done = true;
-                if (animTotalProducts != targetTotalProducts) {
-                    animTotalProducts = stepTowards(animTotalProducts, targetTotalProducts);
-                    done = false;
-                }
-                if (animCriticalCount != targetCriticalCount) {
-                    animCriticalCount = stepTowards(animCriticalCount, targetCriticalCount);
-                    done = false;
-                }
-                if (animWarningCount != targetWarningCount) {
-                    animWarningCount = stepTowards(animWarningCount, targetWarningCount);
-                    done = false;
-                }
-                if (animTodaysSales != targetTodaysSales) {
-                    animTodaysSales = stepTowards(animTodaysSales, targetTodaysSales);
-                    done = false;
-                }
-
-                lblValProducts.setText(String.valueOf(animTotalProducts));
-                lblValCritical.setText(String.valueOf(animCriticalCount));
-                lblValWarning.setText(String.valueOf(animWarningCount));
-                lblValTodaysSales.setText(String.valueOf(animTodaysSales));
-
-                if (done) {
-                    countUpTimer.stop();
-                }
-            }
-        });
-
         Theme.addThemeChangeListener(new Runnable() {
             @Override
             public void run() {
@@ -248,14 +213,6 @@ public class DashboardPanel extends JPanel implements InventoryListener {
         refreshProductSelector();
         calculateMetrics();
         refreshUrgentItems();
-        startCountUp();
-    }
-
-    private int stepTowards(int current, int target) {
-        if (current < target) {
-            return current + Math.max(1, (target - current + 3) / 4);
-        }
-        return current - Math.max(1, (current - target + 3) / 4);
     }
 
     private JPanel createKpiCard(String title, JLabel valLabel, Color accentColor, String sub) {
@@ -297,17 +254,10 @@ public class DashboardPanel extends JPanel implements InventoryListener {
             }
         }
 
-        targetCriticalCount = crit;
-        targetWarningCount = warn;
-        targetTodaysSales = todaySold;
-    }
-
-    private void startCountUp() {
-        animTotalProducts = 0;
-        animCriticalCount = 0;
-        animWarningCount = 0;
-        animTodaysSales = 0;
-        countUpTimer.start();
+        lblValProducts.setText(String.valueOf(mgr.getTotalProductCount()));
+        lblValCritical.setText(String.valueOf(crit));
+        lblValWarning.setText(String.valueOf(warn));
+        lblValTodaysSales.setText(String.valueOf(todaySold));
     }
 
     private void refreshProductSelector() {
@@ -434,9 +384,6 @@ public class DashboardPanel extends JPanel implements InventoryListener {
         refreshProductSelector();
         calculateMetrics();
         refreshUrgentItems();
-        if (!countUpTimer.isRunning()) {
-            countUpTimer.start();
-        }
         stockoutGaugeChart.repaint();
         zoneComparisonChart.repaint();
         productTrendChart.repaint();

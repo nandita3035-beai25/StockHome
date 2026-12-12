@@ -54,8 +54,18 @@ public class Main {
             inventoryManager.getDemandPredictor().setDemandMultiplier(customMultiplier);
         }
 
-        // Seed Mall of Tomorrow dataset (16 products, 4 zones, 14 days history)
-        DataSeeder.seedMallData(inventoryManager);
+        // Try loading from MySQL database first; fall back cleanly to seeded in-memory dataset
+        boolean loadedFromDb = false;
+        try {
+            loadedFromDb = inventoryManager.loadFromDatabase();
+            if (loadedFromDb) {
+                System.out.println("[INFO] Loaded inventory data from MySQL database.");
+            }
+        } catch (Exception ignored) {
+        }
+        if (!loadedFromDb) {
+            DataSeeder.seedMallData(inventoryManager);
+        }
 
         // Start user menu controller
         MenuController menuController = new MenuController(inventoryManager);

@@ -21,8 +21,8 @@ public class GuiMediator {
         void onTruckDispatched(String targetZoneCode);
     }
 
-    public interface ToastListener {
-        void onToast(ToastManager.ToastType type, String title, String message);
+    public interface StatusListener {
+        void onStatusMessage(String message);
     }
 
     private final InventoryManager inventoryManager;
@@ -31,7 +31,7 @@ public class GuiMediator {
     private final List<InventoryListener> listeners;
     private Navigator navigator;
     private DeliveryTruckListener deliveryTruckListener;
-    private ToastListener toastListener;
+    private StatusListener statusListener;
 
     public GuiMediator(InventoryManager inventoryManager) {
         this.inventoryManager = inventoryManager;
@@ -121,13 +121,22 @@ public class GuiMediator {
         }
     }
 
-    public void setToastListener(ToastListener listener) {
-        this.toastListener = listener;
+    public void setStatusListener(StatusListener listener) {
+        this.statusListener = listener;
     }
 
-    public void showToast(ToastManager.ToastType type, String title, String message) {
-        if (toastListener != null) {
-            toastListener.onToast(type, title, message);
+    public void notifyStatus(final String message) {
+        if (statusListener != null && message != null) {
+            if (SwingUtilities.isEventDispatchThread()) {
+                statusListener.onStatusMessage(message);
+            } else {
+                SwingUtilities.invokeLater(new Runnable() {
+                    @Override
+                    public void run() {
+                        statusListener.onStatusMessage(message);
+                    }
+                });
+            }
         }
     }
 
@@ -137,6 +146,36 @@ public class GuiMediator {
 
     public synchronized boolean isSimulationActive() {
         return simulationService != null && simulationService.isRunning();
+    }
+
+    public synchronized boolean isSimulationPaused() {
+        return simulationService != null && simulationService.isRunning() && simulationService.isPaused();
+    }
+
+    public synchronized String getSimulationThreadState() {
+        if (simulationThread == null || !isSimulationActive()) {
+            return "STOPPED";
+        }
+        if (simulationService.isPaused()) {
+            return "WAITING (Paused)";
+        }
+        return simulationThread.getState().toString();
+    }
+
+    public synchronized void pauseSimulation() {
+        if (simulationService != null && simulationService.isRunning()) {
+            simulationService.pauseSimulation();
+            notifyStatus("Simulation paused (thread waiting via Object.wait()).");
+            notifyInventoryUpdated();
+        }
+    }
+
+    public synchronized void resumeSimulation() {
+        if (simulationService != null && simulationService.isRunning()) {
+            simulationService.resumeSimulation();
+            notifyStatus("Simulation resumed via Object.notifyAll().");
+            notifyInventoryUpdated();
+        }
     }
 
     public synchronized SimulationService getSimulationService() {

@@ -100,10 +100,7 @@ public class SidebarPanel extends JPanel implements InventoryListener {
             {"REORDERS", "Reorder Queue", "Min-Heap Urgency Ranking", "View Priority Reorder Queue"},
             {"REPORTS", "Reports & Matrix", "Demand Surge & 14-Day Matrix", "Velocity Reports & Multiplier"},
             {"SIMULATION", "Live Simulation", "Footfall Traffic & Close Day", "Run Customer Traffic Thread"},
-            {"IMPORT_EXPORT", "Import / Export", "CSV Catalog Import & Summary", "Import or Export Catalog CSV"},
-            {"THREADS", "Thread Monitor", "Live JVM Thread.getState()", "Inspect Active Threads"},
-            {"RACE_LAB", "Race Condition Lab", "Sync vs Unsynced Concurrency", "Test Concurrency & Locking"},
-            {"DATABASE", "Data & Backup", "Store Stats & Snapshot Backup", "Check Store Status & Backup"},
+            {"IMPORT_EXPORT", "Import / Export & DB", "CSV Catalog & MySQL Persistence", "CSV Operations & MySQL Sync"},
             {"HELP", "How It Works", "Formulas & Shortcut Guide", "Plain-Word Formulas & Help"}
         };
 

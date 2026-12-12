@@ -28,6 +28,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JTextField;
@@ -208,17 +209,17 @@ public final class InventoryDialogs {
                 try {
                     SaleTransaction tx = mediator.getInventoryManager().recordSale(pid, qty);
                     mediator.notifyInventoryUpdated();
-                    mediator.showToast(ToastManager.ToastType.SUCCESS, "Sale Recorded",
-                            qty + "x " + tx.getProductName() + " sold (\u20B9" + String.format("%.2f", tx.getTotalAmount()) + ")");
+                    mediator.notifyStatus("Sale recorded: " + qty + "x " + tx.getProductName()
+                            + " (INR " + String.format("%.2f", tx.getTotalAmount()) + ")");
                     dialog.dispose();
                 } catch (OutOfStockException oos) {
-                    mediator.showToast(ToastManager.ToastType.WARNING, "Stockout Alert", oos.getMessage());
+                    JOptionPane.showMessageDialog(dialog, oos.getMessage(), "Stockout Alert", JOptionPane.WARNING_MESSAGE);
                     validate.run();
                 } catch (ProductNotFoundException pnfe) {
-                    mediator.showToast(ToastManager.ToastType.ERROR, "Not Found", pnfe.getMessage());
+                    JOptionPane.showMessageDialog(dialog, pnfe.getMessage(), "Not Found", JOptionPane.ERROR_MESSAGE);
                     validate.run();
                 } catch (InvalidQuantityException iqe) {
-                    mediator.showToast(ToastManager.ToastType.ERROR, "Invalid Quantity", iqe.getMessage());
+                    JOptionPane.showMessageDialog(dialog, iqe.getMessage(), "Invalid Quantity", JOptionPane.ERROR_MESSAGE);
                     validate.run();
                 }
             }
@@ -358,11 +359,10 @@ public final class InventoryDialogs {
                     String zoneCode = findZoneForProduct(mediator, pid);
                     mediator.dispatchDeliveryTruck(zoneCode);
                     mediator.notifyInventoryUpdated();
-                    mediator.showToast(ToastManager.ToastType.SUCCESS, "Restock Dispatched",
-                            "+" + qty + " units added to " + p.getName() + " (Now: " + p.getStock() + ")");
+                    mediator.notifyStatus("Restock dispatched: +" + qty + " units to " + p.getName() + " (Now: " + p.getStock() + ")");
                     dialog.dispose();
                 } catch (Exception ex) {
-                    mediator.showToast(ToastManager.ToastType.ERROR, "Restock Error", ex.getMessage());
+                    JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Restock Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });
@@ -586,11 +586,10 @@ public final class InventoryDialogs {
 
                     mediator.getInventoryManager().addProduct(zCode, p);
                     mediator.notifyInventoryUpdated();
-                    mediator.showToast(ToastManager.ToastType.SUCCESS, "SKU Registered",
-                            "Added [" + pid + "] " + name + " to " + zCode);
+                    mediator.notifyStatus("Registered new SKU [" + pid + "] " + name + " in " + zCode);
                     dialog.dispose();
                 } catch (Exception ex) {
-                    mediator.showToast(ToastManager.ToastType.ERROR, "Error Adding SKU", ex.getMessage());
+                    JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Error Adding SKU", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

@@ -12,18 +12,18 @@ import java.util.Random;
 
 /**
  * Background worker service simulating live customer traffic in Mall of Tomorrow.
- * 
+ *
  * Demonstrates:
  * - Multithreading: implements java.lang.Runnable
- * - Thread lifecycle: start, sleep, interrupt, join
- * - Volatile keyword: volatile boolean flag for thread visibility & graceful stop
- * - Synchronization: coordinates concurrent access to InventoryManager
+ * - Thread lifecycle: start, sleep, wait(), notifyAll(), interrupt, join
+ * - Synchronization: synchronized stock updates in InventoryManager
  */
 public class SimulationService implements Runnable {
 
     private final InventoryManager inventoryManager;
     private final Random random;
     private volatile boolean running;
+    private volatile boolean paused;
     private volatile int simulationTicks;
     private volatile int successfulPurchases;
     private volatile int outOfStockIncidents;
@@ -32,7 +32,8 @@ public class SimulationService implements Runnable {
     public SimulationService(InventoryManager inventoryManager) {
         this.inventoryManager = inventoryManager;
         this.random = new Random();
-        this.running = true; // Set active upon creation so monitor loop detects active state immediately
+        this.running = true;
+        this.paused = false;
         this.simulationTicks = 0;
         this.successfulPurchases = 0;
         this.outOfStockIncidents = 0;
@@ -46,11 +47,20 @@ public class SimulationService implements Runnable {
 
         while (running && !Thread.currentThread().isInterrupted()) {
             try {
-                // Sleep for 1000 milliseconds (1 second simulation interval)
+                // Pause/resume support using standard Java monitor wait() / notifyAll()
+                synchronized (this) {
+                    while (paused && running) {
+                        this.lastEvent = "Simulation paused (thread waiting).";
+                        wait();
+                    }
+                }
+                if (!running) {
+                    break;
+                }
+
                 Thread.sleep(1000);
                 simulationTicks++;
 
-                // Pick a random product from inventory
                 List<Product> products = new ArrayList<Product>();
                 synchronized (inventoryManager) {
                     for (Product p : inventoryManager.getAlphabeticalCatalog().values()) {
@@ -60,13 +70,12 @@ public class SimulationService implements Runnable {
 
                 if (!products.isEmpty()) {
                     Product targetProduct = products.get(random.nextInt(products.size()));
-                    int purchaseQty = 1 + random.nextInt(3); // Buy 1 to 3 units
+                    int purchaseQty = 1 + random.nextInt(3);
 
                     try {
-                        // Synchronized method call on InventoryManager
                         SaleTransaction tx = inventoryManager.recordSale(targetProduct.getId(), purchaseQty);
                         successfulPurchases++;
-                        lastEvent = String.format("Customer bought %d x '%s' for ₹%.2f (Stock left: %d)",
+                        lastEvent = String.format("Customer bought %d x '%s' for \u20B9%.2f (Stock left: %d)",
                                 purchaseQty, targetProduct.getName(), tx.getTotalAmount(), targetProduct.getStock());
                     } catch (OutOfStockException oos) {
                         outOfStockIncidents++;
@@ -79,7 +88,6 @@ public class SimulationService implements Runnable {
                     }
                 }
             } catch (InterruptedException ie) {
-                // Restore interrupted flag and exit cleanly
                 Thread.currentThread().interrupt();
                 this.running = false;
                 break;
@@ -90,29 +98,34 @@ public class SimulationService implements Runnable {
     }
 
     /**
-     * Signals the simulation thread to terminate.
+     * Pauses the worker loop; the thread blocks at wait() until resumed or stopped.
      */
-    public void stopSimulation() {
+    public synchronized void pauseSimulation() {
+        this.paused = true;
+    }
+
+    /**
+     * Resumes a paused simulation thread using notifyAll().
+     */
+    public synchronized void resumeSimulation() {
+        this.paused = false;
+        this.lastEvent = "Simulation resumed!";
+        notifyAll();
+    }
+
+    /**
+     * Signals the simulation thread to terminate and wakes it if paused.
+     */
+    public synchronized void stopSimulation() {
         this.running = false;
+        this.paused = false;
+        notifyAll();
     }
 
-    public boolean isRunning() {
-        return running;
-    }
-
-    public synchronized int getSimulationTicks() {
-        return simulationTicks;
-    }
-
-    public synchronized int getSuccessfulPurchases() {
-        return successfulPurchases;
-    }
-
-    public synchronized int getOutOfStockIncidents() {
-        return outOfStockIncidents;
-    }
-
-    public synchronized String getLastEvent() {
-        return lastEvent;
-    }
+    public boolean isRunning() { return running; }
+    public boolean isPaused() { return paused; }
+    public synchronized int getSimulationTicks() { return simulationTicks; }
+    public synchronized int getSuccessfulPurchases() { return successfulPurchases; }
+    public synchronized int getOutOfStockIncidents() { return outOfStockIncidents; }
+    public synchronized String getLastEvent() { return lastEvent; }
 }

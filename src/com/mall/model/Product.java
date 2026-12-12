@@ -92,26 +92,20 @@ public abstract class Product implements Predictable, Comparable<Product> {
     }
 
     /**
-     * Calculates the linear weighted moving average (WMA) of a product's sales history:
-     * Older days receive weight 1, while recent days receive linearly higher weight (up to N).
-     * Scaled by the active global demand multiplier.
+     * Calculates the simple average daily sales:
+     * (Total historical sales / Number of recorded days) * globalDemandMultiplier.
+     * Handles empty sales history safely by returning 0.0.
      */
-    public double calculateWeightedDailySales() {
+    public double calculateAverageDailySales() {
         if (salesHistory == null || salesHistory.isEmpty()) {
             return 0.0;
         }
-        int n = salesHistory.size();
-        double weightedSum = 0.0;
-        int totalWeight = 0;
-        for (int i = 0; i < n; i++) {
-            int weight = i + 1;
-            weightedSum += weight * salesHistory.get(i);
-            totalWeight += weight;
+        int totalSales = 0;
+        for (int i = 0; i < salesHistory.size(); i++) {
+            totalSales += salesHistory.get(i);
         }
-        if (totalWeight == 0) {
-            return 0.0;
-        }
-        return (weightedSum / totalWeight) * globalDemandMultiplier;
+        double baseAvg = (double) totalSales / salesHistory.size();
+        return baseAvg * globalDemandMultiplier;
     }
 
     /**
@@ -129,22 +123,25 @@ public abstract class Product implements Predictable, Comparable<Product> {
     }
 
     /**
-     * Implements Predictable: returns the active weighted daily sales velocity.
+     * Implements Predictable: returns the active average daily sales velocity.
      */
     @Override
     public double averageDailySales() {
-        return calculateWeightedDailySales();
+        return calculateAverageDailySales();
     }
 
     /**
-     * Calculates days until stockout: Current Stock / Weighted Daily Sales Rate.
-     * Returns 999 (effective infinity) if product has zero sales or negligible demand.
+     * Calculates days until stockout: floor(Current Stock / Average Daily Sales).
+     * Handles zero stock (0 days) and zero demand (999) safely.
      */
     @Override
     public int daysUntilStockout() {
-        double avg = calculateWeightedDailySales();
+        if (this.stock <= 0) {
+            return 0;
+        }
+        double avg = calculateAverageDailySales();
         if (avg <= 0.0001) {
-            return 999; // Dead stock or no sales recorded yet
+            return 999; // Zero demand or no sales recorded yet
         }
         int days = (int) Math.floor(this.stock / avg);
         return Math.max(0, days);

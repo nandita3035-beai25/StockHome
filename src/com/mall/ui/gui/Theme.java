@@ -10,7 +10,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.prefs.Preferences;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -31,12 +30,8 @@ import javax.swing.border.EmptyBorder;
  */
 public final class Theme {
 
-    private static final String PREF_NODE = "com.mall.ui.gui.Theme";
-    private static final String PREF_DARK_MODE = "darkMode";
-    private static final String PREF_LARGE_FONT = "largeFont";
-
-    private static boolean darkMode = loadBoolPref(PREF_DARK_MODE, true);
-    private static boolean largeFont = loadBoolPref(PREF_LARGE_FONT, false);
+    private static boolean darkMode = false;
+    private static boolean largeFont = false;
     private static final List<Runnable> themeChangeListeners = new ArrayList<Runnable>();
 
     // Standardized Spacing Constants
@@ -75,23 +70,6 @@ public final class Theme {
     private Theme() {
     }
 
-    private static boolean loadBoolPref(String key, boolean fallback) {
-        try {
-            Preferences prefs = Preferences.userRoot().node(PREF_NODE);
-            return prefs.getBoolean(key, fallback);
-        } catch (Exception e) {
-            return fallback;
-        }
-    }
-
-    private static void saveBoolPref(String key, boolean val) {
-        try {
-            Preferences prefs = Preferences.userRoot().node(PREF_NODE);
-            prefs.putBoolean(key, val);
-        } catch (Exception ignored) {
-        }
-    }
-
     private static void rebuildFonts() {
         int delta = largeFont ? 2 : 0;
         FONT_LARGE_TITLE = new Font("Segoe UI", Font.BOLD, 22 + delta);
@@ -114,7 +92,6 @@ public final class Theme {
     public static void setDarkMode(boolean isDark) {
         if (darkMode != isDark) {
             darkMode = isDark;
-            saveBoolPref(PREF_DARK_MODE, darkMode);
             notifyListeners();
         }
     }
@@ -125,7 +102,6 @@ public final class Theme {
 
     public static void toggleFontSize() {
         largeFont = !largeFont;
-        saveBoolPref(PREF_LARGE_FONT, largeFont);
         rebuildFonts();
         notifyListeners();
     }

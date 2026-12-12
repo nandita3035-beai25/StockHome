@@ -132,7 +132,7 @@ public class MenuController {
         System.out.println("  3.  Record a Sale (Synchronized, pushes to Undo Stack)");
         System.out.println("  4.  Restock a Product (Animated Courier Walk)");
         System.out.println("  5.  Add a New Product (Perishable or Non-Perishable)");
-        System.out.println("  6.  Predict Stock-outs (Weighted Average Forecast)");
+        System.out.println("  6.  Predict Stock-outs (Simple Daily Average Forecast)");
         System.out.println("  7.  Generate Reorder Suggestions (ROP & Safety Stock)");
         System.out.println("  8.  Urgency Ranking (PriorityQueue Min-Heap)");
         System.out.println("  9.  Inventory Reports (Top Sellers, Slow Movers, Dead Stock, 2D Matrix)");
@@ -284,15 +284,15 @@ public class MenuController {
         System.out.println(ConsoleColors.bold("             DEMAND FORECASTING & STOCKOUT EXHAUSTION TIMELINES                 "));
         System.out.println(ConsoleColors.cyan("================================================================================"));
         System.out.printf("  %-6s | %-24s | %-6s | %-10s | %-10s | %-10s | %-10s\n",
-                "ID", "Name", "Stock", "Simple Avg", "WMA Avg", "Days Left", "Urgency");
+                "ID", "Name", "Stock", "Base Avg", "Adj Avg", "Days Left", "Urgency");
         System.out.println("  --------------------------------------------------------------------------------");
 
         DemandPredictor predictor = manager.getDemandPredictor();
         Map<String, Product> catalog = manager.getAlphabeticalCatalog();
 
         for (Product p : catalog.values()) {
-            double simpleAvg = p.averageDailySales();
-            double weightedAvg = predictor.calculateWeightedDailySales(p);
+            double baseAvg = p.unweightedDailySales();
+            double adjAvg = predictor.calculateAverageDailySales(p);
             int daysLeft = predictor.estimateDaysUntilStockout(p);
             UrgencyLevel urgency = predictor.determineUrgency(daysLeft);
 
@@ -305,7 +305,7 @@ public class MenuController {
             }
 
             System.out.printf("  %-6s | %-24s | %-6d | %-10.2f | %-10.2f | %-10s | %s\n",
-                    p.getId(), p.getName(), p.getStock(), simpleAvg, weightedAvg, daysStr,
+                    p.getId(), p.getName(), p.getStock(), baseAvg, adjAvg, daysStr,
                     ConsoleColors.colorize(String.format("%-10s", urgency.getLabel()), urgencyColor));
         }
         System.out.println("================================================================================");
@@ -331,6 +331,9 @@ public class MenuController {
                         ConsoleColors.colorize(sug.getUrgency().getLabel(), 
                                 sug.getUrgency() == UrgencyLevel.CRITICAL ? ConsoleColors.BOLD_RED : ConsoleColors.BOLD_YELLOW));
                 System.out.println("    Rationale: " + sug.getRationale());
+                if (sug.getCalculationSteps() != null && !sug.getCalculationSteps().isEmpty()) {
+                    System.out.println("    Steps: " + sug.getCalculationSteps());
+                }
                 System.out.println("    ----------------------------------------------------------------------------");
             }
         }

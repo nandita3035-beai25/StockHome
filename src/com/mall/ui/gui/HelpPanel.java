@@ -43,26 +43,25 @@ public class HelpPanel extends JPanel {
                 "Formula / Rule: Stock -= qty;  todaysSales += qty;  closeDay() keeps max 14 entries"
             },
             {
-                "2. Calculate Average Daily Sales (14-Day Linear Weighted Moving Average)",
-                "Instead of treating every past day equally, recent days matter more. "
-                        + "Day 1 (oldest) gets weight 1, Day 2 gets weight 2, ..., and Day 14 (most recent) gets weight 14.\n"
-                        + "For 14 days, the sum of weights is 1 + 2 + ... + 14 = 105. "
-                        + "We then multiply by the Event Demand Multiplier (e.g. 1.5x on weekend rush).",
-                "Formula: ADS = [ Sum(weight_i * Sales_i) / Sum(weight_i) ] * DemandMultiplier"
+                "2. Calculate Average Daily Sales (Simple Average Forecast)",
+                "Average Daily Sales (ADS) is the straightforward historical mean across recorded days "
+                        + "(up to 14 days), scaled by the Event Demand Multiplier (e.g. 1.5x on weekend or festival rush).\n"
+                        + "If historical records are empty, ADS safely returns 0.",
+                "Formula: ADS = (Total Historical Sales / Recorded Days) * DemandMultiplier"
             },
             {
                 "3. Estimate Days Until Stock Runs Out",
                 "Divides current shelf units by the predicted Average Daily Sales rate (rounded down to full days). "
-                        + "If a product has 0 sales velocity, it returns 999 ('No Sales' / Dead Stock) instead of dividing by zero.",
-                "Formula: Days Left = floor( Current Stock / ADS )   [or 999 if ADS == 0]"
+                        + "Zero stock always reports 0 days; zero demand reports 999 ('Safe / No Demand') instead of dividing by zero.",
+                "Formula: Stockout Days = floor( Current Stock / ADS )   [0 if stock <= 0; 999 if ADS == 0]"
             },
             {
                 "4. Generate Reorder Suggestions (ROP & Safety Stock)",
-                "A reorder is triggered whenever Current Stock drops to or below the Reorder Point (ROP).\n"
-                        + "Perishable goods keep a tighter safety buffer (2-day buffer) and shorter lead time (1-2 days), "
-                        + "while durable goods hold a 3-day safety buffer.\n"
-                        + "Suggested Order Quantity covers Lead Time + 7 days of forecasted demand minus current stock.",
-                "Formula: ROP = ceil(ADS * LeadTime) + SafetyStock   |   Order Qty = ceil((LeadTime + 7) * ADS) - Stock"
+                "Reorder Point (ROP) combines expected demand during supplier lead time plus a category safety buffer:\n"
+                        + "  - Perishable goods: 2-day lead time and 1.5-day safety buffer.\n"
+                        + "  - Durable goods: 5-day lead time and 3-day safety buffer.\n"
+                        + "Suggested Reorder Quantity fills the gap between ROP and current stock (never negative).",
+                "Formula: ROP = (ADS * LeadTime) + SafetyStock   |   Order Qty = max(0, ceil(ROP - Current Stock))"
             },
             {
                 "5. Rank Products by Urgency (Min-Heap PriorityQueue)",
@@ -73,14 +72,10 @@ public class HelpPanel extends JPanel {
                 "Data Structure: PriorityQueue<ReorderSuggestion> (O(log N) poll in urgency order)"
             },
             {
-                "6. Keyboard Shortcuts & Quick Tips",
-                "  - Ctrl + S : Open Record Sale form (from any screen)\n"
-                        + "  - Ctrl + R : Open Restock form (from any screen)\n"
-                        + "  - F5       : Refresh all live panels & charts\n"
-                        + "  - Ctrl + D : Jump to Home Dashboard\n"
-                        + "  - Ctrl + M : Jump to Interactive 2D Mall Map\n"
-                        + "  - Enter / Esc inside forms : Submit valid form / Cancel dialog\n"
-                        + "  - Guided Demo button (top bar) : Walks automatically through Sale -> Critical Alert -> Reorder -> Restock",
+                "6. Multithreading, MySQL Persistence & Shortcuts",
+                "  - Simulation uses Runnable + synchronized stock updates + wait()/notifyAll() pause/resume.\n"
+                        + "  - Import/Export uses FileReader/FileWriter + BufferedReader/BufferedWriter CSV plus optional MySQL JDBC sync.\n"
+                        + "  - Shortcuts: Ctrl+S (Sale), Ctrl+R (Restock), F5 (Refresh), Ctrl+D (Dashboard), Ctrl+M (Mall Map).",
                 "Tip: Click the Bell icon in the header anytime to view active critical alerts."
             }
         };

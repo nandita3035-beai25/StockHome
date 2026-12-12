@@ -34,6 +34,7 @@ public class SimulationPanel extends JPanel implements InventoryListener {
 
     private final GuiMediator mediator;
     private final JButton toggleSimBtn;
+    private final JButton pauseResumeBtn;
     private final JLabel statusPill;
     private final JLabel lblTicks;
     private final JLabel lblPurchases;
@@ -63,8 +64,8 @@ public class SimulationPanel extends JPanel implements InventoryListener {
         leftControl.setOpaque(false);
 
         toggleSimBtn = Theme.createButton("> START LIVE SIMULATION", Theme.GREEN_SAFE);
-        toggleSimBtn.setPreferredSize(new Dimension(240, 42));
-        toggleSimBtn.setFont(Theme.FONT_TITLE);
+        toggleSimBtn.setPreferredSize(new Dimension(215, 40));
+        toggleSimBtn.setFont(Theme.FONT_BODY_BOLD);
         toggleSimBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -78,8 +79,29 @@ public class SimulationPanel extends JPanel implements InventoryListener {
         });
         leftControl.add(toggleSimBtn);
 
-        JButton nextDayBtn = Theme.createButton("NEXT DAY (CLOSE DAY)", Theme.TEAL);
-        nextDayBtn.setPreferredSize(new Dimension(190, 42));
+        pauseResumeBtn = Theme.createButton("PAUSE (wait)", Theme.YELLOW_WARN);
+        pauseResumeBtn.setPreferredSize(new Dimension(140, 40));
+        pauseResumeBtn.setFont(Theme.FONT_BODY_BOLD);
+        pauseResumeBtn.setEnabled(false);
+        pauseResumeBtn.setToolTipText("Pause or resume simulation worker using synchronized wait() / notifyAll()");
+        pauseResumeBtn.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!mediator.isSimulationActive()) {
+                    return;
+                }
+                if (mediator.isSimulationPaused()) {
+                    mediator.resumeSimulation();
+                } else {
+                    mediator.pauseSimulation();
+                }
+                updateUiState();
+            }
+        });
+        leftControl.add(pauseResumeBtn);
+
+        JButton nextDayBtn = Theme.createButton("NEXT DAY", Theme.TEAL);
+        nextDayBtn.setPreferredSize(new Dimension(130, 40));
         nextDayBtn.setFont(Theme.FONT_BODY_BOLD);
         nextDayBtn.setToolTipText("Close today's sales and roll 14-day history for all products");
         nextDayBtn.addActionListener(new ActionListener() {
@@ -87,20 +109,19 @@ public class SimulationPanel extends JPanel implements InventoryListener {
             public void actionPerformed(ActionEvent e) {
                 mediator.getInventoryManager().nextDay();
                 mediator.notifyInventoryUpdated();
-                mediator.showToast(ToastManager.ToastType.SUCCESS, "Next Day Rolled",
-                        "Day closed: today's sales archived into 14-day history and reset.");
+                mediator.notifyStatus("Day closed: today's sales archived into 14-day history and reset.");
             }
         });
         leftControl.add(nextDayBtn);
 
-        statusPill = new JLabel("STATUS: IDLE");
+        statusPill = new JLabel("THREAD: STOPPED");
         statusPill.setFont(Theme.FONT_BODY_BOLD);
         statusPill.setForeground(Theme.textMuted());
         leftControl.add(statusPill);
 
         topCard.add(leftControl, BorderLayout.WEST);
 
-        JLabel infoLbl = new JLabel("Multithreading: Background Runnable simulates customer sales every 1000ms");
+        JLabel infoLbl = new JLabel("Runnable + wait()/notifyAll() thread status");
         infoLbl.setFont(Theme.FONT_SMALL);
         infoLbl.setForeground(Theme.TEAL);
         topCard.add(infoLbl, BorderLayout.EAST);
@@ -193,15 +214,29 @@ public class SimulationPanel extends JPanel implements InventoryListener {
 
     private void updateUiState() {
         boolean running = mediator.isSimulationActive();
+        boolean paused = mediator.isSimulationPaused();
         if (running) {
-            toggleSimBtn.setText("|| STOP SIMULATION");
+            toggleSimBtn.setText("STOP SIMULATION");
             toggleSimBtn.setBackground(Theme.RED_ALERT);
-            statusPill.setText("STATUS: RUNNING [LIVE]");
-            statusPill.setForeground(Theme.GREEN_SAFE);
+            pauseResumeBtn.setEnabled(true);
+            if (paused) {
+                pauseResumeBtn.setText("RESUME (notify)");
+                pauseResumeBtn.setBackground(Theme.TEAL);
+                statusPill.setText("THREAD: WAITING (PAUSED)");
+                statusPill.setForeground(Theme.YELLOW_WARN);
+            } else {
+                pauseResumeBtn.setText("PAUSE (wait)");
+                pauseResumeBtn.setBackground(Theme.YELLOW_WARN);
+                statusPill.setText("THREAD: " + mediator.getSimulationThreadState());
+                statusPill.setForeground(Theme.GREEN_SAFE);
+            }
         } else {
             toggleSimBtn.setText("> START LIVE SIMULATION");
             toggleSimBtn.setBackground(Theme.GREEN_SAFE);
-            statusPill.setText("STATUS: IDLE");
+            pauseResumeBtn.setEnabled(false);
+            pauseResumeBtn.setText("PAUSE (wait)");
+            pauseResumeBtn.setBackground(Theme.YELLOW_WARN);
+            statusPill.setText("THREAD: STOPPED");
             statusPill.setForeground(Theme.textMuted());
         }
 

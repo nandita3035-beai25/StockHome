@@ -20,9 +20,9 @@ echo.
 
 if "%1"=="--console" (
     echo Starting Console Interface...
-    java -cp bin com.mall.Main %*
+    java -cp "bin;lib\*" com.mall.Main %*
 ) else (
     echo Starting Graphical Interface [Swing/AWT]...
     echo [Tip: Run 'run.bat --console' anytime to launch the terminal console version]
-    java -cp bin com.mall.ui.gui.GuiMain %*
+    java -cp "bin;lib\*" com.mall.ui.gui.GuiMain %*
 )
