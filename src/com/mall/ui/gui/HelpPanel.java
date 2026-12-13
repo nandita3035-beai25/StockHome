@@ -90,14 +90,11 @@ public class HelpPanel extends JPanel {
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollPane, BorderLayout.CENTER);
+    }
 
-        Theme.addThemeChangeListener(new Runnable() {
-            @Override
-            public void run() {
-                scrollPane.getViewport().setBackground(Theme.bg());
-                repaint();
-            }
-        });
+    public void refreshData() {
+        scrollPane.getViewport().setBackground(Theme.bg());
+        repaint();
     }
 
     private JPanel makeHelpCard(String title, String bodyText, String formulaText) {

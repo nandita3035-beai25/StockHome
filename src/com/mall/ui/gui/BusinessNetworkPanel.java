@@ -34,9 +34,9 @@ import javax.swing.table.DefaultTableModel;
  * Architectural Multi-Business & Multi-Outlet Portfolio + Smart Stock Transfers Screen.
  * Replaces the shopping mall floorplan completely.
  */
-public class BusinessNetworkPanel extends JPanel implements InventoryListener {
+public class BusinessNetworkPanel extends JPanel {
 
-    private final GuiMediator mediator;
+    private final MainFrame mainFrame;
     private final JPanel businessCardsContainer;
     private final DefaultTableModel recModel;
     private final JTable recTable;
@@ -44,9 +44,8 @@ public class BusinessNetworkPanel extends JPanel implements InventoryListener {
     private final JTable histTable;
     private final List<TransferRecommendation> currentRecommendations = new ArrayList<TransferRecommendation>();
 
-    public BusinessNetworkPanel(final GuiMediator mediator) {
-        this.mediator = mediator;
-        mediator.addInventoryListener(this);
+    public BusinessNetworkPanel(final MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
 
         setLayout(new BorderLayout(0, Theme.SPACE_MD));
         setOpaque(false);
@@ -75,7 +74,7 @@ public class BusinessNetworkPanel extends JPanel implements InventoryListener {
         addBizBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                InventoryDialogs.showAddBusinessDialog(BusinessNetworkPanel.this, mediator);
+                InventoryDialogs.showAddBusinessDialog(BusinessNetworkPanel.this, mainFrame);
             }
         });
 
@@ -83,7 +82,7 @@ public class BusinessNetworkPanel extends JPanel implements InventoryListener {
         addOutBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                InventoryDialogs.showAddOutletDialog(BusinessNetworkPanel.this, mediator);
+                InventoryDialogs.showAddOutletDialog(BusinessNetworkPanel.this, mainFrame);
             }
         });
 
@@ -180,28 +179,27 @@ public class BusinessNetworkPanel extends JPanel implements InventoryListener {
                 "Confirm Smart Stock Transfer", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
             try {
-                StockTransfer done = mediator.getInventoryManager().executeStockTransfer(
+                StockTransfer done = mainFrame.getInventoryManager().executeStockTransfer(
                         rec.getSourceProduct().getId(),
                         rec.getDestProduct().getId(),
                         rec.getRecommendedQuantity(),
                         rec.getReason());
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus(done.toString());
+                mainFrame.refreshAllPanels();
+                mainFrame.setStatusMessage(done.toString());
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Transfer Rejected", JOptionPane.WARNING_MESSAGE);
             }
         }
     }
 
-    @Override
-    public void onInventoryUpdated() {
+    public void refreshData() {
         refreshNetworkData();
     }
 
     private void refreshNetworkData() {
-        InventoryManager mgr = mediator.getInventoryManager();
-        String bizFilter = mediator.getActiveBusinessId();
-        String outFilter = mediator.getActiveOutletCode();
+        InventoryManager mgr = mainFrame.getInventoryManager();
+        String bizFilter = mainFrame.getActiveBusinessId();
+        String outFilter = mainFrame.getActiveOutletCode();
 
         // 1. Rebuild Business Cards
         businessCardsContainer.removeAll();
@@ -246,8 +244,8 @@ public class BusinessNetworkPanel extends JPanel implements InventoryListener {
                 outRow.addMouseListener(new MouseAdapter() {
                     @Override
                     public void mouseClicked(MouseEvent e) {
-                        mediator.setScope(biz.getBusinessId(), outlet.getOutletCode());
-                        mediator.navigateTo("PRODUCTS", outlet.getOutletCode());
+                        mainFrame.setScope(biz.getBusinessId(), outlet.getOutletCode());
+                        mainFrame.navigateTo("PRODUCTS", outlet.getOutletCode());
                     }
                 });
                 outletsList.add(outRow);

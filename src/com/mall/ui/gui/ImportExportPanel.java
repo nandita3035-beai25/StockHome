@@ -41,7 +41,7 @@ import javax.swing.table.DefaultTableModel;
  */
 public class ImportExportPanel extends JPanel {
 
-    private final GuiMediator mediator;
+    private final MainFrame mainFrame;
     private final JLabel lblTotalRows;
     private final JLabel lblAccepted;
     private final JLabel lblRejected;
@@ -50,8 +50,8 @@ public class ImportExportPanel extends JPanel {
     private final JScrollPane scrollPane;
     private final JLabel lblDbStatus;
 
-    public ImportExportPanel(final GuiMediator mediator) {
-        this.mediator = mediator;
+    public ImportExportPanel(final MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
 
         setLayout(new BorderLayout(0, Theme.SPACE_MD));
         setOpaque(false);
@@ -167,7 +167,7 @@ public class ImportExportPanel extends JPanel {
                 boolean ok = DatabaseConnection.testConnection();
                 lblDbStatus.setText("DB Status: " + DatabaseConnection.getLastStatusMessage());
                 lblDbStatus.setForeground(ok ? Theme.GREEN_SAFE : Theme.YELLOW_WARN);
-                mediator.notifyStatus(DatabaseConnection.getLastStatusMessage());
+                mainFrame.setStatusMessage(DatabaseConnection.getLastStatusMessage());
             }
         });
         JButton saveDbBtn = Theme.createButton("Save Snapshot to MySQL", Theme.TEAL);
@@ -175,15 +175,15 @@ public class ImportExportPanel extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 try {
-                    mediator.getInventoryManager().saveToDatabase();
+                    mainFrame.getInventoryManager().saveToDatabase();
                     lblDbStatus.setText("DB Status: Snapshot saved to MySQL.");
                     lblDbStatus.setForeground(Theme.GREEN_SAFE);
-                    mediator.notifyStatus("Saved inventory snapshot to MySQL database.");
+                    mainFrame.setStatusMessage("Saved inventory snapshot to MySQL database.");
                 } catch (Exception ex) {
                     lblDbStatus.setText("DB Status: " + ex.getMessage());
                     lblDbStatus.setForeground(Theme.RED_ALERT);
                     JOptionPane.showMessageDialog(ImportExportPanel.this,
-                            "MySQL Save Unavailable:\n" + ex.getMessage() + "\nEnsure MySQL is running, Connector/J JAR is in lib/, and DB_PASSWORD is set.",
+                            "MySQL Save Unavailable:\n" + ex.getMessage() + "\nEnsure MySQL is running, Connector/J JAR is in lib/, and db.properties / DB_PASSWORD is set.",
                             "MySQL Persistence", JOptionPane.WARNING_MESSAGE);
                 }
             }
@@ -193,12 +193,12 @@ public class ImportExportPanel extends JPanel {
             @Override
             public void actionPerformed(ActionEvent e) {
                 try {
-                    boolean loaded = mediator.getInventoryManager().loadFromDatabase();
+                    boolean loaded = mainFrame.getInventoryManager().loadFromDatabase();
                     if (loaded) {
-                        mediator.notifyInventoryUpdated();
+                        mainFrame.refreshAllPanels();
                         lblDbStatus.setText("DB Status: Loaded inventory from MySQL.");
                         lblDbStatus.setForeground(Theme.GREEN_SAFE);
-                        mediator.notifyStatus("Loaded inventory snapshot from MySQL database.");
+                        mainFrame.setStatusMessage("Loaded inventory snapshot from MySQL database.");
                     } else {
                         JOptionPane.showMessageDialog(ImportExportPanel.this,
                                 "MySQL connected, but tables are currently empty.",
@@ -218,15 +218,6 @@ public class ImportExportPanel extends JPanel {
         dbBtns.add(loadDbBtn);
         dbCard.add(dbBtns, BorderLayout.EAST);
         add(dbCard, BorderLayout.SOUTH);
-
-        Theme.addThemeChangeListener(new Runnable() {
-            @Override
-            public void run() {
-                Theme.styleTable(summaryTable);
-                Theme.styleScrollPane(scrollPane);
-                repaint();
-            }
-        });
     }
 
     private JPanel makeStatCard(String label, JLabel val, Color col) {
@@ -251,7 +242,7 @@ public class ImportExportPanel extends JPanel {
             return;
         }
         final File target = ensureCsvExt(chooser.getSelectedFile());
-        final List<Product> snapshot = new ArrayList<Product>(mediator.getInventoryManager().getAlphabeticalCatalog().values());
+        final List<Product> snapshot = new ArrayList<Product>(mainFrame.getInventoryManager().getAlphabeticalCatalog().values());
 
         new Thread(new Runnable() {
             @Override
@@ -275,7 +266,7 @@ public class ImportExportPanel extends JPanel {
                     SwingUtilities.invokeLater(new Runnable() {
                         @Override
                         public void run() {
-                            mediator.notifyStatus("Exported " + exported + " products to " + target.getName());
+                            mainFrame.setStatusMessage("Exported " + exported + " products to " + target.getName());
                         }
                     });
                 } catch (final Exception ex) {
@@ -309,7 +300,7 @@ public class ImportExportPanel extends JPanel {
             bw.newLine();
             bw.write("BAD1,Invalid Price Row,FM-NORTH,-50,10,Perishable,3");
             bw.newLine();
-            mediator.notifyStatus("Saved sample CSV template to " + target.getName());
+            mainFrame.setStatusMessage("Saved sample CSV template to " + target.getName());
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Save failed: " + ex.getMessage(), "Save Failed", JOptionPane.ERROR_MESSAGE);
         }
@@ -361,7 +352,7 @@ public class ImportExportPanel extends JPanel {
                             continue;
                         }
 
-                        Outlet outletObj = mediator.getInventoryManager().getOutlet(zone);
+                        Outlet outletObj = mainFrame.getInventoryManager().getOutlet(zone);
                         if (outletObj == null) {
                             rejected++;
                             rows.add(new Object[]{lineNo, pid, "REJECTED", "Unknown outlet '" + zone + "' (e.g. FM-NORTH, UW-MAIN, TH-HUB)"});
@@ -389,7 +380,7 @@ public class ImportExportPanel extends JPanel {
 
                         boolean exists = false;
                         try {
-                            mediator.getInventoryManager().getProductById(pid);
+                            mainFrame.getInventoryManager().getProductById(pid);
                             exists = true;
                         } catch (ProductNotFoundException ignored) {
                         }
@@ -402,7 +393,7 @@ public class ImportExportPanel extends JPanel {
                         Product p = "Perishable".equalsIgnoreCase(type)
                                 ? new PerishableProduct(pid, name, price, stock, "Imported", param)
                                 : new NonPerishableProduct(pid, name, price, stock, "Imported", param);
-                        mediator.getInventoryManager().addProduct(zone, p);
+                        mainFrame.getInventoryManager().addProduct(zone, p);
                         accepted++;
                         rows.add(new Object[]{lineNo, pid, "ACCEPTED", "Added '" + name + "' to " + zone + " (Stock: " + stock + ")"});
                     }
@@ -429,8 +420,8 @@ public class ImportExportPanel extends JPanel {
                         lblTotalRows.setText(String.valueOf(accCount + rejCount));
                         lblAccepted.setText(String.valueOf(accCount));
                         lblRejected.setText(String.valueOf(rejCount));
-                        mediator.notifyInventoryUpdated();
-                        mediator.notifyStatus("CSV Import complete: " + accCount + " accepted, " + rejCount + " rejected.");
+                        mainFrame.refreshAllPanels();
+                        mainFrame.setStatusMessage("CSV Import complete: " + accCount + " accepted, " + rejCount + " rejected.");
                     }
                 });
             }

@@ -8,31 +8,25 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
-import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 
 /**
- * Screen 6: Real-time Multi-threaded Mall Traffic Simulator.
- * 
- * Features:
- * - Start/Stop worker Thread with clean interruption and join
- * - Live synchronized counters for ticks, purchases, and stockouts
- * - Real-time animated stock gauges that deplete as simulated customers buy goods
+ * Live Multi-Threaded Customer Demand Simulation Screen.
+ *
+ * Uses basic Swing components (JButton, JLabel, JProgressBar) and
+ * SimulationService (Runnable + synchronized wait() / notifyAll()).
  */
-public class SimulationPanel extends JPanel implements InventoryListener {
+public class SimulationPanel extends JPanel {
 
-    private final GuiMediator mediator;
+    private final MainFrame mainFrame;
     private final JButton toggleSimBtn;
     private final JButton pauseResumeBtn;
     private final JLabel statusPill;
@@ -40,76 +34,67 @@ public class SimulationPanel extends JPanel implements InventoryListener {
     private final JLabel lblPurchases;
     private final JLabel lblStockouts;
     private final JLabel lblLastEvent;
-    private final Timer pollingTimer;
 
-    // Visual Stock Bars for key products
-    private final LiveProductBar barBurger;
-    private final LiveProductBar barEarbuds;
-    private final LiveProductBar barJacket;
-    private final LiveProductBar barMilk;
+    private final StockProgressRow barMilk;
+    private final StockProgressRow barEarbuds;
+    private final StockProgressRow barShirt;
+    private final StockProgressRow barBread;
 
-    public SimulationPanel(final GuiMediator mediator) {
-        this.mediator = mediator;
-        mediator.addInventoryListener(this);
+    public SimulationPanel(final MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
 
         setLayout(new BorderLayout(0, 16));
         setOpaque(false);
         setBorder(new EmptyBorder(16, 20, 16, 20));
 
-        // 1. Top Control Bar Card
+        // 1. Top Control Bar
         JPanel topCard = Theme.createCard();
         topCard.setLayout(new BorderLayout());
 
-        JPanel leftControl = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
+        JPanel leftControl = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         leftControl.setOpaque(false);
 
-        toggleSimBtn = Theme.createButton("> START LIVE SIMULATION", Theme.GREEN_SAFE);
-        toggleSimBtn.setPreferredSize(new Dimension(215, 40));
-        toggleSimBtn.setFont(Theme.FONT_BODY_BOLD);
+        toggleSimBtn = Theme.createButton("Start Simulation", Theme.GREEN_SAFE);
+        toggleSimBtn.setPreferredSize(new Dimension(175, 38));
         toggleSimBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (mediator.isSimulationActive()) {
-                    mediator.stopSimulation();
+                if (mainFrame.isSimulationActive()) {
+                    mainFrame.stopSimulation();
                 } else {
-                    mediator.startSimulation();
+                    mainFrame.startSimulation();
                 }
-                updateUiState();
             }
         });
         leftControl.add(toggleSimBtn);
 
-        pauseResumeBtn = Theme.createButton("PAUSE (wait)", Theme.YELLOW_WARN);
-        pauseResumeBtn.setPreferredSize(new Dimension(140, 40));
-        pauseResumeBtn.setFont(Theme.FONT_BODY_BOLD);
+        pauseResumeBtn = Theme.createButton("Pause (wait)", Theme.YELLOW_WARN);
+        pauseResumeBtn.setPreferredSize(new Dimension(140, 38));
         pauseResumeBtn.setEnabled(false);
-        pauseResumeBtn.setToolTipText("Pause or resume simulation worker using synchronized wait() / notifyAll()");
         pauseResumeBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (!mediator.isSimulationActive()) {
+                if (!mainFrame.isSimulationActive()) {
                     return;
                 }
-                if (mediator.isSimulationPaused()) {
-                    mediator.resumeSimulation();
+                if (mainFrame.isSimulationPaused()) {
+                    mainFrame.resumeSimulation();
                 } else {
-                    mediator.pauseSimulation();
+                    mainFrame.pauseSimulation();
                 }
-                updateUiState();
             }
         });
         leftControl.add(pauseResumeBtn);
 
-        JButton nextDayBtn = Theme.createButton("NEXT DAY", Theme.TEAL);
-        nextDayBtn.setPreferredSize(new Dimension(130, 40));
-        nextDayBtn.setFont(Theme.FONT_BODY_BOLD);
+        JButton nextDayBtn = Theme.createButton("Next Day", Theme.TEAL);
+        nextDayBtn.setPreferredSize(new Dimension(120, 38));
         nextDayBtn.setToolTipText("Close today's sales and roll 14-day history for all products");
         nextDayBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                mediator.getInventoryManager().nextDay();
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Day closed: today's sales archived into 14-day history and reset.");
+                mainFrame.getInventoryManager().nextDay();
+                mainFrame.refreshAllPanels();
+                mainFrame.setStatusMessage("Day closed: today's sales archived into 14-day history and reset.");
             }
         });
         leftControl.add(nextDayBtn);
@@ -121,18 +106,17 @@ public class SimulationPanel extends JPanel implements InventoryListener {
 
         topCard.add(leftControl, BorderLayout.WEST);
 
-        JLabel infoLbl = new JLabel("Runnable + wait()/notifyAll() thread status");
+        JLabel infoLbl = new JLabel("Runnable + wait()/notifyAll()");
         infoLbl.setFont(Theme.FONT_SMALL);
         infoLbl.setForeground(Theme.TEAL);
         topCard.add(infoLbl, BorderLayout.EAST);
 
         add(topCard, BorderLayout.NORTH);
 
-        // 2. Metrics & Stock Bars Center Area
+        // 2. Counters + Stock Progress Bars
         JPanel centerContent = new JPanel(new BorderLayout(0, 16));
         centerContent.setOpaque(false);
 
-        // Counters Row
         JPanel countersRow = new JPanel(new GridLayout(1, 3, 14, 0));
         countersRow.setOpaque(false);
 
@@ -140,71 +124,55 @@ public class SimulationPanel extends JPanel implements InventoryListener {
         lblPurchases = new JLabel("0", SwingConstants.CENTER);
         lblStockouts = new JLabel("0", SwingConstants.CENTER);
 
-        countersRow.add(createCounterCard("SIMULATION TICKS", lblTicks, Theme.TEAL, "1-second mall traffic intervals"));
-        countersRow.add(createCounterCard("PURCHASES COMPLETED", lblPurchases, Theme.GREEN_SAFE, "Successful customer checkouts"));
-        countersRow.add(createCounterCard("STOCKOUTS AVOIDED / HIT", lblStockouts, Theme.RED_ALERT, "Customers turned away due to stockouts"));
+        countersRow.add(createCounterCard("SIMULATION TICKS", lblTicks, Theme.TEAL, "1-second traffic intervals"));
+        countersRow.add(createCounterCard("PURCHASES COMPLETED", lblPurchases, Theme.GREEN_SAFE, "Successful checkouts"));
+        countersRow.add(createCounterCard("OUT OF STOCK HITS", lblStockouts, Theme.RED_ALERT, "Customers blocked by zero stock"));
 
         centerContent.add(countersRow, BorderLayout.NORTH);
 
-        // Live Event Ticker Card & Real-Time Product Stock Bars
         JPanel bodyCard = Theme.createCard();
         bodyCard.setLayout(new BorderLayout(0, 14));
 
-        lblLastEvent = new JLabel("Simulation awaiting activation. Press 'Start Live Simulation' above.");
+        lblLastEvent = new JLabel("Simulation ready. Press 'Start Simulation' above.");
         lblLastEvent.setFont(Theme.FONT_HEADER);
-        lblLastEvent.setForeground(Theme.GOLD);
-        lblLastEvent.setBorder(new EmptyBorder(4, 8, 10, 8));
+        lblLastEvent.setForeground(Theme.titleAccent());
+        lblLastEvent.setBorder(new EmptyBorder(4, 6, 8, 6));
         bodyCard.add(lblLastEvent, BorderLayout.NORTH);
 
-        // 4 Representative Product Bars
         JPanel barsList = new JPanel(new GridLayout(4, 1, 0, 12));
         barsList.setOpaque(false);
 
-        barBurger = new LiveProductBar("FMN-MILK1L", "Farm Fresh A2 Milk 1L (FreshMart North)", 120);
-        barEarbuds = new LiveProductBar("TH-EARBD", "Nordic Studio ANC Headphones (TechHub)", 50);
-        barJacket = new LiveProductBar("UWM-LINEN", "Washed Linen Overshirt (UrbanWear Main)", 60);
-        barMilk = new LiveProductBar("FMC-BREAD", "Ancient Grain Sourdough (FreshMart Central)", 60);
+        barMilk = new StockProgressRow("FMN-MILK1L", "Farm Fresh A2 Milk 1L (FM-NORTH)", 120);
+        barEarbuds = new StockProgressRow("TH-EARBD", "Nordic Studio ANC Headphones (TH-HUB)", 50);
+        barShirt = new StockProgressRow("UWM-LINEN", "Washed Linen Overshirt (UW-MAIN)", 60);
+        barBread = new StockProgressRow("FMC-BREAD", "Ancient Grain Sourdough (FM-CENT)", 60);
 
-        barsList.add(barBurger);
-        barsList.add(barEarbuds);
-        barsList.add(barJacket);
         barsList.add(barMilk);
+        barsList.add(barEarbuds);
+        barsList.add(barShirt);
+        barsList.add(barBread);
 
         bodyCard.add(barsList, BorderLayout.CENTER);
         centerContent.add(bodyCard, BorderLayout.CENTER);
 
         add(centerContent, BorderLayout.CENTER);
-
-        // Polling Timer for live UI sync on EDT (every 500ms)
-        pollingTimer = new Timer(500, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (mediator.isSimulationActive()) {
-                    updateUiState();
-                    refreshBars();
-                }
-            }
-        });
-        pollingTimer.start();
-
-        updateUiState();
-        refreshBars();
+        refreshData();
     }
 
     private JPanel createCounterCard(String title, JLabel valLabel, Color col, String desc) {
         JPanel card = Theme.createCard();
         card.setLayout(new BorderLayout(0, 6));
 
-        JLabel titleLbl = new JLabel(title);
+        JLabel titleLbl = new JLabel(title, SwingConstants.CENTER);
         titleLbl.setFont(Theme.FONT_HEADER);
         titleLbl.setForeground(Theme.textMuted());
         card.add(titleLbl, BorderLayout.NORTH);
 
-        valLabel.setFont(new Font("Segoe UI", Font.BOLD, 36));
+        valLabel.setFont(new Font("Segoe UI", Font.BOLD, 34));
         valLabel.setForeground(col);
         card.add(valLabel, BorderLayout.CENTER);
 
-        JLabel descLbl = new JLabel(desc);
+        JLabel descLbl = new JLabel(desc, SwingConstants.CENTER);
         descLbl.setFont(Theme.FONT_SMALL);
         descLbl.setForeground(Theme.textMuted());
         card.add(descLbl, BorderLayout.SOUTH);
@@ -212,119 +180,94 @@ public class SimulationPanel extends JPanel implements InventoryListener {
         return card;
     }
 
-    private void updateUiState() {
-        boolean running = mediator.isSimulationActive();
-        boolean paused = mediator.isSimulationPaused();
+    public void refreshData() {
+        boolean running = mainFrame.isSimulationActive();
+        boolean paused = mainFrame.isSimulationPaused();
         if (running) {
-            toggleSimBtn.setText("STOP SIMULATION");
+            toggleSimBtn.setText("Stop Simulation");
             toggleSimBtn.setBackground(Theme.RED_ALERT);
             pauseResumeBtn.setEnabled(true);
             if (paused) {
-                pauseResumeBtn.setText("RESUME (notify)");
+                pauseResumeBtn.setText("Resume (notify)");
                 pauseResumeBtn.setBackground(Theme.TEAL);
-                statusPill.setText("THREAD: WAITING (PAUSED)");
+                statusPill.setText("THREAD: PAUSED (wait)");
                 statusPill.setForeground(Theme.YELLOW_WARN);
             } else {
-                pauseResumeBtn.setText("PAUSE (wait)");
+                pauseResumeBtn.setText("Pause (wait)");
                 pauseResumeBtn.setBackground(Theme.YELLOW_WARN);
-                statusPill.setText("THREAD: " + mediator.getSimulationThreadState());
+                statusPill.setText("THREAD: " + mainFrame.getSimulationStatusLabel());
                 statusPill.setForeground(Theme.GREEN_SAFE);
             }
         } else {
-            toggleSimBtn.setText("> START LIVE SIMULATION");
+            toggleSimBtn.setText("Start Simulation");
             toggleSimBtn.setBackground(Theme.GREEN_SAFE);
             pauseResumeBtn.setEnabled(false);
-            pauseResumeBtn.setText("PAUSE (wait)");
+            pauseResumeBtn.setText("Pause (wait)");
             pauseResumeBtn.setBackground(Theme.YELLOW_WARN);
             statusPill.setText("THREAD: STOPPED");
             statusPill.setForeground(Theme.textMuted());
         }
 
-        SimulationService sim = mediator.getSimulationService();
+        SimulationService sim = mainFrame.getSimulationService();
         if (sim != null) {
             lblTicks.setText(String.valueOf(sim.getSimulationTicks()));
             lblPurchases.setText(String.valueOf(sim.getSuccessfulPurchases()));
             lblStockouts.setText(String.valueOf(sim.getOutOfStockIncidents()));
             lblLastEvent.setText("LATEST EVENT: " + sim.getLastEvent());
         }
-    }
 
-    private void refreshBars() {
-        barBurger.updateStock();
-        barEarbuds.updateStock();
-        barJacket.updateStock();
         barMilk.updateStock();
+        barEarbuds.updateStock();
+        barShirt.updateStock();
+        barBread.updateStock();
     }
 
-    @Override
-    public void onInventoryUpdated() {
-        updateUiState();
-        refreshBars();
-    }
-
-    // Visual Real-Time Depletion Stock Bar
-    private class LiveProductBar extends JPanel {
+    /**
+     * Standard Swing JProgressBar row replacing custom Graphics2D drawing.
+     */
+    private class StockProgressRow extends JPanel {
         private final String productId;
-        private final String displayName;
-        private final int maxCap;
-        private int currentStock = 0;
+        private final JProgressBar progressBar;
 
-        LiveProductBar(String productId, String displayName, int maxCap) {
+        StockProgressRow(String productId, String displayName, int maxCap) {
             this.productId = productId;
-            this.displayName = displayName;
-            this.maxCap = maxCap;
+            setLayout(new BorderLayout(14, 0));
             setOpaque(false);
-            setPreferredSize(new Dimension(800, 38));
+
+            JLabel nameLbl = new JLabel(displayName);
+            nameLbl.setFont(Theme.FONT_BODY_BOLD);
+            nameLbl.setForeground(Theme.text());
+            nameLbl.setPreferredSize(new Dimension(310, 28));
+            add(nameLbl, BorderLayout.WEST);
+
+            progressBar = new JProgressBar(0, maxCap);
+            progressBar.setStringPainted(true);
+            progressBar.setFont(Theme.FONT_BODY_BOLD);
+            add(progressBar, BorderLayout.CENTER);
+
             updateStock();
         }
 
         void updateStock() {
             try {
-                Product p = mediator.getInventoryManager().getProductById(productId);
+                Product p = mainFrame.getInventoryManager().getProductById(productId);
                 if (p != null) {
-                    this.currentStock = p.getStock();
-                    repaint();
+                    int stock = p.getStock();
+                    int capped = Math.min(stock, progressBar.getMaximum());
+                    progressBar.setValue(capped);
+                    progressBar.setString(stock + " " + p.getUnit());
+
+                    int days = mainFrame.getInventoryManager().getDemandPredictor().estimateDaysUntilStockout(p);
+                    if (days <= 2) {
+                        progressBar.setForeground(Theme.RED_ALERT);
+                    } else if (days <= 5) {
+                        progressBar.setForeground(Theme.YELLOW_WARN);
+                    } else {
+                        progressBar.setForeground(Theme.GREEN_SAFE);
+                    }
                 }
             } catch (Exception ignored) {
             }
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            int w = getWidth();
-            int h = getHeight();
-
-            // Label
-            g2.setColor(Theme.text());
-            g2.setFont(Theme.FONT_BODY_BOLD);
-            g2.drawString(displayName, 10, 24);
-
-            int barX = 320;
-            int barW = w - barX - 100;
-            int barH = 20;
-            int barY = 8;
-
-            // Bar background
-            g2.setColor(Theme.isDarkMode() ? new Color(25, 36, 56) : new Color(220, 228, 238));
-            g2.fillRoundRect(barX, barY, barW, barH, 8, 8);
-
-            // Fill
-            double ratio = Math.min(1.0, (double) currentStock / maxCap);
-            int fillW = (int) (barW * ratio);
-            Color col = ratio <= 0.25 ? Theme.RED_ALERT : (ratio <= 0.5 ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
-            g2.setColor(col);
-            g2.fillRoundRect(barX, barY, Math.max(6, fillW), barH, 8, 8);
-
-            // Stock Count text
-            g2.setColor(Theme.text());
-            g2.setFont(Theme.FONT_BODY_BOLD);
-            g2.drawString(currentStock + " / " + maxCap + " units", w - 90, 24);
-
-            g2.dispose();
         }
     }
 }

@@ -85,7 +85,7 @@ public final class InventoryDialogs {
         });
     }
 
-    public static void showRecordSaleDialog(Component parent, final GuiMediator mediator, String preselectedId) {
+    public static void showRecordSaleDialog(Component parent, final MainFrame mainFrame, String preselectedId) {
         final JDialog dialog = createThemedDialog(parent, "Record Sale Transaction");
 
         JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
@@ -154,7 +154,7 @@ public final class InventoryDialogs {
                     productInfoLbl.setText(" ");
                 } else {
                     try {
-                        found = mediator.getInventoryManager().getProductById(pid);
+                        found = mainFrame.getInventoryManager().getProductById(pid);
                         idValid = true;
                         idErr.setText(" ");
                         productInfoLbl.setText(String.format("%s | Stock: %d | Price: \u20B9%.2f",
@@ -208,9 +208,9 @@ public final class InventoryDialogs {
                 String pid = idField.getText().trim().toUpperCase();
                 int qty = Integer.parseInt(qtyField.getText().trim());
                 try {
-                    SaleTransaction tx = mediator.getInventoryManager().recordSale(pid, qty);
-                    mediator.notifyInventoryUpdated();
-                    mediator.notifyStatus("Sale recorded: " + qty + "x " + tx.getProductName()
+                    SaleTransaction tx = mainFrame.getInventoryManager().recordSale(pid, qty);
+                    mainFrame.refreshAllPanels();
+                    mainFrame.setStatusMessage("Sale recorded: " + qty + "x " + tx.getProductName()
                             + " (INR " + String.format("%.2f", tx.getTotalAmount()) + ")");
                     dialog.dispose();
                 } catch (OutOfStockException oos) {
@@ -235,14 +235,14 @@ public final class InventoryDialogs {
         dialog.setVisible(true);
     }
 
-    public static void showRestockDialog(Component parent, final GuiMediator mediator, String preselectedId) {
+    public static void showRestockDialog(Component parent, final MainFrame mainFrame, String preselectedId) {
         final JDialog dialog = createThemedDialog(parent, "Restock Product Inventory");
 
         JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
         root.setBackground(Theme.cardBg());
         root.setBorder(new EmptyBorder(18, 22, 16, 22));
 
-        JLabel hdr = new JLabel("REPLENISH BOUTIQUE STOCK");
+        JLabel hdr = new JLabel("REPLENISH OUTLET STOCK");
         hdr.setFont(Theme.FONT_HEADER);
         hdr.setForeground(Theme.accentText());
         root.add(hdr, BorderLayout.NORTH);
@@ -303,7 +303,7 @@ public final class InventoryDialogs {
                     productInfoLbl.setText(" ");
                 } else {
                     try {
-                        Product found = mediator.getInventoryManager().getProductById(pid);
+                        Product found = mainFrame.getInventoryManager().getProductById(pid);
                         idValid = true;
                         idErr.setText(" ");
                         productInfoLbl.setText(String.format("%s | Current Stock: %d", found.getName(), found.getStock()));
@@ -355,10 +355,10 @@ public final class InventoryDialogs {
                 String pid = idField.getText().trim().toUpperCase();
                 int qty = Integer.parseInt(qtyField.getText().trim());
                 try {
-                    mediator.getInventoryManager().restockProduct(pid, qty);
-                    Product p = mediator.getInventoryManager().getProductById(pid);
-                    mediator.notifyInventoryUpdated();
-                    mediator.notifyStatus("Restock dispatched: +" + qty + " units to " + p.getOutletCode() + " - " + p.getName() + " (Now: " + p.getStock() + ")");
+                    mainFrame.getInventoryManager().restockProduct(pid, qty);
+                    Product p = mainFrame.getInventoryManager().getProductById(pid);
+                    mainFrame.refreshAllPanels();
+                    mainFrame.setStatusMessage("Restock dispatched: +" + qty + " units to " + p.getOutletCode() + " - " + p.getName() + " (Now: " + p.getStock() + ")");
                     dialog.dispose();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Restock Error", JOptionPane.ERROR_MESSAGE);
@@ -375,7 +375,7 @@ public final class InventoryDialogs {
         dialog.setVisible(true);
     }
 
-    public static void showAddProductDialog(Component parent, final GuiMediator mediator) {
+    public static void showAddProductDialog(Component parent, final MainFrame mainFrame) {
         final JDialog dialog = createThemedDialog(parent, "Add New Product SKU");
 
         JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
@@ -396,7 +396,7 @@ public final class InventoryDialogs {
         gbc.insets = new Insets(2, 0, 2, 0);
 
         java.util.List<String> outletOpts = new java.util.ArrayList<String>();
-        for (Outlet o : mediator.getInventoryManager().getOutlets().values()) {
+        for (Outlet o : mainFrame.getInventoryManager().getOutlets().values()) {
             outletOpts.add(o.getOutletCode() + " (" + o.getName() + ")");
         }
         final JComboBox<String> outletCombo = new JComboBox<String>(outletOpts.toArray(new String[0]));
@@ -490,7 +490,7 @@ public final class InventoryDialogs {
                 } else {
                     boolean exists = false;
                     try {
-                        mediator.getInventoryManager().getProductById(pid);
+                        mainFrame.getInventoryManager().getProductById(pid);
                         exists = true;
                     } catch (ProductNotFoundException ignored) {
                     }
@@ -579,16 +579,16 @@ public final class InventoryDialogs {
 
                     String selOut = String.valueOf(outletCombo.getSelectedItem());
                     String outletCode = selOut.split(" ")[0].trim().toUpperCase();
-                    Business biz = mediator.getInventoryManager().getBusinessForOutlet(outletCode);
+                    Business biz = mainFrame.getInventoryManager().getBusinessForOutlet(outletCode);
                     String category = biz != null ? biz.getBusinessType() : "General";
 
                     Product p = radioPerish.isSelected()
                             ? new PerishableProduct(pid, pid, name, price, stock, category, "pcs", "", extra, null)
                             : new NonPerishableProduct(pid, pid, name, price, stock, category, "pcs", "", extra, null);
 
-                    mediator.getInventoryManager().addProduct(outletCode, p);
-                    mediator.notifyInventoryUpdated();
-                    mediator.notifyStatus("Registered new SKU [" + pid + "] " + name + " at " + outletCode);
+                    mainFrame.getInventoryManager().addProduct(outletCode, p);
+                    mainFrame.refreshAllPanels();
+                    mainFrame.setStatusMessage("Registered new SKU [" + pid + "] " + name + " at " + outletCode);
                     dialog.dispose();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Error Adding SKU", JOptionPane.ERROR_MESSAGE);
@@ -612,7 +612,7 @@ public final class InventoryDialogs {
         return l;
     }
 
-    public static void showAddBusinessDialog(Component parent, final GuiMediator mediator) {
+    public static void showAddBusinessDialog(Component parent, final MainFrame mainFrame) {
         final JDialog dialog = createThemedDialog(parent, "Register New Business");
         JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
         root.setBackground(Theme.cardBg());
@@ -667,9 +667,9 @@ public final class InventoryDialogs {
                     JOptionPane.showMessageDialog(dialog, "Business ID and Name are required.", "Validation", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
-                mediator.getInventoryManager().registerBusiness(new Business(bid, bname, btype, bowner));
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Registered Business: " + bname + " (" + btype + ")");
+                mainFrame.getInventoryManager().registerBusiness(new Business(bid, bname, btype, bowner));
+                mainFrame.refreshAllPanels();
+                mainFrame.setStatusMessage("Registered Business: " + bname + " (" + btype + ")");
                 dialog.dispose();
             }
         });
@@ -684,7 +684,7 @@ public final class InventoryDialogs {
         dialog.setVisible(true);
     }
 
-    public static void showAddOutletDialog(Component parent, final GuiMediator mediator) {
+    public static void showAddOutletDialog(Component parent, final MainFrame mainFrame) {
         final JDialog dialog = createThemedDialog(parent, "Add Retail Outlet");
         JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
         root.setBackground(Theme.cardBg());
@@ -704,7 +704,7 @@ public final class InventoryDialogs {
         gbc.insets = new Insets(3, 0, 3, 0);
 
         java.util.List<String> bizList = new java.util.ArrayList<String>();
-        for (Business b : mediator.getInventoryManager().getBusinesses().values()) {
+        for (Business b : mainFrame.getInventoryManager().getBusinesses().values()) {
             bizList.add(b.getBusinessId() + " (" + b.getName() + ")");
         }
         final JComboBox<String> bizCombo = new JComboBox<String>(bizList.toArray(new String[0]));
@@ -741,9 +741,9 @@ public final class InventoryDialogs {
                     JOptionPane.showMessageDialog(dialog, "Outlet Code and Name are required.", "Validation", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
-                mediator.getInventoryManager().registerOutlet(new Outlet(code, bizId, oname, oloc));
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Registered Outlet [" + code + "] " + oname + " under " + bizId);
+                mainFrame.getInventoryManager().registerOutlet(new Outlet(code, bizId, oname, oloc));
+                mainFrame.refreshAllPanels();
+                mainFrame.setStatusMessage("Registered Outlet [" + code + "] " + oname + " under " + bizId);
                 dialog.dispose();
             }
         });
@@ -758,8 +758,8 @@ public final class InventoryDialogs {
         dialog.setVisible(true);
     }
 
-    public static String findOutletForProduct(GuiMediator mediator, String productId) {
-        for (Outlet o : mediator.getInventoryManager().getOutlets().values()) {
+    public static String findOutletForProduct(MainFrame mainFrame, String productId) {
+        for (Outlet o : mainFrame.getInventoryManager().getOutlets().values()) {
             if (o.hasProduct(productId)) {
                 return o.getOutletCode();
             }

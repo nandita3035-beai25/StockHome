@@ -31,9 +31,9 @@ import javax.swing.table.DefaultTableModel;
  * - Real-time Weekend / Festival Demand Multiplier slider (1.0x - 2.0x)
  * - Tabs for Top Sellers, Slow Movers, Dead Stock, and Multi-Dimensional 2D Sales Matrix
  */
-public class ReportsPanel extends JPanel implements InventoryListener {
+public class ReportsPanel extends JPanel {
 
-    private final GuiMediator mediator;
+    private final MainFrame mainFrame;
     private final JSlider multiplierSlider;
     private final JLabel multiplierValueLabel;
 
@@ -51,9 +51,8 @@ public class ReportsPanel extends JPanel implements InventoryListener {
     private final JTable matrixTable;
     private final DefaultTableModel matrixModel;
 
-    public ReportsPanel(final GuiMediator mediator) {
-        this.mediator = mediator;
-        mediator.addInventoryListener(this);
+    public ReportsPanel(final MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
 
         setLayout(new BorderLayout(0, 14));
         setOpaque(false);
@@ -91,8 +90,8 @@ public class ReportsPanel extends JPanel implements InventoryListener {
                               val > 1.0 ? "Moderate Spike" : "Normal Baseline";
 
                 multiplierValueLabel.setText(String.format("%.2fx (%s)", val, desc));
-                mediator.getInventoryManager().getDemandPredictor().setDemandMultiplier(val);
-                mediator.notifyInventoryUpdated();
+                mainFrame.getInventoryManager().getDemandPredictor().setDemandMultiplier(val);
+                mainFrame.refreshAllPanels();
             }
         });
         multiplierCard.add(multiplierSlider, BorderLayout.EAST);
@@ -138,19 +137,7 @@ public class ReportsPanel extends JPanel implements InventoryListener {
         tabbedPane.addTab("2D Outlet Matrix (14-Day)", new JScrollPane(matrixTable));
 
         add(tabbedPane, BorderLayout.CENTER);
-
-        Theme.addThemeChangeListener(new Runnable() {
-            @Override
-            public void run() {
-                Theme.styleTable(topSellersTable);
-                Theme.styleTable(slowMoversTable);
-                Theme.styleTable(deadStockTable);
-                Theme.styleTable(matrixTable);
-                repaint();
-            }
-        });
-
-        refreshReports();
+        refreshData();
     }
 
     private JTable createStyledTable(DefaultTableModel model) {
@@ -164,15 +151,14 @@ public class ReportsPanel extends JPanel implements InventoryListener {
         return table;
     }
 
-    @Override
-    public void onInventoryUpdated() {
-        refreshReports();
-    }
-
-    private void refreshReports() {
+    public void refreshData() {
+        Theme.styleTable(topSellersTable);
+        Theme.styleTable(slowMoversTable);
+        Theme.styleTable(deadStockTable);
+        Theme.styleTable(matrixTable);
         // 1. Top Sellers
         topSellersModel.setRowCount(0);
-        List<Product> top = mediator.getInventoryManager().getTopSellersReport();
+        List<Product> top = mainFrame.getInventoryManager().getTopSellersReport();
         int rank = 1;
         for (Product p : top) {
             double rev = p.getTotalUnitsSold() * p.getPrice();
@@ -189,10 +175,10 @@ public class ReportsPanel extends JPanel implements InventoryListener {
 
         // 2. Slow Movers
         slowMoversModel.setRowCount(0);
-        List<Product> slow = mediator.getInventoryManager().getSlowMoversReport();
+        List<Product> slow = mainFrame.getInventoryManager().getSlowMoversReport();
         rank = 1;
         for (Product p : slow) {
-            int days = mediator.getInventoryManager().getDemandPredictor().estimateDaysUntilStockout(p);
+            int days = mainFrame.getInventoryManager().getDemandPredictor().estimateDaysUntilStockout(p);
             String daysStr = days >= 999 ? "No Sales" : (days + " days");
             slowMoversModel.addRow(new Object[]{
                 "#" + rank++,
@@ -207,7 +193,7 @@ public class ReportsPanel extends JPanel implements InventoryListener {
 
         // 3. Dead Stock
         deadStockModel.setRowCount(0);
-        List<Product> dead = mediator.getInventoryManager().getDeadStockReport();
+        List<Product> dead = mainFrame.getInventoryManager().getDeadStockReport();
         double totalDeadCapital = 0.0;
         for (Product p : dead) {
             double cap = p.getStock() * p.getPrice();
@@ -225,8 +211,8 @@ public class ReportsPanel extends JPanel implements InventoryListener {
 
         // 4. 2D Outlet Sales Matrix
         matrixModel.setRowCount(0);
-        Map<String, Outlet> outlets = mediator.getInventoryManager().getOutlets();
-        DemandPredictor predictor = mediator.getInventoryManager().getDemandPredictor();
+        Map<String, Outlet> outlets = mainFrame.getInventoryManager().getOutlets();
+        DemandPredictor predictor = mainFrame.getInventoryManager().getDemandPredictor();
 
         int[][] matrix = predictor.buildOutletSalesMatrix(outlets, 14);
         int[] outletTotals = predictor.calculateOutletTotals(matrix);

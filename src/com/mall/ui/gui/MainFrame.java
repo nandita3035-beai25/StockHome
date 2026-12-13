@@ -1,24 +1,24 @@
 package com.mall.ui.gui;
 
+import com.mall.model.Business;
+import com.mall.model.Outlet;
 import com.mall.service.InventoryManager;
+import com.mall.service.SimulationService;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Set;
 import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -28,81 +28,86 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
-import javax.swing.Timer;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 /**
- * Main Application Window for "Mall of Tomorrow" Graphical Interface.
+ * Main Application Frame for StockHome Desktop Inventory Demand Predictor.
  *
- * Features:
- * - Starts on Home Dashboard with 4 KPI cards, Top 5 Urgent, and custom Graphics2D charts
- * - Bottom status ticker bar + Notification Bell with critical alerts popup
- * - Global keyboard shortcuts (Ctrl+S Sale, Ctrl+R Restock, F5 Refresh, Ctrl+D Dashboard, Ctrl+M Map)
- * - Light/Dark theme + Font-size toggle
+ * Uses only basic Swing components (JFrame, JPanel, JLabel, JButton, JComboBox, CardLayout)
+ * and simple SwingUtilities.invokeLater() updates for thread safety without Mediator or Observer layers.
  */
-public class MainFrame extends JFrame implements GuiMediator.Navigator, InventoryListener {
+public class MainFrame extends JFrame {
 
-    private final GuiMediator mediator;
+    private final InventoryManager inventoryManager;
+    private String activeBusinessId = "ALL";
+    private String activeOutletCode = "ALL";
+
+    private SimulationService simulationService;
+    private Thread simulationThread;
+
+    private final JPanel rootPanel;
+    private final JPanel headerPanel;
     private final SidebarPanel sidebarPanel;
-    private final TickerPanel tickerPanel;
     private final JPanel contentPanel;
-    private final java.awt.CardLayout cardLayout;
+    private final CardLayout cardLayout;
+    private final JPanel statusBar;
 
-    // Screen Panels (8 clean screens)
-    private DashboardPanel dashboardPanel;
-    private BusinessNetworkPanel networkPanel;
-    private ProductsPanel productsPanel;
-    private ReorderPanel reorderPanel;
-    private ReportsPanel reportsPanel;
-    private SimulationPanel simulationPanel;
-    private ImportExportPanel importExportPanel;
-    private HelpPanel helpPanel;
+    // Screen Panels (8 screens)
+    private final DashboardPanel dashboardPanel;
+    private final BusinessNetworkPanel networkPanel;
+    private final ProductsPanel productsPanel;
+    private final ReorderPanel reorderPanel;
+    private final ReportsPanel reportsPanel;
+    private final SimulationPanel simulationPanel;
+    private final ImportExportPanel importExportPanel;
+    private final HelpPanel helpPanel;
 
-    // Header Components
+    // Header & Status Bar Components
     private JLabel screenTitleLabel;
     private JLabel brandTitleLabel;
-    private JLabel clockLabel;
     private JButton bellBtn;
     private JButton fontBtn;
     private JButton themeToggleBtn;
     private JComboBox<String> bizScopeCombo;
     private JComboBox<String> outScopeCombo;
+    private JLabel bottomAlertsLabel;
+    private JLabel bottomStatusLabel;
     private boolean updatingScopeCombos = false;
 
     public MainFrame(InventoryManager inventoryManager) {
         super("StockHome - Multi-Business & Multi-Outlet Inventory Predictor");
-        this.mediator = new GuiMediator(inventoryManager);
-        this.mediator.setNavigator(this);
-        this.mediator.addInventoryListener(this);
+        this.inventoryManager = inventoryManager;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 700));
         setSize(1280, 820);
         setLocationRelativeTo(null);
 
-        JPanel rootPanel = new JPanel(new BorderLayout());
+        rootPanel = new JPanel(new BorderLayout());
         rootPanel.setBackground(Theme.bg());
         setContentPane(rootPanel);
 
-        // 1. Top Header
-        rootPanel.add(createHeaderPanel(), BorderLayout.NORTH);
+        // 1. Top Header Bar
+        headerPanel = createHeaderPanel();
+        rootPanel.add(headerPanel, BorderLayout.NORTH);
 
-        // 2. Left Sidebar
-        sidebarPanel = new SidebarPanel(mediator);
+        // 2. Left Navigation Sidebar
+        sidebarPanel = new SidebarPanel(this);
         rootPanel.add(sidebarPanel, BorderLayout.WEST);
 
-        // 3. Center Screen Area (CardLayout)
-        cardLayout = new java.awt.CardLayout();
+        // 3. Center CardLayout Area
+        cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setOpaque(false);
 
-        dashboardPanel = new DashboardPanel(mediator);
-        networkPanel = new BusinessNetworkPanel(mediator);
-        productsPanel = new ProductsPanel(mediator);
-        reorderPanel = new ReorderPanel(mediator);
-        reportsPanel = new ReportsPanel(mediator);
-        simulationPanel = new SimulationPanel(mediator);
-        importExportPanel = new ImportExportPanel(mediator);
+        dashboardPanel = new DashboardPanel(this);
+        networkPanel = new BusinessNetworkPanel(this);
+        productsPanel = new ProductsPanel(this);
+        reorderPanel = new ReorderPanel(this);
+        reportsPanel = new ReportsPanel(this);
+        simulationPanel = new SimulationPanel(this);
+        importExportPanel = new ImportExportPanel(this);
         helpPanel = new HelpPanel();
 
         contentPanel.add(dashboardPanel, "DASHBOARD");
@@ -116,73 +121,202 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
 
         rootPanel.add(contentPanel, BorderLayout.CENTER);
 
-        // 4. Bottom Ticker Bar
-        tickerPanel = new TickerPanel(mediator);
-        rootPanel.add(tickerPanel, BorderLayout.SOUTH);
-
-        this.mediator.setStatusListener(new GuiMediator.StatusListener() {
-            @Override
-            public void onStatusMessage(String message) {
-                tickerPanel.setStatusText(message);
-            }
-        });
+        // 4. Simple Bottom Status Bar (replaces scrolling marquee TickerPanel)
+        statusBar = createStatusBar();
+        rootPanel.add(statusBar, BorderLayout.SOUTH);
 
         installKeyboardShortcuts();
 
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                mediator.stopSimulation();
+                stopSimulation();
             }
         });
 
-        Theme.addThemeChangeListener(new Runnable() {
+        navigateTo("DASHBOARD", null);
+    }
+
+    public InventoryManager getInventoryManager() {
+        return inventoryManager;
+    }
+
+    public synchronized String getActiveBusinessId() {
+        return activeBusinessId;
+    }
+
+    public synchronized String getActiveOutletCode() {
+        return activeOutletCode;
+    }
+
+    public synchronized void setScope(String businessId, String outletCode) {
+        this.activeBusinessId = (businessId == null || businessId.trim().isEmpty())
+                ? "ALL" : businessId.trim().toUpperCase();
+        this.activeOutletCode = (outletCode == null || outletCode.trim().isEmpty())
+                ? "ALL" : outletCode.trim().toUpperCase();
+        refreshAllPanels();
+    }
+
+    /**
+     * Refreshes all screens safely on the Swing Event Dispatch Thread (EDT).
+     */
+    public void refreshAllPanels() {
+        Runnable task = new Runnable() {
             @Override
             public void run() {
-                getContentPane().setBackground(Theme.bg());
+                rootPanel.setBackground(Theme.bg());
+                headerPanel.setBackground(Theme.headerBg());
                 brandTitleLabel.setFont(Theme.FONT_TITLE);
                 brandTitleLabel.setForeground(Theme.titleAccent());
                 screenTitleLabel.setFont(Theme.FONT_BODY_BOLD);
                 screenTitleLabel.setForeground(Theme.textMuted());
-                clockLabel.setFont(Theme.FONT_MONO);
-                clockLabel.setForeground(Theme.accentText());
-                updateThemeButtonText();
+                statusBar.setBackground(Theme.headerBg());
+
                 updateBellBadge();
-                revalidate();
-                repaint();
-            }
-        });
+                updateBottomAlerts();
+                reloadScopeCombos();
 
-        // Start on Home Dashboard
-        navigateTo("DASHBOARD", null);
-        updateBellBadge();
-    }
+                sidebarPanel.refreshData();
+                dashboardPanel.refreshData();
+                networkPanel.refreshData();
+                productsPanel.refreshData();
+                reorderPanel.refreshData();
+                reportsPanel.refreshData();
+                simulationPanel.refreshData();
+                helpPanel.refreshData();
 
-    private JPanel createHeaderPanel() {
-        JPanel header = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.headerBg());
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.setColor(Theme.cardBorder());
-                g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
-                g2.dispose();
-                super.paintComponent(g);
+                rootPanel.revalidate();
+                rootPanel.repaint();
             }
         };
-        header.setPreferredSize(new Dimension(1100, 56));
-        header.setBorder(new EmptyBorder(8, 18, 8, 18));
 
-        // Left Branding + Active Screen Title
+        if (SwingUtilities.isEventDispatchThread()) {
+            task.run();
+        } else {
+            SwingUtilities.invokeLater(task);
+        }
+    }
+
+    public void setStatusMessage(final String message) {
+        if (message == null || bottomStatusLabel == null) {
+            return;
+        }
+        Runnable task = new Runnable() {
+            @Override
+            public void run() {
+                bottomStatusLabel.setText(message);
+            }
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            task.run();
+        } else {
+            SwingUtilities.invokeLater(task);
+        }
+    }
+
+    // =========================================================================
+    // SIMULATION LIFECYCLE (Thread-safe worker management)
+    // =========================================================================
+
+    public synchronized boolean isSimulationActive() {
+        return simulationService != null && simulationService.isRunning();
+    }
+
+    public synchronized boolean isSimulationPaused() {
+        return simulationService != null && simulationService.isRunning() && simulationService.isPaused();
+    }
+
+    public synchronized SimulationService getSimulationService() {
+        return simulationService;
+    }
+
+    public synchronized String getSimulationStatusLabel() {
+        if (simulationThread == null || !isSimulationActive()) {
+            return "STOPPED";
+        }
+        if (simulationService.isPaused()) {
+            return "PAUSED (wait)";
+        }
+        return "RUNNING (" + simulationThread.getState() + ")";
+    }
+
+    public synchronized void startSimulation() {
+        if (isSimulationActive()) {
+            return;
+        }
+        this.simulationService = new SimulationService(inventoryManager, new Runnable() {
+            @Override
+            public void run() {
+                refreshAllPanels();
+            }
+        });
+        this.simulationThread = new Thread(simulationService, "StockHomeSimThread");
+        this.simulationThread.setDaemon(true);
+        this.simulationThread.start();
+        setStatusMessage("Live customer simulation started on background thread.");
+        refreshAllPanels();
+    }
+
+    public synchronized void pauseSimulation() {
+        if (simulationService != null && simulationService.isRunning()) {
+            simulationService.pauseSimulation();
+            setStatusMessage("Simulation paused (worker thread waiting via Object.wait()).");
+            refreshAllPanels();
+        }
+    }
+
+    public synchronized void resumeSimulation() {
+        if (simulationService != null && simulationService.isRunning()) {
+            simulationService.resumeSimulation();
+            setStatusMessage("Simulation resumed via Object.notifyAll().");
+            refreshAllPanels();
+        }
+    }
+
+    public synchronized void stopSimulation() {
+        if (simulationService != null) {
+            simulationService.stopSimulation();
+        }
+        final Thread threadToStop = simulationThread;
+        simulationThread = null;
+        if (threadToStop != null) {
+            threadToStop.interrupt();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        threadToStop.join(1000);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }, "SimStopperThread").start();
+        }
+        setStatusMessage("Simulation stopped cleanly.");
+        refreshAllPanels();
+    }
+
+    // =========================================================================
+    // HEADER, NAVIGATION, SHORTCUTS & STATUS BAR
+    // =========================================================================
+
+    private JPanel createHeaderPanel() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(true);
+        header.setBackground(Theme.headerBg());
+        header.setPreferredSize(new Dimension(1100, 54));
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.cardBorder()),
+                new EmptyBorder(8, 16, 8, 16)));
+
         JPanel leftBrand = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         leftBrand.setOpaque(false);
+
         brandTitleLabel = new JLabel("STOCKHOME.");
         brandTitleLabel.setFont(Theme.FONT_TITLE);
         brandTitleLabel.setForeground(Theme.titleAccent());
 
-        screenTitleLabel = new JLabel("|  Executive Dashboard");
+        screenTitleLabel = new JLabel("|  Dashboard");
         screenTitleLabel.setFont(Theme.FONT_BODY_BOLD);
         screenTitleLabel.setForeground(Theme.textMuted());
 
@@ -190,26 +324,36 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         leftBrand.add(screenTitleLabel);
         header.add(leftBrand, BorderLayout.WEST);
 
-        // Right Controls: Clock, Guided Demo, Bell, Font Size, Theme Toggle
         JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
         rightControls.setOpaque(false);
 
-        clockLabel = new JLabel();
-        clockLabel.setFont(Theme.FONT_MONO);
-        clockLabel.setForeground(Theme.accentText());
-        updateClock();
-
-        Timer clockTimer = new Timer(1000, new ActionListener() {
+        bizScopeCombo = new JComboBox<String>(new String[]{"ALL BUSINESSES"});
+        bizScopeCombo.setFont(Theme.FONT_SMALL);
+        bizScopeCombo.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                updateClock();
+                if (updatingScopeCombos) return;
+                Object sel = bizScopeCombo.getSelectedItem();
+                String bizId = (sel == null || "ALL BUSINESSES".equals(sel.toString()))
+                        ? "ALL" : sel.toString().split(" ")[0].trim();
+                setScope(bizId, "ALL");
             }
         });
-        clockTimer.start();
+
+        outScopeCombo = new JComboBox<String>(new String[]{"ALL OUTLETS"});
+        outScopeCombo.setFont(Theme.FONT_SMALL);
+        outScopeCombo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (updatingScopeCombos) return;
+                Object sel = outScopeCombo.getSelectedItem();
+                String outCode = (sel == null || "ALL OUTLETS".equals(sel.toString()))
+                        ? "ALL" : sel.toString().split(" ")[0].trim();
+                setScope(getActiveBusinessId(), outCode);
+            }
+        });
 
         bellBtn = Theme.createOutlineButton("Alerts (0)");
-        bellBtn.setIcon(Theme.createNavIcon("BELL", Theme.RED_ALERT));
-        bellBtn.setToolTipText("View list of active Critical Stock Alerts");
         bellBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -217,63 +361,134 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
             }
         });
 
-        fontBtn = Theme.createOutlineButton(Theme.isLargeFont() ? "A-" : "A+");
-        fontBtn.setToolTipText("Toggle larger readable font size");
+        fontBtn = Theme.createOutlineButton("A+");
         fontBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 Theme.toggleFontSize();
                 fontBtn.setText(Theme.isLargeFont() ? "A-" : "A+");
+                refreshAllPanels();
             }
         });
 
-        themeToggleBtn = Theme.createButton("Light Mode", new Color(41, 72, 61));
-        themeToggleBtn.setToolTipText("Switch between Dark Mode and Light Mode");
-        updateThemeButtonText();
+        themeToggleBtn = Theme.createButton("Dark Mode", Theme.TEAL);
         themeToggleBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 Theme.toggleTheme();
+                themeToggleBtn.setText(Theme.isDarkMode() ? "Light Mode" : "Dark Mode");
+                refreshAllPanels();
             }
         });
-
-        bizScopeCombo = new JComboBox<String>(new String[]{"ALL BUSINESSES"});
-        bizScopeCombo.setFont(Theme.FONT_SMALL);
-        bizScopeCombo.setToolTipText("Global Business Filter");
-        bizScopeCombo.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (updatingScopeCombos) return;
-                Object sel = bizScopeCombo.getSelectedItem();
-                String bizId = (sel == null || "ALL BUSINESSES".equals(sel.toString())) ? "ALL" : sel.toString().split(" ")[0].trim();
-                mediator.setScope(bizId, "ALL");
-                reloadScopeCombos();
-            }
-        });
-
-        outScopeCombo = new JComboBox<String>(new String[]{"ALL OUTLETS"});
-        outScopeCombo.setFont(Theme.FONT_SMALL);
-        outScopeCombo.setToolTipText("Global Outlet Filter");
-        outScopeCombo.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (updatingScopeCombos) return;
-                Object sel = outScopeCombo.getSelectedItem();
-                String outCode = (sel == null || "ALL OUTLETS".equals(sel.toString())) ? "ALL" : sel.toString().split(" ")[0].trim();
-                mediator.setScope(mediator.getActiveBusinessId(), outCode);
-            }
-        });
-        reloadScopeCombos();
 
         rightControls.add(bizScopeCombo);
         rightControls.add(outScopeCombo);
-        rightControls.add(clockLabel);
         rightControls.add(bellBtn);
         rightControls.add(fontBtn);
         rightControls.add(themeToggleBtn);
         header.add(rightControls, BorderLayout.EAST);
 
         return header;
+    }
+
+    private JPanel createStatusBar() {
+        JPanel bar = new JPanel(new BorderLayout(16, 0));
+        bar.setOpaque(true);
+        bar.setBackground(Theme.headerBg());
+        bar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.cardBorder()),
+                new EmptyBorder(6, 16, 6, 16)));
+
+        bottomAlertsLabel = new JLabel("ALERTS: Checking outlet health...");
+        bottomAlertsLabel.setFont(Theme.FONT_SMALL);
+        bottomAlertsLabel.setForeground(Theme.RED_ALERT);
+        bar.add(bottomAlertsLabel, BorderLayout.WEST);
+
+        bottomStatusLabel = new JLabel("Ready");
+        bottomStatusLabel.setFont(Theme.FONT_SMALL);
+        bottomStatusLabel.setForeground(Theme.textMuted());
+        bar.add(bottomStatusLabel, BorderLayout.EAST);
+
+        return bar;
+    }
+
+    private void updateBottomAlerts() {
+        if (bottomAlertsLabel == null) return;
+        Set<String> alerts = inventoryManager.getActiveCriticalAlerts();
+        if (alerts.isEmpty()) {
+            bottomAlertsLabel.setText("ALERTS: All business outlets operating within safe thresholds.");
+            bottomAlertsLabel.setForeground(Theme.GREEN_SAFE);
+        } else {
+            String first = alerts.iterator().next();
+            bottomAlertsLabel.setText("CRITICAL (" + alerts.size() + "): " + first);
+            bottomAlertsLabel.setForeground(Theme.RED_ALERT);
+        }
+    }
+
+    private void updateBellBadge() {
+        int critCount = inventoryManager.getActiveCriticalAlerts().size();
+        bellBtn.setText("Alerts (" + critCount + ")");
+        bellBtn.setForeground(critCount > 0 ? Theme.RED_ALERT : Theme.GREEN_SAFE);
+    }
+
+    private void showAlertsPopup() {
+        JPopupMenu menu = new JPopupMenu();
+        Set<String> alerts = inventoryManager.getActiveCriticalAlerts();
+        if (alerts.isEmpty()) {
+            JMenuItem healthy = new JMenuItem("All outlets healthy - 0 critical alerts");
+            healthy.setEnabled(false);
+            menu.add(healthy);
+        } else {
+            JMenuItem hdr = new JMenuItem("CRITICAL STOCK ALERTS (" + alerts.size() + "):");
+            hdr.setEnabled(false);
+            menu.add(hdr);
+            menu.addSeparator();
+            for (String a : alerts) {
+                JMenuItem item = new JMenuItem(a);
+                item.addActionListener(new ActionListener() {
+                    @Override
+                    public void actionPerformed(ActionEvent e) {
+                        navigateTo("REORDERS", null);
+                    }
+                });
+                menu.add(item);
+            }
+        }
+        menu.show(bellBtn, 0, bellBtn.getHeight());
+    }
+
+    private void reloadScopeCombos() {
+        if (bizScopeCombo == null || outScopeCombo == null) return;
+        updatingScopeCombos = true;
+        String activeBiz = getActiveBusinessId();
+        String activeOut = getActiveOutletCode();
+
+        bizScopeCombo.removeAllItems();
+        bizScopeCombo.addItem("ALL BUSINESSES");
+        int bIdx = 0;
+        int idx = 1;
+        for (Business b : inventoryManager.getBusinesses().values()) {
+            bizScopeCombo.addItem(b.getBusinessId() + " - " + b.getName());
+            if (b.getBusinessId().equalsIgnoreCase(activeBiz)) {
+                bIdx = idx;
+            }
+            idx++;
+        }
+        bizScopeCombo.setSelectedIndex(bIdx);
+
+        outScopeCombo.removeAllItems();
+        outScopeCombo.addItem("ALL OUTLETS");
+        int oIdx = 0;
+        idx = 1;
+        for (Outlet o : inventoryManager.getOutletsForBusiness(activeBiz)) {
+            outScopeCombo.addItem(o.getOutletCode() + " - " + o.getName());
+            if (o.getOutletCode().equalsIgnoreCase(activeOut)) {
+                oIdx = idx;
+            }
+            idx++;
+        }
+        outScopeCombo.setSelectedIndex(oIdx);
+        updatingScopeCombos = false;
     }
 
     private void installKeyboardShortcuts() {
@@ -296,8 +511,8 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         bindShortcut(root, "SHORTCUT_REFRESH", KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Refreshed all dashboards, charts, and reorder queues.");
+                refreshAllPanels();
+                setStatusMessage("Refreshed all screens and reorder queues.");
             }
         });
 
@@ -321,88 +536,6 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
         comp.getActionMap().put(key, action);
     }
 
-    private void showAlertsPopup() {
-        JPopupMenu menu = new JPopupMenu();
-        Set<String> alerts = mediator.getInventoryManager().getActiveCriticalAlerts();
-        if (alerts.isEmpty()) {
-            JMenuItem healthy = new JMenuItem("All outlets optimal — 0 critical alerts");
-            healthy.setEnabled(false);
-            menu.add(healthy);
-        } else {
-            JMenuItem hdr = new JMenuItem("CRITICAL STOCK ALERTS (" + alerts.size() + ") - Click to Reorder:");
-            hdr.setEnabled(false);
-            menu.add(hdr);
-            menu.addSeparator();
-            for (String a : alerts) {
-                JMenuItem item = new JMenuItem(a);
-                item.addActionListener(new ActionListener() {
-                    @Override
-                    public void actionPerformed(ActionEvent e) {
-                        navigateTo("REORDERS", null);
-                    }
-                });
-                menu.add(item);
-            }
-        }
-        menu.show(bellBtn, 0, bellBtn.getHeight());
-    }
-
-    private void updateClock() {
-        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
-        clockLabel.setText("SYNC " + sdf.format(new Date()));
-    }
-
-    private void updateThemeButtonText() {
-        themeToggleBtn.setText(Theme.isDarkMode() ? "Light Mode" : "Dark Mode");
-    }
-
-    private void updateBellBadge() {
-        int critCount = mediator.getInventoryManager().getActiveCriticalAlerts().size();
-        bellBtn.setText("Alerts (" + critCount + ")");
-        bellBtn.setIcon(Theme.createNavIcon("BELL", critCount > 0 ? Theme.RED_ALERT : Theme.GREEN_SAFE));
-    }
-
-    @Override
-    public void onInventoryUpdated() {
-        updateBellBadge();
-        reloadScopeCombos();
-    }
-
-    private void reloadScopeCombos() {
-        if (bizScopeCombo == null || outScopeCombo == null) return;
-        updatingScopeCombos = true;
-        String activeBiz = mediator.getActiveBusinessId();
-        String activeOut = mediator.getActiveOutletCode();
-
-        bizScopeCombo.removeAllItems();
-        bizScopeCombo.addItem("ALL BUSINESSES");
-        int bIdx = 0;
-        int idx = 1;
-        for (com.mall.model.Business b : mediator.getInventoryManager().getBusinesses().values()) {
-            bizScopeCombo.addItem(b.getBusinessId() + " · " + b.getName());
-            if (b.getBusinessId().equalsIgnoreCase(activeBiz)) {
-                bIdx = idx;
-            }
-            idx++;
-        }
-        bizScopeCombo.setSelectedIndex(bIdx);
-
-        outScopeCombo.removeAllItems();
-        outScopeCombo.addItem("ALL OUTLETS");
-        int oIdx = 0;
-        idx = 1;
-        for (com.mall.model.Outlet o : mediator.getInventoryManager().getOutletsForBusiness(activeBiz)) {
-            outScopeCombo.addItem(o.getOutletCode() + " · " + o.getName());
-            if (o.getOutletCode().equalsIgnoreCase(activeOut)) {
-                oIdx = idx;
-            }
-            idx++;
-        }
-        outScopeCombo.setSelectedIndex(oIdx);
-        updatingScopeCombos = false;
-    }
-
-    @Override
     public void navigateTo(String screenName, Object parameter) {
         cardLayout.show(contentPanel, screenName);
         sidebarPanel.setActiveScreen(screenName);
@@ -412,16 +545,16 @@ public class MainFrame extends JFrame implements GuiMediator.Navigator, Inventor
             productsPanel.filterByOutlet((String) parameter);
         }
 
-        mediator.notifyInventoryUpdated();
+        refreshAllPanels();
     }
 
     private String getScreenLabel(String screenName) {
-        if ("DASHBOARD".equals(screenName)) return "Executive Dashboard";
+        if ("DASHBOARD".equals(screenName)) return "Dashboard";
         if ("NETWORK".equals(screenName)) return "Businesses, Outlets & Smart Transfers";
         if ("PRODUCTS".equals(screenName)) return "Outlet Inventory Catalog";
-        if ("REORDERS".equals(screenName)) return "Smart Reorder Queue (Min-Heap)";
-        if ("REPORTS".equals(screenName)) return "Strategic Reports & Multiplier";
-        if ("SIMULATION".equals(screenName)) return "Multi-Threaded Demand Simulation";
+        if ("REORDERS".equals(screenName)) return "Priority Reorder Queue";
+        if ("REPORTS".equals(screenName)) return "Reports & Demand Multiplier";
+        if ("SIMULATION".equals(screenName)) return "Live Customer Simulation";
         if ("IMPORT_EXPORT".equals(screenName)) return "CSV Import / Export & MySQL DB";
         if ("HELP".equals(screenName)) return "How It Works & Formulas";
         return screenName;

@@ -45,19 +45,12 @@ public class GuiMain {
             }
         }
 
-        // Launch on Event Dispatch Thread (EDT)
+        // Launch directly on the Swing Event Dispatch Thread (EDT)
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                // Show 1.75s animated splash screen with rolling shutter
-                SplashScreen splash = new SplashScreen(new Runnable() {
-                    @Override
-                    public void run() {
-                        MainFrame mainFrame = new MainFrame(manager);
-                        mainFrame.setVisible(true);
-                    }
-                });
-                splash.showSplash();
+                MainFrame mainFrame = new MainFrame(manager);
+                mainFrame.setVisible(true);
             }
         });
     }

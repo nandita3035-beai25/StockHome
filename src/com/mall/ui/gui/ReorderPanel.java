@@ -8,10 +8,7 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -40,9 +37,9 @@ import javax.swing.table.TableCellEditor;
  * Uses java.util.PriorityQueue (Min-Heap) ordered by Urgency and Days Left,
  * with row hover, friendly empty state, batch critical order, and toast feedback.
  */
-public class ReorderPanel extends JPanel implements InventoryListener {
+public class ReorderPanel extends JPanel {
 
-    private final GuiMediator mediator;
+    private final MainFrame mainFrame;
     private final JTable table;
     private final DefaultTableModel tableModel;
     private final JScrollPane scrollPane;
@@ -52,9 +49,8 @@ public class ReorderPanel extends JPanel implements InventoryListener {
     private final List<ReorderSuggestion> currentSuggestions = new ArrayList<ReorderSuggestion>();
     private int hoveredRow = -1;
 
-    public ReorderPanel(final GuiMediator mediator) {
-        this.mediator = mediator;
-        mediator.addInventoryListener(this);
+    public ReorderPanel(final MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
 
         setLayout(new BorderLayout(0, Theme.SPACE_MD));
         setOpaque(false);
@@ -110,7 +106,7 @@ public class ReorderPanel extends JPanel implements InventoryListener {
             @Override
             public void actionPerformed(ActionEvent e) {
                 refreshQueueData();
-                mediator.notifyStatus("Reorder Min-Heap recalculated.");
+                mainFrame.setStatusMessage("Reorder Min-Heap recalculated.");
             }
         });
         headerRight.add(refreshBtn);
@@ -199,22 +195,13 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         centerArea.add(scrollPane, "TABLE");
         centerArea.add(emptyPanel, "EMPTY");
         add(centerArea, BorderLayout.CENTER);
-
-        Theme.addThemeChangeListener(new Runnable() {
-            @Override
-            public void run() {
-                Theme.styleTable(table);
-                Theme.styleScrollPane(scrollPane);
-                onlyActionableChk.setForeground(Theme.text());
-                repaint();
-            }
-        });
-
         refreshQueueData();
     }
 
-    @Override
-    public void onInventoryUpdated() {
+    public void refreshData() {
+        Theme.styleTable(table);
+        Theme.styleScrollPane(scrollPane);
+        onlyActionableChk.setForeground(Theme.text());
         refreshQueueData();
     }
 
@@ -225,8 +212,8 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         tableModel.setRowCount(0);
         currentSuggestions.clear();
 
-        PriorityQueue<ReorderSuggestion> pq = mediator.getInventoryManager().generateUrgencyQueue(
-                mediator.getActiveBusinessId(), mediator.getActiveOutletCode());
+        PriorityQueue<ReorderSuggestion> pq = mainFrame.getInventoryManager().generateUrgencyQueue(
+                mainFrame.getActiveBusinessId(), mainFrame.getActiveOutletCode());
         int rank = 1;
         boolean filterActionable = onlyActionableChk != null && onlyActionableChk.isSelected();
 
@@ -278,7 +265,7 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         int ordered = 0;
         for (ReorderSuggestion sug : criticals) {
             try {
-                mediator.getInventoryManager().restockProduct(sug.getProduct().getId(), sug.getSuggestedQuantity());
+                mainFrame.getInventoryManager().restockProduct(sug.getProduct().getId(), sug.getSuggestedQuantity());
                 ordered++;
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Batch Error", JOptionPane.ERROR_MESSAGE);
@@ -286,8 +273,8 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         }
 
         if (ordered > 0) {
-            mediator.notifyInventoryUpdated();
-            mediator.notifyStatus("Dispatched replenishment for " + ordered + " critical SKUs.");
+            mainFrame.refreshAllPanels();
+            mainFrame.setStatusMessage("Dispatched replenishment for " + ordered + " critical SKUs.");
         }
     }
 
@@ -310,10 +297,10 @@ public class ReorderPanel extends JPanel implements InventoryListener {
 
         if (confirm == JOptionPane.YES_OPTION) {
             try {
-                mediator.getInventoryManager().restockProduct(sug.getProduct().getId(), sug.getSuggestedQuantity());
+                mainFrame.getInventoryManager().restockProduct(sug.getProduct().getId(), sug.getSuggestedQuantity());
                 String outletCode = sug.getProduct().getOutletCode();
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Restocked +" + sug.getSuggestedQuantity() + " units to " + outletCode
+                mainFrame.refreshAllPanels();
+                mainFrame.setStatusMessage("Restocked +" + sug.getSuggestedQuantity() + " units to " + outletCode
                         + " (" + sug.getProduct().getName() + ").");
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Order Error", JOptionPane.ERROR_MESSAGE);
@@ -344,37 +331,16 @@ public class ReorderPanel extends JPanel implements InventoryListener {
         @Override
         public Component getTableCellRendererComponent(JTable tbl, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
-
-            final UrgencyLevel level = (value instanceof UrgencyLevel) ? (UrgencyLevel) value : UrgencyLevel.SAFE;
-            final Color bg = rowBg(tbl, isSelected, row);
-
-            JPanel pillPanel = new JPanel() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    super.paintComponent(g);
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                    Color bgCol = level == UrgencyLevel.CRITICAL ? new Color(235, 64, 52, 36)
-                            : (level == UrgencyLevel.WARNING ? new Color(235, 160, 10, 36) : new Color(46, 184, 92, 36));
-                    Color fgCol = level == UrgencyLevel.CRITICAL ? Theme.RED_ALERT
-                            : (level == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
-
-                    g2.setColor(bgCol);
-                    g2.fillRoundRect(6, 5, getWidth() - 12, getHeight() - 10, 10, 10);
-                    g2.setColor(fgCol);
-                    g2.drawRoundRect(6, 5, getWidth() - 12, getHeight() - 10, 10, 10);
-
-                    g2.setFont(Theme.FONT_SMALL);
-                    String txt = level.getLabel();
-                    int tw = g2.getFontMetrics().stringWidth(txt);
-                    g2.drawString(txt, (getWidth() - tw) / 2, (getHeight() + g2.getFontMetrics().getAscent()) / 2 - 2);
-                    g2.dispose();
-                }
-            };
-            pillPanel.setOpaque(true);
-            pillPanel.setBackground(bg);
-            return pillPanel;
+            super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+            UrgencyLevel level = (value instanceof UrgencyLevel) ? (UrgencyLevel) value : UrgencyLevel.SAFE;
+            Color fgCol = level == UrgencyLevel.CRITICAL ? Theme.RED_ALERT
+                    : (level == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
+            setHorizontalAlignment(SwingConstants.CENTER);
+            setText(level.getLabel());
+            setFont(Theme.FONT_BODY_BOLD);
+            setForeground(fgCol);
+            setBackground(rowBg(tbl, isSelected, row));
+            return this;
         }
     }
 

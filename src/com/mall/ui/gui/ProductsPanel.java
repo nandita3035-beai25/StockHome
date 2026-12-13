@@ -14,10 +14,7 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -34,6 +31,7 @@ import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -45,19 +43,16 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellEditor;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 
 /**
  * Screen: Interactive Products Catalog, Inventory Transactions, and Management.
- *
- * Features:
- * - Sortable columns, live search, Zone filter, and Urgency filter chips (All / Critical / Warning / Safe)
- * - Row hover highlight, inline Sell / Restock row buttons, right-click menu, and friendly empty state
- * - Inline-validated modal dialogs and non-blocking toast notifications
+ * Uses standard Swing components (JTable, JProgressBar, JTextField, JComboBox, JButton).
  */
-public class ProductsPanel extends JPanel implements InventoryListener {
+public class ProductsPanel extends JPanel {
 
-    private final GuiMediator mediator;
+    private final MainFrame mainFrame;
     private final JTable table;
     private final DefaultTableModel tableModel;
     private final JScrollPane tableScrollPane;
@@ -76,9 +71,8 @@ public class ProductsPanel extends JPanel implements InventoryListener {
     private final JButton chipWarn;
     private final JButton chipSafe;
 
-    public ProductsPanel(final GuiMediator mediator) {
-        this.mediator = mediator;
-        mediator.addInventoryListener(this);
+    public ProductsPanel(final MainFrame mainFrame) {
+        this.mainFrame = mainFrame;
 
         setLayout(new BorderLayout(0, Theme.SPACE_SM));
         setOpaque(false);
@@ -160,7 +154,7 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         addProductBtn.setToolTipText("Register a new catalog SKU");
         addProductBtn.addActionListener(new ActionListener() {
             @Override public void actionPerformed(ActionEvent e) {
-                InventoryDialogs.showAddProductDialog(ProductsPanel.this, mediator);
+                InventoryDialogs.showAddProductDialog(ProductsPanel.this, mainFrame);
             }
         });
 
@@ -377,51 +371,21 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         centerArea.add(tableScrollPane, "TABLE");
         centerArea.add(emptyStatePanel, "EMPTY");
         add(centerArea, BorderLayout.CENTER);
-
-        Theme.addThemeChangeListener(new Runnable() {
-            @Override
-            public void run() {
-                Theme.styleTextField(searchField, false);
-                Theme.styleTable(table);
-                Theme.styleScrollPane(tableScrollPane);
-                updateChipAppearance();
-                repaint();
-            }
-        });
-
         updateChipAppearance();
         refreshTableData();
     }
 
     private JButton createFilterChip(String label, final String filterCode, final Color accent) {
-        final JButton chip = new JButton(label) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                boolean active = filterCode.equals(activeUrgencyFilter);
-                if (active) {
-                    g2.setColor(accent);
-                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), Theme.RADIUS_PILL, Theme.RADIUS_PILL);
-                    setForeground(Color.WHITE);
-                } else {
-                    g2.setColor(Theme.inputBg());
-                    g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, Theme.RADIUS_PILL, Theme.RADIUS_PILL);
-                    g2.setColor(Theme.cardBorder());
-                    g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, Theme.RADIUS_PILL, Theme.RADIUS_PILL);
-                    setForeground(Theme.text());
-                }
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
+        final JButton chip = new JButton(label);
+        chip.putClientProperty("filterCode", filterCode);
+        chip.putClientProperty("accentColor", accent);
         chip.setFont(Theme.FONT_SMALL);
         chip.setFocusPainted(false);
-        chip.setBorderPainted(false);
-        chip.setContentAreaFilled(false);
-        chip.setOpaque(false);
+        chip.setOpaque(true);
         chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        chip.setBorder(new EmptyBorder(4, 12, 4, 12));
+        chip.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.cardBorder(), 1),
+                new EmptyBorder(4, 12, 4, 12)));
         chip.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -434,10 +398,18 @@ public class ProductsPanel extends JPanel implements InventoryListener {
     }
 
     private void updateChipAppearance() {
-        chipAll.repaint();
-        chipCrit.repaint();
-        chipWarn.repaint();
-        chipSafe.repaint();
+        JButton[] chips = {chipAll, chipCrit, chipWarn, chipSafe};
+        for (JButton chip : chips) {
+            String code = (String) chip.getClientProperty("filterCode");
+            Color accent = (Color) chip.getClientProperty("accentColor");
+            if (code.equals(activeUrgencyFilter)) {
+                chip.setBackground(accent);
+                chip.setForeground(Color.WHITE);
+            } else {
+                chip.setBackground(Theme.inputBg());
+                chip.setForeground(Theme.text());
+            }
+        }
     }
 
     private void resetFilters() {
@@ -461,7 +433,7 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         outletFilterCombo.addItem("ALL OUTLETS");
         int selectIdx = 0;
         int idx = 1;
-        for (Outlet o : mediator.getInventoryManager().getOutlets().values()) {
+        for (Outlet o : mainFrame.getInventoryManager().getOutlets().values()) {
             outletFilterCombo.addItem(o.getOutletCode() + " - " + o.getName());
             if (o.getOutletCode().equalsIgnoreCase(activeOutletFilter)) {
                 selectIdx = idx;
@@ -479,7 +451,7 @@ public class ProductsPanel extends JPanel implements InventoryListener {
             int modelRow = table.convertRowIndexToModel(viewRow);
             defaultId = String.valueOf(tableModel.getValueAt(modelRow, 0));
         }
-        InventoryDialogs.showRecordSaleDialog(this, mediator, defaultId);
+        InventoryDialogs.showRecordSaleDialog(this, mainFrame, defaultId);
     }
 
     public void openRestockDialog() {
@@ -489,11 +461,14 @@ public class ProductsPanel extends JPanel implements InventoryListener {
             int modelRow = table.convertRowIndexToModel(viewRow);
             defaultId = String.valueOf(tableModel.getValueAt(modelRow, 0));
         }
-        InventoryDialogs.showRestockDialog(this, mediator, defaultId);
+        InventoryDialogs.showRestockDialog(this, mainFrame, defaultId);
     }
 
-    @Override
-    public void onInventoryUpdated() {
+    public void refreshData() {
+        Theme.styleTextField(searchField, false);
+        Theme.styleTable(table);
+        Theme.styleScrollPane(tableScrollPane);
+        updateChipAppearance();
         reloadOutletCombo();
         refreshTableData();
     }
@@ -506,16 +481,16 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         String search = searchField.getText().trim();
 
         List<Product> products = !search.isEmpty()
-                ? mediator.getInventoryManager().searchProducts(search)
-                : new ArrayList<Product>(mediator.getInventoryManager().getAlphabeticalCatalog().values());
+                ? mainFrame.getInventoryManager().searchProducts(search)
+                : new ArrayList<Product>(mainFrame.getInventoryManager().getAlphabeticalCatalog().values());
 
         for (Product p : products) {
             if (!"ALL".equals(activeOutletFilter) && !activeOutletFilter.equalsIgnoreCase(p.getOutletCode())) {
                 continue;
             }
 
-            int daysLeft = mediator.getInventoryManager().getDemandPredictor().estimateDaysUntilStockout(p);
-            UrgencyLevel urgency = mediator.getInventoryManager().getDemandPredictor().determineUrgency(daysLeft);
+            int daysLeft = mainFrame.getInventoryManager().getDemandPredictor().estimateDaysUntilStockout(p);
+            UrgencyLevel urgency = mainFrame.getInventoryManager().getDemandPredictor().determineUrgency(daysLeft);
             if (!"ALL".equals(activeUrgencyFilter) && !urgency.name().equals(activeUrgencyFilter)) {
                 continue;
             }
@@ -542,9 +517,9 @@ public class ProductsPanel extends JPanel implements InventoryListener {
 
     private void handleUndoSale() {
         try {
-            SaleTransaction reverted = mediator.getInventoryManager().undoLastSale();
-            mediator.notifyInventoryUpdated();
-            mediator.notifyStatus("Sale reverted: restored " + reverted.getQuantity() + "x " + reverted.getProductName());
+            SaleTransaction reverted = mainFrame.getInventoryManager().undoLastSale();
+            mainFrame.refreshAllPanels();
+            mainFrame.setStatusMessage("Sale reverted: restored " + reverted.getQuantity() + "x " + reverted.getProductName());
         } catch (IllegalStateException ise) {
             JOptionPane.showMessageDialog(this, ise.getMessage(), "Nothing to Undo", JOptionPane.WARNING_MESSAGE);
         } catch (ProductNotFoundException pnfe) {
@@ -562,16 +537,15 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         String pid = String.valueOf(tableModel.getValueAt(modelRow, 0));
         String name = String.valueOf(tableModel.getValueAt(modelRow, 1));
 
-        // Confirmation dialog reserved for destructive action
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Permanently remove [" + pid + "] " + name + "?",
                 "Confirm SKU Deletion", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 
         if (confirm == JOptionPane.YES_OPTION) {
             try {
-                mediator.getInventoryManager().removeProduct(pid);
-                mediator.notifyInventoryUpdated();
-                mediator.notifyStatus("Removed SKU [" + pid + "] from catalog.");
+                mainFrame.getInventoryManager().removeProduct(pid);
+                mainFrame.refreshAllPanels();
+                mainFrame.setStatusMessage("Removed SKU [" + pid + "] from catalog.");
             } catch (ProductNotFoundException e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Remove Error", JOptionPane.ERROR_MESSAGE);
             }
@@ -620,46 +594,23 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         }
     }
 
-    private class StockBarRenderer extends DefaultTableCellRenderer {
+    private class StockBarRenderer extends JProgressBar implements TableCellRenderer {
+        StockBarRenderer() {
+            super(0, 100);
+            setStringPainted(true);
+            setFont(Theme.FONT_SMALL);
+        }
+
         @Override
         public Component getTableCellRendererComponent(JTable tbl, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
-
-            final int stock = (value instanceof Integer) ? (Integer) value : 0;
-            final int pct = Math.min(100, (int) Math.round((stock / 100.0) * 100));
-            final Color bg = rowBg(tbl, isSelected, row);
-
-            JPanel panel = new JPanel() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    super.paintComponent(g);
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                    int h = getHeight() - 12;
-                    int y = 6;
-                    int w = getWidth() - 14;
-                    int x = 7;
-
-                    g2.setColor(Theme.isDarkMode() ? new Color(25, 36, 56) : new Color(216, 224, 236));
-                    g2.fillRoundRect(x, y, w, h, 8, 8);
-
-                    Color fillColor = pct <= 25 ? Theme.RED_ALERT : (pct <= 50 ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
-                    g2.setColor(fillColor);
-                    int fillW = (int) (w * (pct / 100.0));
-                    g2.fillRoundRect(x, y, Math.max(4, fillW), h, 8, 8);
-
-                    g2.setColor(pct <= 15 && !Theme.isDarkMode() ? Theme.text() : Color.WHITE);
-                    g2.setFont(Theme.FONT_SMALL);
-                    String txt = stock + " (" + pct + "%)";
-                    int tw = g2.getFontMetrics().stringWidth(txt);
-                    g2.drawString(txt, x + (w - tw) / 2, y + (h + g2.getFontMetrics().getAscent()) / 2 - 2);
-                    g2.dispose();
-                }
-            };
-            panel.setOpaque(true);
-            panel.setBackground(bg);
-            return panel;
+            int stock = (value instanceof Integer) ? (Integer) value : 0;
+            int pct = Math.min(100, Math.max(0, stock));
+            setValue(pct);
+            setString(stock + " (" + pct + "%)");
+            setForeground(pct <= 25 ? Theme.RED_ALERT : (pct <= 50 ? Theme.YELLOW_WARN : Theme.GREEN_SAFE));
+            setBackground(rowBg(tbl, isSelected, row));
+            return this;
         }
     }
 
@@ -667,37 +618,16 @@ public class ProductsPanel extends JPanel implements InventoryListener {
         @Override
         public Component getTableCellRendererComponent(JTable tbl, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
-
-            final UrgencyLevel level = (value instanceof UrgencyLevel) ? (UrgencyLevel) value : UrgencyLevel.SAFE;
-            final Color bg = rowBg(tbl, isSelected, row);
-
-            JPanel pillPanel = new JPanel() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    super.paintComponent(g);
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                    Color bgCol = level == UrgencyLevel.CRITICAL ? new Color(235, 64, 52, 36)
-                            : (level == UrgencyLevel.WARNING ? new Color(235, 160, 10, 36) : new Color(46, 184, 92, 36));
-                    Color fgCol = level == UrgencyLevel.CRITICAL ? Theme.RED_ALERT
-                            : (level == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
-
-                    g2.setColor(bgCol);
-                    g2.fillRoundRect(6, 5, getWidth() - 12, getHeight() - 10, 10, 10);
-                    g2.setColor(fgCol);
-                    g2.drawRoundRect(6, 5, getWidth() - 12, getHeight() - 10, 10, 10);
-
-                    g2.setFont(Theme.FONT_SMALL);
-                    String txt = level.getLabel();
-                    int tw = g2.getFontMetrics().stringWidth(txt);
-                    g2.drawString(txt, (getWidth() - tw) / 2, (getHeight() + g2.getFontMetrics().getAscent()) / 2 - 2);
-                    g2.dispose();
-                }
-            };
-            pillPanel.setOpaque(true);
-            pillPanel.setBackground(bg);
-            return pillPanel;
+            super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+            UrgencyLevel level = (value instanceof UrgencyLevel) ? (UrgencyLevel) value : UrgencyLevel.SAFE;
+            Color fgCol = level == UrgencyLevel.CRITICAL ? Theme.RED_ALERT
+                    : (level == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
+            setHorizontalAlignment(SwingConstants.CENTER);
+            setText(level.getLabel());
+            setFont(Theme.FONT_BODY_BOLD);
+            setForeground(fgCol);
+            setBackground(rowBg(tbl, isSelected, row));
+            return this;
         }
     }
 
@@ -721,14 +651,14 @@ public class ProductsPanel extends JPanel implements InventoryListener {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     if (onDone != null) onDone.run();
-                    InventoryDialogs.showRecordSaleDialog(ProductsPanel.this, mediator, productId);
+                    InventoryDialogs.showRecordSaleDialog(ProductsPanel.this, mainFrame, productId);
                 }
             });
             restockBtn.addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     if (onDone != null) onDone.run();
-                    InventoryDialogs.showRestockDialog(ProductsPanel.this, mediator, productId);
+                    InventoryDialogs.showRestockDialog(ProductsPanel.this, mainFrame, productId);
                 }
             });
         }

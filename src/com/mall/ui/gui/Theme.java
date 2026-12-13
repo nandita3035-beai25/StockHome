@@ -1,17 +1,9 @@
 package com.mall.ui.gui;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.util.ArrayList;
-import java.util.List;
 import javax.swing.BorderFactory;
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -21,30 +13,21 @@ import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
 
 /**
- * Unified UI Theme and Styling Engine for "Mall of Tomorrow" Swing Frontend.
+ * Simple Theme and Swing Component Styling Utility for StockHome.
  *
- * Centralizes:
- * - Light & Dark mode palettes with session + Preferences persistence
- * - Standardized spacing, corner radii, typography scale, and readable contrast
- * - Rounded card containers with soft shadows and crisp vector icons
+ * Uses only basic Swing/AWT properties (Color, Font, BorderFactory, JPanel, JButton, JTable)
+ * so every UI helper is clear and easy to explain during viva.
  */
 public final class Theme {
 
     private static boolean darkMode = false;
     private static boolean largeFont = false;
-    private static final List<Runnable> themeChangeListeners = new ArrayList<Runnable>();
 
-    // Standardized Spacing Constants
+    // Spacing Constants
     public static final int SPACE_XS = 6;
     public static final int SPACE_SM = 10;
     public static final int SPACE_MD = 14;
     public static final int SPACE_LG = 20;
-
-    // Standardized Corner Radii
-    public static final int RADIUS_CARD = 14;
-    public static final int RADIUS_BTN = 10;
-    public static final int RADIUS_PILL = 10;
-    public static final int RADIUS_INPUT = 8;
 
     // Fonts
     public static Font FONT_LARGE_TITLE = new Font("Segoe UI", Font.BOLD, 22);
@@ -55,10 +38,12 @@ public final class Theme {
     public static Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 11);
     public static Font FONT_MONO = new Font("Consolas", Font.PLAIN, 12);
 
-    // Accent Colors (StockHome Deep Forest Green, Muted Sage & Muted Gold palette)
+    // StockHome Brand & Accent Palette
     public static final Color GOLD = new Color(201, 170, 117);        // #C9AA75 Muted Gold
     public static final Color TEAL = new Color(41, 72, 61);           // #29483D Deep Forest Green
-    public static final Color INDIGO = new Color(130, 157, 137);      // #829D89 Muted Sage
+    public static final Color INDIGO = new Color(111, 154, 184);      // #6F9AB8 Pastel Blue
+    public static final Color TERRACOTTA = new Color(194, 107, 77);   // #C26B4D Warm Terracotta
+    public static final Color LAVENDER = new Color(142, 127, 168);    // #8E7FA8 Soft Lavender
     public static final Color GREEN_SAFE = new Color(46, 138, 86);
     public static final Color YELLOW_WARN = new Color(208, 146, 30);
     public static final Color RED_ALERT = new Color(196, 62, 54);
@@ -89,65 +74,33 @@ public final class Theme {
         return largeFont;
     }
 
-    public static void setDarkMode(boolean isDark) {
-        if (darkMode != isDark) {
-            darkMode = isDark;
-            notifyListeners();
-        }
-    }
-
     public static void toggleTheme() {
-        setDarkMode(!darkMode);
+        darkMode = !darkMode;
     }
 
     public static void toggleFontSize() {
         largeFont = !largeFont;
         rebuildFonts();
-        notifyListeners();
     }
 
-    private static void notifyListeners() {
-        for (Runnable listener : new ArrayList<Runnable>(themeChangeListeners)) {
-            try {
-                listener.run();
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
-    public static void addThemeChangeListener(Runnable listener) {
-        if (listener != null && !themeChangeListeners.contains(listener)) {
-            themeChangeListeners.add(listener);
-        }
-    }
-
-    // Dynamic Color Getters (Warm Ivory / Soft Mist Green light mode + Deep Forest dark mode)
     public static Color bg() {
-        return darkMode ? new Color(19, 32, 27) : new Color(245, 243, 236); // #F5F3EC Warm Ivory
+        return darkMode ? new Color(22, 34, 29) : new Color(245, 243, 236); // Warm Ivory
     }
 
     public static Color sidebarBg() {
-        return darkMode ? new Color(14, 24, 20) : new Color(221, 230, 219); // #DDE6DB Soft Mist Green
+        return darkMode ? new Color(16, 26, 22) : new Color(221, 230, 219); // Soft Mist Green
     }
 
     public static Color headerBg() {
-        return darkMode ? new Color(24, 41, 35) : new Color(255, 255, 255);
+        return darkMode ? new Color(28, 44, 38) : Color.WHITE;
     }
 
     public static Color cardBg() {
-        return darkMode ? new Color(29, 49, 42) : new Color(255, 255, 255);
-    }
-
-    public static Color cardBgHover() {
-        return darkMode ? new Color(39, 64, 55) : new Color(236, 242, 234);
+        return darkMode ? new Color(32, 50, 43) : Color.WHITE;
     }
 
     public static Color cardBorder() {
-        return darkMode ? new Color(62, 92, 80) : new Color(205, 217, 204);
-    }
-
-    public static Color shadowColor() {
-        return darkMode ? new Color(0, 0, 0, 70) : new Color(41, 72, 61, 20);
+        return darkMode ? new Color(65, 92, 81) : new Color(205, 217, 204);
     }
 
     public static Color text() {
@@ -167,119 +120,64 @@ public final class Theme {
     }
 
     public static Color inputBg() {
-        return darkMode ? new Color(22, 36, 31) : new Color(252, 251, 247);
+        return darkMode ? new Color(24, 38, 33) : new Color(252, 251, 247);
     }
 
     public static Color rowHoverBg() {
-        return darkMode ? new Color(36, 58, 50) : new Color(235, 241, 233);
+        return darkMode ? new Color(40, 62, 54) : new Color(235, 241, 233);
     }
 
     public static Color rowSelectionBg() {
-        return darkMode ? new Color(45, 76, 65) : new Color(221, 230, 219);
+        return darkMode ? new Color(48, 76, 65) : new Color(221, 230, 219);
     }
 
     /**
-     * Creates a rounded card JPanel with subtle soft drop shadow and anti-aliased edges.
+     * Creates a basic bordered Swing JPanel card.
      */
     public static JPanel createCard() {
-        JPanel card = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int w = getWidth();
-                int h = getHeight();
-                // Soft drop shadow
-                g2.setColor(shadowColor());
-                g2.fillRoundRect(2, 3, Math.max(0, w - 4), Math.max(0, h - 4), RADIUS_CARD, RADIUS_CARD);
-                // Card surface
-                g2.setColor(cardBg());
-                g2.fillRoundRect(0, 0, Math.max(0, w - 3), Math.max(0, h - 4), RADIUS_CARD, RADIUS_CARD);
-                g2.setColor(cardBorder());
-                g2.drawRoundRect(0, 0, Math.max(0, w - 3), Math.max(0, h - 4), RADIUS_CARD, RADIUS_CARD);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        card.setOpaque(false);
-        card.setBorder(new EmptyBorder(SPACE_MD, SPACE_MD + 2, SPACE_MD + 2, SPACE_MD + 2));
+        JPanel card = new JPanel();
+        card.setOpaque(true);
+        card.setBackground(cardBg());
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder(), 1),
+                new EmptyBorder(SPACE_MD, SPACE_MD, SPACE_MD, SPACE_MD)));
         return card;
     }
 
     /**
-     * Creates a styled modern push button with hover, press, and disabled states.
+     * Creates a standard filled Swing JButton with readable foreground contrast.
      */
-    public static JButton createButton(String text, final Color baseColor) {
-        final JButton btn = new JButton(text);
+    public static JButton createButton(String text, Color baseColor) {
+        JButton btn = new JButton(text);
         btn.setFont(FONT_BODY_BOLD);
+        btn.setBackground(baseColor);
         btn.setForeground(Color.WHITE);
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
+        btn.setBorderPainted(true);
         btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.setContentAreaFilled(false);
-        btn.setOpaque(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(new EmptyBorder(8, 14, 8, 14));
-        btn.putClientProperty("baseColor", baseColor);
-
-        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
-            @Override
-            public void paint(Graphics g, javax.swing.JComponent c) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                Object prop = c.getClientProperty("baseColor");
-                Color base = (prop instanceof Color) ? (Color) prop : baseColor;
-                Color fill = base;
-                if (!btn.isEnabled()) {
-                    fill = darkMode ? new Color(48, 58, 76) : new Color(185, 195, 210);
-                } else if (btn.getModel().isPressed()) {
-                    fill = base.darker();
-                } else if (btn.getModel().isRollover()) {
-                    fill = base.brighter();
-                }
-                g2.setColor(fill);
-                g2.fillRoundRect(0, 0, c.getWidth(), c.getHeight(), RADIUS_BTN, RADIUS_BTN);
-                g2.dispose();
-                super.paint(g, c);
-            }
-        });
-
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(baseColor.darker(), 1),
+                new EmptyBorder(7, 13, 7, 13)));
         return btn;
     }
 
     /**
-     * Creates a subtle secondary outline button that adapts cleanly to light and dark modes.
+     * Creates a standard secondary outline Swing JButton.
      */
     public static JButton createOutlineButton(String text) {
-        final JButton btn = new JButton(text);
+        JButton btn = new JButton(text);
         btn.setFont(FONT_BODY_BOLD);
+        btn.setBackground(cardBg());
         btn.setForeground(text());
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
         btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.setContentAreaFilled(false);
-        btn.setOpaque(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(new EmptyBorder(7, 13, 7, 13));
-
-        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
-            @Override
-            public void paint(Graphics g, javax.swing.JComponent c) {
-                btn.setForeground(btn.isEnabled() ? text() : textMuted());
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                if (btn.getModel().isPressed()) {
-                    g2.setColor(rowSelectionBg());
-                } else if (btn.getModel().isRollover()) {
-                    g2.setColor(cardBgHover());
-                } else {
-                    g2.setColor(cardBg());
-                }
-                g2.fillRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, RADIUS_BTN, RADIUS_BTN);
-                g2.setColor(cardBorder());
-                g2.drawRoundRect(0, 0, c.getWidth() - 1, c.getHeight() - 1, RADIUS_BTN, RADIUS_BTN);
-                g2.dispose();
-                super.paint(g, c);
-            }
-        });
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(cardBorder(), 1),
+                new EmptyBorder(6, 12, 6, 12)));
         return btn;
     }
 
@@ -288,13 +186,13 @@ public final class Theme {
         field.setBackground(inputBg());
         field.setForeground(text());
         field.setCaretColor(text());
-        Border line = BorderFactory.createLineBorder(errorState ? RED_ALERT : cardBorder(), errorState ? 2 : 1, true);
+        Border line = BorderFactory.createLineBorder(errorState ? RED_ALERT : cardBorder(), errorState ? 2 : 1);
         field.setBorder(BorderFactory.createCompoundBorder(line, new EmptyBorder(6, 9, 6, 9)));
     }
 
     public static void styleTable(JTable table) {
         table.setFont(FONT_BODY);
-        table.setRowHeight(34);
+        table.setRowHeight(32);
         table.setFillsViewportHeight(true);
         table.setShowGrid(true);
         table.setGridColor(cardBorder());
@@ -312,99 +210,5 @@ public final class Theme {
         scroll.getViewport().setBackground(cardBg());
         scroll.setBorder(BorderFactory.createLineBorder(cardBorder(), 1));
         scroll.getVerticalScrollBar().setUnitIncrement(16);
-    }
-
-    /**
-     * Generates crisp Graphics2D vector icons so every screen shares one icon style.
-     */
-    public static Icon createNavIcon(final String kind, final Color colorOverride) {
-        return new Icon() {
-            @Override
-            public void paintIcon(Component c, Graphics g, int x, int y) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.translate(x, y);
-                Color col = colorOverride != null ? colorOverride : text();
-                g2.setColor(col);
-                g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-
-                if ("DASHBOARD".equals(kind)) {
-                    g2.drawRoundRect(1, 1, 6, 6, 2, 2);
-                    g2.drawRoundRect(9, 1, 6, 6, 2, 2);
-                    g2.drawRoundRect(1, 9, 6, 6, 2, 2);
-                    g2.fillRoundRect(9, 9, 6, 6, 2, 2);
-                } else if ("NETWORK".equals(kind) || "MALL_MAP".equals(kind)) {
-                    g2.drawRect(1, 2, 14, 12);
-                    g2.drawLine(8, 2, 8, 14);
-                    g2.drawLine(1, 8, 15, 8);
-                } else if ("PRODUCTS".equals(kind)) {
-                    g2.drawRoundRect(2, 2, 12, 12, 3, 3);
-                    g2.drawLine(2, 6, 14, 6);
-                    g2.drawLine(6, 10, 10, 10);
-                } else if ("REORDERS".equals(kind)) {
-                    g2.drawLine(3, 2, 13, 2);
-                    g2.drawLine(3, 14, 13, 14);
-                    g2.drawLine(4, 2, 12, 14);
-                    g2.drawLine(12, 2, 4, 14);
-                } else if ("REPORTS".equals(kind)) {
-                    g2.drawLine(2, 14, 14, 14);
-                    g2.fillRect(3, 8, 3, 6);
-                    g2.fillRect(7, 4, 3, 10);
-                    g2.fillRect(11, 6, 3, 8);
-                } else if ("SIMULATION".equals(kind)) {
-                    g2.drawOval(1, 1, 14, 14);
-                    int[] px = {6, 12, 6};
-                    int[] py = {5, 8, 11};
-                    g2.fillPolygon(px, py, 3);
-                } else if ("IMPORT_EXPORT".equals(kind)) {
-                    g2.drawLine(5, 2, 5, 11);
-                    g2.drawLine(2, 8, 5, 11);
-                    g2.drawLine(8, 8, 5, 11);
-                    g2.drawLine(11, 14, 11, 5);
-                    g2.drawLine(8, 8, 11, 5);
-                    g2.drawLine(14, 8, 11, 5);
-                } else if ("THREADS".equals(kind)) {
-                    g2.drawLine(2, 4, 14, 4);
-                    g2.drawLine(2, 8, 14, 8);
-                    g2.drawLine(2, 12, 14, 12);
-                    g2.fillOval(10, 2, 4, 4);
-                    g2.fillOval(4, 6, 4, 4);
-                } else if ("RACE_LAB".equals(kind)) {
-                    g2.drawOval(2, 2, 12, 12);
-                    g2.drawLine(8, 5, 8, 9);
-                    g2.fillOval(7, 11, 2, 2);
-                } else if ("DATABASE".equals(kind)) {
-                    g2.drawOval(2, 2, 12, 4);
-                    g2.drawLine(2, 4, 2, 12);
-                    g2.drawLine(14, 4, 14, 12);
-                    g2.drawArc(2, 6, 12, 4, 180, 180);
-                    g2.drawArc(2, 10, 12, 4, 180, 180);
-                } else if ("HELP".equals(kind)) {
-                    g2.drawOval(1, 1, 14, 14);
-                    g2.drawArc(5, 4, 6, 4, 0, 180);
-                    g2.drawLine(8, 8, 8, 10);
-                    g2.fillOval(7, 11, 2, 2);
-                } else if ("BELL".equals(kind)) {
-                    g2.drawArc(4, 2, 8, 9, 0, 180);
-                    g2.drawLine(4, 6, 3, 12);
-                    g2.drawLine(12, 6, 13, 12);
-                    g2.drawLine(2, 12, 14, 12);
-                    g2.fillOval(7, 13, 2, 2);
-                } else {
-                    g2.drawOval(3, 3, 10, 10);
-                }
-                g2.dispose();
-            }
-
-            @Override
-            public int getIconWidth() {
-                return 16;
-            }
-
-            @Override
-            public int getIconHeight() {
-                return 16;
-            }
-        };
     }
 }
