@@ -1844,206 +1844,219 @@
   // 13. VIEW 7: REORDER CENTRE
   // =========================================================================
 
-  function renderReorder() {
-    const container = document.getElementById('view-reorder');
+  // =========================================================================
+  // 13. VIEW 5: STOCK REPLENISHMENT (REORDER QUEUE & SMART STOCK TRANSFERS)
+  // =========================================================================
+
+  function renderReplenishment() {
+    const container = document.getElementById('view-replenishment');
     const store = activeStore();
     if (store.businesses.length === 0) {
       container.innerHTML = renderEmptyCustomState();
       return;
     }
 
+    const isTransfersTab = appState.replenishmentTab === 'transfers';
     const queue = generateUrgencyQueue();
-    const filtered = queue.filter(q => {
-      if (appState.reorderFilter === 'CRITICAL') return q.urgency === 'CRITICAL';
-      if (appState.reorderFilter === 'NEEDS') return q.suggestedQty > 0;
-      if (appState.reorderFilter === 'SAFE') return q.urgency === 'SAFE';
-      return true;
-    });
-
+    const urgentCount = queue.filter(q => q.urgency === 'CRITICAL' || q.urgency === 'WARNING').length;
     const urgentTotalUnits = queue.reduce((s, q) => s + q.suggestedQty, 0);
+    const recs = generateTransferRecommendations();
 
-    const rows = filtered.map((q, idx) => `
-      <tr>
-        <td class="tabular"><strong>#${idx + 1}</strong></td>
-        <td>
-          <div class="prod-cell">
-            <div class="prod-thumb">${productThumbSvg(q.product)}</div>
-            <div>
-              <div class="prod-title">${esc(q.product.name)}</div>
-              <div class="prod-meta">${esc(q.businessName)} · ${esc(q.outletName)} (${esc(q.outletCode)})</div>
+    let actionsHtml = '';
+    let bodyHtml = '';
+
+    if (!isTransfersTab) {
+      const filtered = queue.filter(q => {
+        if (appState.reorderFilter === 'CRITICAL') return q.urgency === 'CRITICAL';
+        if (appState.reorderFilter === 'NEEDS') return q.suggestedQty > 0;
+        if (appState.reorderFilter === 'SAFE') return q.urgency === 'SAFE';
+        return true;
+      });
+
+      const rows = filtered.map((q, idx) => `
+        <tr>
+          <td class="tabular"><strong>#${idx + 1}</strong></td>
+          <td>
+            <div class="prod-cell">
+              <div class="prod-thumb">${productThumbSvg(q.product)}</div>
+              <div>
+                <div class="prod-title">${esc(q.product.name)}</div>
+                <div class="prod-meta">${esc(q.businessName)} · ${esc(q.outletName)} (${esc(q.outletCode)})</div>
+              </div>
+            </div>
+          </td>
+          <td>${statusPillHtml(q.urgency)}</td>
+          <td class="tabular">${q.currentStock} ${esc(q.product.unit)}</td>
+          <td class="tabular">${q.rop.toFixed(1)}</td>
+          <td class="tabular">${q.daysLeft >= 999 ? '∞' : q.daysLeft + 'd'}</td>
+          <td style="max-width:290px;font-size:12px;color:var(--ink-secondary);">${esc(q.rationale)}</td>
+          <td>
+            ${q.suggestedQty > 0
+              ? `<div class="row-actions">
+                  <button type="button" class="btn btn-primary btn-sm" data-quick-restock="${esc(q.product.id)}" data-suggest="${q.suggestedQty}">Order +${q.suggestedQty}</button>
+                 </div>`
+              : `<span style="font-size:12px;color:var(--ink-muted);">Buffered</span>`}
+          </td>
+        </tr>
+      `).join('');
+
+      actionsHtml = urgentTotalUnits > 0
+        ? `<button type="button" class="btn btn-primary btn-sm" id="btnRestockAllUrgent">Restock All Deficits (+${urgentTotalUnits} units)</button>`
+        : '';
+
+      bodyHtml = `
+        <div class="panel-card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              ${['ALL', 'NEEDS', 'CRITICAL', 'SAFE'].map(f => {
+                const lbl = f === 'ALL' ? 'All Ranked' : (f === 'NEEDS' ? 'Needs Reorder' : (f === 'CRITICAL' ? 'Critical Only' : 'Safe Buffer'));
+                return `<button type="button" class="btn btn-sm ${appState.reorderFilter === f ? 'btn-primary' : 'btn-secondary'}" data-reorder-filter="${f}">${lbl}</button>`;
+              }).join('')}
+            </div>
+            <span class="status-pill neutral tabular">${filtered.length} Product(s)</span>
+          </div>
+
+          ${filtered.length === 0
+            ? `<div class="empty-state"><h4>No items match this filter</h4><p>Try switching to All Ranked to view the complete queue.</p></div>`
+            : `<div class="table-wrap"><table class="data-table">
+                <thead><tr><th>Rank</th><th>Product &amp; Outlet</th><th>Urgency</th><th>Stock</th><th>ROP</th><th>Left</th><th>Reason</th><th>Restock</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table></div>`}
+        </div>
+      `;
+    } else {
+      if (appState.selectedTransferIndex >= recs.length) appState.selectedTransferIndex = 0;
+      const featured = recs[appState.selectedTransferIndex] || null;
+      const multiOutletBusinesses = store.businesses.filter(
+        b => store.outlets.filter(o => o.businessId === b.businessId).length >= 2
+      );
+
+      bodyHtml = `
+        <div class="bento-grid">
+          <div class="bento-card span-12">
+            <div class="panel-head">
+              <div>
+                <h3>Source-to-Destination Transfer Preview</h3>
+                <p class="panel-sub">${featured ? esc(featured.reason) : 'No surplus-to-deficit matches active in current scope.'}</p>
+              </div>
+              ${recs.length > 0 ? `<span class="status-pill safe">${recs.length} Transfer Match(es)</span>` : ''}
+            </div>
+            ${featured ? buildFeaturedTransferSvg(featured) : `<div class="empty-state"><h4>All Multi-Outlet Items Balanced</h4><p>Use the manual transfer form below to move matching items between outlets.</p></div>`}
+          </div>
+
+          <div class="bento-card span-7">
+            <div class="panel-head">
+              <div>
+                <h3>Recommended Stock Transfers</h3>
+                <p class="panel-sub">Click a route to preview or transfer right away</p>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              ${recs.length === 0
+                ? `<p style="font-size:13px;color:var(--ink-muted);">No urgent transfer recommendations right now.</p>`
+                : recs.map((r, i) => `
+                  <div class="transfer-rec-card" style="${i === appState.selectedTransferIndex ? 'border-color:var(--forest);' : ''}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                      <div>
+                        <span class="status-pill neutral">${esc(r.business.name)}</span>
+                        <strong style="margin-left:8px;font-size:14.5px;">${esc(r.destProduct.name)} (${esc(r.destProduct.sku)})</strong>
+                      </div>
+                      <strong class="tabular" style="color:var(--forest);font-size:14px;">Transfer +${r.recommendedQty} ${esc(r.destProduct.unit)}</strong>
+                    </div>
+                    <div class="transfer-route-viz">
+                      <div class="route-endpoint">
+                        <span style="font-size:11px;font-weight:700;color:var(--safe-text);">SOURCE (+${r.srcExcess} excess)</span>
+                        <strong>${esc(r.sourceOutlet.name)}</strong>
+                        <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.sourceProduct.stock} &rarr; ${r.sourceProduct.stock - r.recommendedQty} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d &rarr; ${r.srcDaysAfter}d)</span>
+                      </div>
+                      <div class="route-conduit">
+                        <span style="font-size:11px;font-weight:700;color:var(--forest);">+${r.recommendedQty} ${esc(r.destProduct.unit)}</span>
+                        <svg width="100" height="16" viewBox="0 0 100 16" aria-hidden="true">
+                          <line x1="2" y1="8" x2="90" y2="8" stroke="#C9AA75" stroke-width="2.4" stroke-dasharray="5 4" class="eco-flow-line"/>
+                          <polygon points="88,3 98,8 88,13" fill="#29483D"/>
+                        </svg>
+                      </div>
+                      <div class="route-endpoint dest">
+                        <span style="font-size:11px;font-weight:700;color:var(--crit-text);">DESTINATION (Needs ${r.destNeeded})</span>
+                        <strong>${esc(r.destOutlet.name)}</strong>
+                        <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.destProduct.stock} &rarr; ${r.destProduct.stock + r.recommendedQty} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d &rarr; ${r.destDaysAfter}d)</span>
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                      <button type="button" class="btn btn-secondary btn-sm" data-preview-transfer="${i}">Visualize</button>
+                      <button type="button" class="btn btn-primary btn-sm" data-exec-transfer-src="${esc(r.sourceProduct.id)}" data-exec-transfer-dst="${esc(r.destProduct.id)}" data-exec-transfer-qty="${r.recommendedQty}">Execute Transfer</button>
+                    </div>
+                  </div>
+                `).join('')}
             </div>
           </div>
-        </td>
-        <td>${statusPillHtml(q.urgency)}</td>
-        <td class="tabular">${q.currentStock} ${esc(q.product.unit)}</td>
-        <td class="tabular">${q.rop.toFixed(1)}</td>
-        <td class="tabular">${q.daysLeft >= 999 ? '∞' : q.daysLeft + 'd'}</td>
-        <td style="max-width:290px;font-size:12px;color:var(--ink-secondary);">${esc(q.rationale)}</td>
-        <td>
-          ${q.suggestedQty > 0
-            ? `<div class="row-actions">
-                <button type="button" class="btn btn-primary btn-sm" data-quick-restock="${esc(q.product.id)}" data-suggest="${q.suggestedQty}">Order +${q.suggestedQty}</button>
-               </div>`
-            : `<span style="font-size:12px;color:var(--ink-muted);">Buffered</span>`}
-        </td>
-      </tr>
-    `).join('');
+
+          <div class="bento-card span-5" style="display:flex;flex-direction:column;gap:18px;">
+            <div>
+              <div class="panel-head">
+                <div>
+                  <h3>Custom Inter-Outlet Transfer</h3>
+                  <p class="panel-sub">Checks matching SKU, unit &amp; sender safety buffer</p>
+                </div>
+              </div>
+              ${multiOutletBusinesses.length === 0
+                ? `<p style="font-size:13px;color:var(--ink-muted);">Create at least 2 outlets under one business with shared items to enable transfers.</p>`
+                : buildCustomTransferForm(multiOutletBusinesses)}
+            </div>
+
+            <div>
+              <h4 style="font-size:14px;font-weight:700;margin-bottom:8px;">Transfer History (${store.transfers.length})</h4>
+              ${store.transfers.length === 0
+                ? `<p style="font-size:12.5px;color:var(--ink-muted);">No transfers executed in this session yet.</p>`
+                : `<div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
+                    ${store.transfers.map(tr => `
+                      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--ivory);font-size:12px;">
+                        <strong>${esc(tr.sourceOutletCode)} &rarr; ${esc(tr.destOutletCode)} · +${tr.quantity} ${esc(tr.unit)} ${esc(tr.productName)}</strong>
+                        <div style="color:var(--ink-muted);margin-top:2px;">Source: ${tr.srcBefore}&rarr;${tr.srcAfter} · Dest: ${tr.dstBefore}&rarr;${tr.dstAfter} · ${esc(tr.timestamp)}</div>
+                      </div>
+                    `).join('')}
+                  </div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
 
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">PriorityQueue Urgency Engine</span>
-          <h2 id="hReorder">Reorder Centre</h2>
-          <p>Urgency-ranked purchase queue sorting Critical (&le;2d), Warning (3–5d), and Safe items with exact ROP deficits.</p>
+          <span class="eyebrow">Urgency Ranking &amp; Rebalancing</span>
+          <h2 id="hReplenishment">Stock Replenishment</h2>
+          <p>${isTransfersTab
+            ? 'Move excess inventory between outlets of the same business before buying more from suppliers.'
+            : 'Priority-ranked purchase suggestions sorting Critical (&le;2d), Warning (3–5d), and Safe items.'}</p>
         </div>
-        <div class="view-head-actions">
-          ${urgentTotalUnits > 0
-            ? `<button type="button" class="btn btn-primary btn-sm" id="btnRestockAllUrgent">Restock All Deficits (+${urgentTotalUnits} units)</button>`
-            : ''}
-        </div>
+        <div class="view-head-actions">${actionsHtml}</div>
       </div>
 
-      <div class="panel-card">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            ${['ALL', 'NEEDS', 'CRITICAL', 'SAFE'].map(f => {
-              const lbl = f === 'ALL' ? 'All Ranked' : (f === 'NEEDS' ? 'Needs Reorder' : (f === 'CRITICAL' ? 'Critical Only' : 'Safe Buffer'));
-              return `<button type="button" class="btn btn-sm ${appState.reorderFilter === f ? 'btn-primary' : 'btn-secondary'}" data-reorder-filter="${f}">${lbl}</button>`;
-            }).join('')}
-          </div>
-          <span class="status-pill neutral tabular">${filtered.length} SKU(s)</span>
-        </div>
-
-        ${filtered.length === 0
-          ? `<div class="empty-state"><h4>No items match this filter</h4><p>Try switching to All Ranked to view your full priority queue.</p></div>`
-          : `<div class="table-wrap"><table class="data-table">
-              <thead><tr><th>Rank</th><th>SKU &amp; Outlet</th><th>Urgency</th><th>Stock</th><th>ROP</th><th>Left</th><th>Rationale</th><th>Restock</th></tr></thead>
-              <tbody>${rows}</tbody>
-            </table></div>`}
+      <div class="page-tabs" role="tablist" aria-label="Stock Replenishment sections">
+        <button type="button" role="tab" aria-selected="${!isTransfersTab}" class="page-tab-btn ${!isTransfersTab ? 'active' : ''}" data-subtab-group="replenishment" data-subtab="reorder">
+          <span>Reorder Queue</span>
+          <span class="tab-count-pill ${urgentCount > 0 ? 'urgent' : ''}">${urgentCount}</span>
+        </button>
+        <button type="button" role="tab" aria-selected="${isTransfersTab}" class="page-tab-btn ${isTransfersTab ? 'active' : ''}" data-subtab-group="replenishment" data-subtab="transfers">
+          <span>Smart Stock Transfers</span>
+          <span class="tab-count-pill">${recs.length}</span>
+        </button>
       </div>
+
+      ${bodyHtml}
     `;
   }
 
-  // =========================================================================
-  // 14. VIEW 8: SMART STOCK TRANSFERS
-  // =========================================================================
+  function renderReorder() {
+    appState.replenishmentTab = 'reorder';
+    renderReplenishment();
+  }
 
   function renderTransfers() {
-    const container = document.getElementById('view-transfers');
-    const store = activeStore();
-    if (store.businesses.length === 0) {
-      container.innerHTML = renderEmptyCustomState();
-      return;
-    }
-
-    const recs = generateTransferRecommendations();
-    if (appState.selectedTransferIndex >= recs.length) appState.selectedTransferIndex = 0;
-    const featured = recs[appState.selectedTransferIndex] || null;
-
-    const multiOutletBusinesses = store.businesses.filter(
-      b => store.outlets.filter(o => o.businessId === b.businessId).length >= 2
-    );
-
-    container.innerHTML = `
-      <div class="view-head">
-        <div class="view-head-copy">
-          <span class="eyebrow">Inter-Outlet Rebalancing</span>
-          <h2 id="hTransfers">Smart Stock Transfers</h2>
-          <p>Rescue low-stock outlets using surplus inventory from sibling outlets of the same business — preserving total network stock.</p>
-        </div>
-      </div>
-
-      <div class="bento-grid">
-        <!-- Featured Animated Transfer Route Visualizer -->
-        <div class="bento-card span-12">
-          <div class="panel-head">
-            <div>
-              <h3>Live Source-to-Destination Route Simulation</h3>
-              <p class="panel-sub">${featured ? esc(featured.reason) : 'No automatic surplus-to-deficit matches active in current scope.'}</p>
-            </div>
-            ${recs.length > 0 ? `<span class="status-pill safe">${recs.length} Smart Match(es)</span>` : ''}
-          </div>
-          ${featured ? buildFeaturedTransferSvg(featured) : `<div class="empty-state"><h4>All Multi-Outlet SKUs Balanced</h4><p>Use the Manual Transfer builder below to move matching SKUs between sibling outlets.</p></div>`}
-        </div>
-
-        <!-- Recommended Transfer Cards -->
-        <div class="bento-card span-7">
-          <div class="panel-head">
-            <div>
-              <h3>Recommended Smart Transfers</h3>
-              <p class="panel-sub">Click a route to preview or execute immediately</p>
-            </div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            ${recs.length === 0
-              ? `<p style="font-size:13px;color:var(--ink-muted);">No urgent transfer recommendations right now.</p>`
-              : recs.map((r, i) => `
-                <div class="transfer-rec-card" style="${i === appState.selectedTransferIndex ? 'border-color:var(--forest);' : ''}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                    <div>
-                      <span class="status-pill neutral">${esc(r.business.name)}</span>
-                      <strong style="margin-left:8px;font-size:14.5px;">${esc(r.destProduct.name)} (${esc(r.destProduct.sku)})</strong>
-                    </div>
-                    <strong class="tabular" style="color:var(--forest);font-size:14px;">Transfer +${r.recommendedQty} ${esc(r.destProduct.unit)}</strong>
-                  </div>
-                  <div class="transfer-route-viz">
-                    <div class="route-endpoint">
-                      <span style="font-size:11px;font-weight:700;color:var(--safe-text);">SOURCE (+${r.srcExcess} excess)</span>
-                      <strong>${esc(r.sourceOutlet.name)}</strong>
-                      <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.sourceProduct.stock} &rarr; ${r.sourceProduct.stock - r.recommendedQty} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d &rarr; ${r.srcDaysAfter}d)</span>
-                    </div>
-                    <div class="route-conduit">
-                      <span style="font-size:11px;font-weight:700;color:var(--forest);">+${r.recommendedQty} ${esc(r.destProduct.unit)}</span>
-                      <svg width="100" height="16" viewBox="0 0 100 16" aria-hidden="true">
-                        <line x1="2" y1="8" x2="90" y2="8" stroke="#C9AA75" stroke-width="2.4" stroke-dasharray="5 4" class="eco-flow-line"/>
-                        <polygon points="88,3 98,8 88,13" fill="#29483D"/>
-                      </svg>
-                    </div>
-                    <div class="route-endpoint dest">
-                      <span style="font-size:11px;font-weight:700;color:var(--crit-text);">DESTINATION (Needs ${r.destNeeded})</span>
-                      <strong>${esc(r.destOutlet.name)}</strong>
-                      <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.destProduct.stock} &rarr; ${r.destProduct.stock + r.recommendedQty} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d &rarr; ${r.destDaysAfter}d)</span>
-                    </div>
-                  </div>
-                  <div style="display:flex;gap:8px;justify-content:flex-end;">
-                    <button type="button" class="btn btn-secondary btn-sm" data-preview-transfer="${i}">Visualize</button>
-                    <button type="button" class="btn btn-primary btn-sm" data-exec-transfer-src="${esc(r.sourceProduct.id)}" data-exec-transfer-dst="${esc(r.destProduct.id)}" data-exec-transfer-qty="${r.recommendedQty}">Execute Transfer</button>
-                  </div>
-                </div>
-              `).join('')}
-          </div>
-        </div>
-
-        <!-- Custom Transfer Form + Audit Log -->
-        <div class="bento-card span-5" style="display:flex;flex-direction:column;gap:18px;">
-          <div>
-            <div class="panel-head">
-              <div>
-                <h3>Custom Inter-Outlet Transfer</h3>
-                <p class="panel-sub">Enforces matching SKU, unit &amp; source ROP safety floor</p>
-              </div>
-            </div>
-            ${multiOutletBusinesses.length === 0
-              ? `<p style="font-size:13px;color:var(--ink-muted);">Create at least 2 outlets under one business with shared SKUs to enable transfers.</p>`
-              : buildCustomTransferForm(multiOutletBusinesses)}
-          </div>
-
-          <div>
-            <h4 style="font-size:14px;font-weight:700;margin-bottom:8px;">Transfer Audit Log (${store.transfers.length})</h4>
-            ${store.transfers.length === 0
-              ? `<p style="font-size:12.5px;color:var(--ink-muted);">No transfers executed in this session yet.</p>`
-              : `<div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
-                  ${store.transfers.map(tr => `
-                    <div style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--ivory);font-size:12px;">
-                      <strong>${esc(tr.sourceOutletCode)} &rarr; ${esc(tr.destOutletCode)} · +${tr.quantity} ${esc(tr.unit)} ${esc(tr.productName)}</strong>
-                      <div style="color:var(--ink-muted);margin-top:2px;">Source: ${tr.srcBefore}&rarr;${tr.srcAfter} · Dest: ${tr.dstBefore}&rarr;${tr.dstAfter} · ${esc(tr.timestamp)}</div>
-                    </div>
-                  `).join('')}
-                </div>`}
-          </div>
-        </div>
-      </div>
-    `;
+    appState.replenishmentTab = 'transfers';
+    renderReplenishment();
   }
 
   function buildFeaturedTransferSvg(r) {
@@ -2274,9 +2287,9 @@
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Workspace Preferences</span>
+          <span class="eyebrow">Preferences &amp; Backup</span>
           <h2 id="hSettings">Settings</h2>
-          <p>Manage dataset isolation, visual density, audio feedback, backups, and Java engine information.</p>
+          <p>Manage saved datasets, spacing, sound notifications, and backups.</p>
         </div>
       </div>
 
@@ -2311,16 +2324,16 @@
         </div>
 
         <div class="bento-card span-6" style="display:flex;flex-direction:column;gap:12px;">
-          <h3>Browser Studio vs. Java Desktop Application</h3>
+          <h3>Browser Demo &amp; Java Desktop App</h3>
           <p style="font-size:13.5px;color:var(--ink-secondary);line-height:1.6;">
-            This web studio executes completely client-side in your browser so you can test multi-business onboarding, demand prediction, and smart stock transfers without server setup.
+            This browser version runs locally using your browser's saved storage so you can test multi-business onboarding, forecasting, and stock transfers without setup.
           </p>
           <div style="background:var(--ivory);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:12.5px;display:flex;flex-direction:column;gap:6px;">
-            <strong>Java 8+ Desktop &amp; Console Engine (Local)</strong>
-            <span><code>run.bat</code> &rarr; Launches Swing GUI (<code>com.mall.ui.gui.GuiMain</code>)</span>
-            <span><code>run.bat --console</code> &rarr; Launches ANSI Terminal Interface</span>
-            <span><code>java -cp bin com.mall.util.SelfCheck</code> &rarr; Runs 14 automated verification checks</span>
-            <span><code>schema.sql</code> &rarr; Optional MySQL 8.0+ JDBC persistence schema</span>
+            <strong>Local Java Desktop &amp; MySQL App</strong>
+            <span><code>run.bat</code> &rarr; Launches the desktop interface</span>
+            <span><code>run.bat --console</code> &rarr; Launches the terminal menu</span>
+            <span><code>java -cp bin com.mall.util.SelfCheck</code> &rarr; Runs 14 verification checks</span>
+            <span><code>schema.sql</code> &rarr; Optional MySQL database schema</span>
           </div>
           <div style="font-size:12px;color:var(--ink-muted);">
             Current Store Snapshot: ${store.businesses.length} business(es), ${store.outlets.length} outlet(s), ${store.products.length} SKU(s), Day ${store.currentDay}.
@@ -2759,12 +2772,9 @@
     switch (appState.activeView) {
       case 'overview': renderOverview(); break;
       case 'businesses': renderBusinesses(); break;
-      case 'outlets': renderOutlets(); break;
       case 'inventory': renderInventory(); break;
-      case 'sales': renderSales(); break;
       case 'predictor': renderPredictor(); break;
-      case 'reorder': renderReorder(); break;
-      case 'transfers': renderTransfers(); break;
+      case 'replenishment': renderReplenishment(); break;
       case 'reports': renderReports(); break;
       case 'settings': renderSettings(); break;
       default: renderOverview();
@@ -2848,6 +2858,14 @@
       if (!t) return;
 
       if (t.dataset.jumpView) return switchView(t.dataset.jumpView);
+      if (t.dataset.subtabGroup) {
+        const grp = t.dataset.subtabGroup;
+        const tab = t.dataset.subtab;
+        if (grp === 'businesses') appState.businessesTab = tab;
+        if (grp === 'inventory') appState.inventoryTab = tab;
+        if (grp === 'replenishment') appState.replenishmentTab = tab;
+        return renderActiveView();
+      }
       if (t.dataset.openOnboarding) return openOnboardingWizard();
       if (t.dataset.switchDataset) {
         appState.datasetMode = t.dataset.switchDataset;
