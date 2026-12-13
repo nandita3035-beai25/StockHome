@@ -116,8 +116,8 @@ public class ReorderPanel extends JPanel {
 
         // Center Table
         String[] columnNames = {
-            "Rank", "Urgency", "ID", "Product Name", "Stock",
-            "Days Left", "Suggested Qty", "Replenishment Rationale", "Action"
+            "Rank", "Urgency", "Product ID", "Product Name", "Stock",
+            "Days Left", "Restock Qty", "Reason", "Action"
         };
 
         tableModel = new DefaultTableModel(columnNames, 0) {
@@ -182,7 +182,7 @@ public class ReorderPanel extends JPanel {
         JLabel emptyTitle = new JLabel("No critical items — all shops are healthy!", SwingConstants.CENTER);
         emptyTitle.setFont(Theme.FONT_TITLE);
         emptyTitle.setForeground(Theme.GREEN_SAFE);
-        JLabel emptySub = new JLabel("Every SKU currently exceeds its Reorder Point (ROP = ADS * LeadTime + SafetyBuffer).", SwingConstants.CENTER);
+        JLabel emptySub = new JLabel("Every product is above its Reorder Level (Average Daily Sales * Delivery Time + Safety Stock).", SwingConstants.CENTER);
         emptySub.setFont(Theme.FONT_BODY);
         emptySub.setForeground(Theme.textMuted());
         emptyBox.add(emptyTitle, BorderLayout.NORTH);
@@ -234,7 +234,7 @@ public class ReorderPanel extends JPanel {
                 sug.getCurrentStock(),
                 daysStr,
                 sug.getSuggestedQuantity() > 0 ? (sug.getSuggestedQuantity() + " units") : "None",
-                sug.getRationale(),
+                sug.getReason(),
                 sug.getSuggestedQuantity() > 0 ? "Order Now" : "Healthy"
             });
         }
@@ -274,7 +274,7 @@ public class ReorderPanel extends JPanel {
 
         if (ordered > 0) {
             mainFrame.refreshAllPanels();
-            mainFrame.setStatusMessage("Dispatched replenishment for " + ordered + " critical SKUs.");
+            mainFrame.setStatusMessage("Restocked " + ordered + " critical products.");
         }
     }
 
@@ -284,16 +284,16 @@ public class ReorderPanel extends JPanel {
 
         if (sug.getSuggestedQuantity() <= 0) {
             JOptionPane.showMessageDialog(this,
-                    sug.getProduct().getName() + " is already above its Reorder Point.",
+                    sug.getProduct().getName() + " is already above its Reorder Level.",
                     "Stock Healthy", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
 
         int confirm = JOptionPane.showConfirmDialog(this,
-                "Approve purchase order for:\n" + sug.getProduct().getName() + " [" + sug.getProduct().getId() + "]\n"
-                        + "Suggested Quantity: " + sug.getSuggestedQuantity() + " units\n"
-                        + "Supplier Lead Time: " + sug.getProduct().calculateLeadTimeDays() + " days",
-                "Confirm Purchase Order", JOptionPane.YES_NO_OPTION);
+                "Confirm restock order for:\n" + sug.getProduct().getName() + " [" + sug.getProduct().getId() + "]\n"
+                        + "Suggested Restock Qty: " + sug.getSuggestedQuantity() + " units\n"
+                        + "Supplier Delivery Time: " + sug.getProduct().calculateDeliveryTimeDays() + " days",
+                "Confirm Restock Order", JOptionPane.YES_NO_OPTION);
 
         if (confirm == JOptionPane.YES_OPTION) {
             try {

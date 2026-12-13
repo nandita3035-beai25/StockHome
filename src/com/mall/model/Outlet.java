@@ -48,11 +48,11 @@ public class Outlet {
         return productMap.get(productId.toUpperCase());
     }
 
-    public synchronized Product findBySku(String sku) {
-        if (sku == null) return null;
-        String target = sku.trim().toUpperCase();
+    public synchronized Product findByProductCode(String productCode) {
+        if (productCode == null) return null;
+        String target = productCode.trim().toUpperCase();
         for (Product p : productMap.values()) {
-            if (p.getSku().equalsIgnoreCase(target)) {
+            if (p.getProductCode().equalsIgnoreCase(target)) {
                 return p;
             }
         }

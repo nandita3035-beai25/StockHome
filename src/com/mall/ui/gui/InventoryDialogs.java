@@ -107,7 +107,7 @@ public final class InventoryDialogs {
 
         final JTextField idField = new JTextField(preselectedId != null ? preselectedId : "", 18);
         final JLabel idErr = createErrorLabel();
-        final JLabel productInfoLbl = new JLabel("Enter a valid SKU ID (e.g. F101)");
+        final JLabel productInfoLbl = new JLabel("Enter a valid Product ID (e.g. FMN-MILK1L)");
         productInfoLbl.setFont(Theme.FONT_SMALL);
         productInfoLbl.setForeground(Theme.textMuted());
 
@@ -257,7 +257,7 @@ public final class InventoryDialogs {
 
         final JTextField idField = new JTextField(preselectedId != null ? preselectedId : "", 18);
         final JLabel idErr = createErrorLabel();
-        final JLabel productInfoLbl = new JLabel("Enter SKU ID to restock");
+        final JLabel productInfoLbl = new JLabel("Enter Product ID to restock");
         productInfoLbl.setFont(Theme.FONT_SMALL);
         productInfoLbl.setForeground(Theme.textMuted());
 
@@ -376,13 +376,13 @@ public final class InventoryDialogs {
     }
 
     public static void showAddProductDialog(Component parent, final MainFrame mainFrame) {
-        final JDialog dialog = createThemedDialog(parent, "Add New Product SKU");
+        final JDialog dialog = createThemedDialog(parent, "Add New Product");
 
         JPanel root = new JPanel(new BorderLayout(0, Theme.SPACE_MD));
         root.setBackground(Theme.cardBg());
         root.setBorder(new EmptyBorder(18, 22, 16, 22));
 
-        JLabel hdr = new JLabel("REGISTER NEW CATALOG SKU");
+        JLabel hdr = new JLabel("ADD NEW PRODUCT");
         hdr.setFont(Theme.FONT_HEADER);
         hdr.setForeground(Theme.titleAccent());
         root.add(hdr, BorderLayout.NORTH);
@@ -451,7 +451,7 @@ public final class InventoryDialogs {
         int r = 0;
         gbc.gridy = r++; form.add(styledLabel("Target Outlet:"), gbc);
         gbc.gridy = r++; form.add(outletCombo, gbc);
-        gbc.gridy = r++; form.add(styledLabel("Unique SKU ID (e.g. F109):"), gbc);
+        gbc.gridy = r++; form.add(styledLabel("Unique Product ID (e.g. P109):"), gbc);
         gbc.gridy = r++; form.add(idField, gbc);
         gbc.gridy = r++; form.add(idErr, gbc);
         gbc.gridy = r++; form.add(styledLabel("Product Name:"), gbc);
@@ -484,9 +484,9 @@ public final class InventoryDialogs {
                 String pid = idField.getText().trim().toUpperCase();
                 boolean idOk = false;
                 if (pid.isEmpty()) {
-                    idErr.setText("SKU ID is required.");
+                    idErr.setText("Product ID is required.");
                 } else if (!pid.matches("[A-Z0-9_-]{2,12}")) {
-                    idErr.setText("Use 2-12 letters/digits (e.g. F109).");
+                    idErr.setText("Use 2-12 letters/digits (e.g. P109).");
                 } else {
                     boolean exists = false;
                     try {
@@ -495,7 +495,7 @@ public final class InventoryDialogs {
                     } catch (ProductNotFoundException ignored) {
                     }
                     if (exists) {
-                        idErr.setText("SKU ID '" + pid + "' already exists.");
+                        idErr.setText("Product ID '" + pid + "' already exists.");
                     } else {
                         idOk = true;
                         idErr.setText(" ");
@@ -588,10 +588,10 @@ public final class InventoryDialogs {
 
                     mainFrame.getInventoryManager().addProduct(outletCode, p);
                     mainFrame.refreshAllPanels();
-                    mainFrame.setStatusMessage("Registered new SKU [" + pid + "] " + name + " at " + outletCode);
+                    mainFrame.setStatusMessage("Added new product [" + pid + "] " + name + " at " + outletCode);
                     dialog.dispose();
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Error Adding SKU", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(dialog, ex.getMessage(), "Error Adding Product", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

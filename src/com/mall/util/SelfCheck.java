@@ -144,15 +144,15 @@ public class SelfCheck {
         Product p = new PerishableProduct("T6", "Fresh Milk", 65.0, 50, "Grocery", 3, Arrays.asList(10, 20, 30));
         ReorderSuggestion sug = predictor.evaluateReorder(p);
 
-        boolean ok = Math.abs(sug.getReorderPoint() - 70.0) < 0.0001
+        boolean ok = Math.abs(sug.getReorderLevel() - 70.0) < 0.0001
                 && sug.getSuggestedQuantity() == 20
                 && sug.getUrgency() == UrgencyLevel.CRITICAL
                 && sug.getCalculationSteps() != null
-                && sug.getCalculationSteps().contains("ROP =");
+                && sug.getCalculationSteps().contains("Reorder Level =");
 
-        printResult("Simplified ROP & Suggested Reorder Qty", ok,
-                String.format("ROP=%.1f, qty=%d, urgency=%s",
-                        sug.getReorderPoint(), sug.getSuggestedQuantity(), sug.getUrgency().getLabel()));
+        printResult("Reorder Level & Suggested Restock Qty", ok,
+                String.format("reorderLevel=%.1f, qty=%d, urgency=%s",
+                        sug.getReorderLevel(), sug.getSuggestedQuantity(), sug.getUrgency().getLabel()));
     }
 
     private static void testPriorityQueueUrgencyRanking() {
@@ -370,11 +370,11 @@ public class SelfCheck {
             // Attempting to drain FMC-MILK1L below its ROP safety floor must be rejected
             manager.executeStockTransfer("FMC-MILK1L", "FMN-MILK1L", 170, "Exceeds surplus");
         } catch (IllegalArgumentException ex) {
-            safetyFloorBlocked = ex.getMessage() != null && ex.getMessage().contains("ROP safety floor");
+            safetyFloorBlocked = ex.getMessage() != null && ex.getMessage().contains("minimum reorder level");
         } catch (Exception ignored) {
         }
 
-        printResult("Transfer Guardrails (Cross-Biz & ROP Floor)", crossBizBlocked && safetyFloorBlocked,
+        printResult("Transfer Guardrails (Same-Biz & Safety Buffer)", crossBizBlocked && safetyFloorBlocked,
                 String.format("crossBizBlocked=%s, safetyFloorBlocked=%s", crossBizBlocked, safetyFloorBlocked));
     }
 
@@ -385,8 +385,8 @@ public class SelfCheck {
         Product perish = new PerishableProduct("P1", "Milk", 50.0, 5, "Dairy", 3, Arrays.asList(10, 10));
         Product nonPerish = new NonPerishableProduct("N1", "Headphones", 1500.0, 5, "Audio", 12, Arrays.asList(10, 10));
 
-        boolean polyOk = perish.calculateLeadTimeDays() == 2
-                && nonPerish.calculateLeadTimeDays() == 5
+        boolean polyOk = perish.calculateDeliveryTimeDays() == 2
+                && nonPerish.calculateDeliveryTimeDays() == 5
                 && perish.calculateSafetyStock() == 15
                 && nonPerish.calculateSafetyStock() == 30;
 

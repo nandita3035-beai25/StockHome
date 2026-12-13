@@ -43,25 +43,25 @@ public class HelpPanel extends JPanel {
                 "Formula / Rule: Stock -= qty;  todaysSales += qty;  closeDay() keeps max 14 entries"
             },
             {
-                "2. Calculate Average Daily Sales (Simple Average Forecast)",
-                "Average Daily Sales (ADS) is the straightforward historical mean across recorded days "
-                        + "(up to 14 days), scaled by the Event Demand Multiplier (e.g. 1.5x on weekend or festival rush).\n"
-                        + "If historical records are empty, ADS safely returns 0.",
-                "Formula: ADS = (Total Historical Sales / Recorded Days) * DemandMultiplier"
+                "2. Calculate Average Daily Sales",
+                "Average Daily Sales is the average units sold per day across recorded days "
+                        + "(up to 14 days), multiplied by the Demand Multiplier (for weekend or festival rush).\n"
+                        + "If no sales history is recorded yet, Average Daily Sales safely returns 0.",
+                "Formula: Average Daily Sales = (Total Sales / Recorded Days) * Demand Multiplier"
             },
             {
                 "3. Estimate Days Until Stock Runs Out",
-                "Divides current shelf units by the predicted Average Daily Sales rate (rounded down to full days). "
-                        + "Zero stock always reports 0 days; zero demand reports 999 ('Safe / No Demand') instead of dividing by zero.",
-                "Formula: Stockout Days = floor( Current Stock / ADS )   [0 if stock <= 0; 999 if ADS == 0]"
+                "Divides current stock by the predicted Average Daily Sales rate (rounded down to full days). "
+                        + "Zero stock always reports 0 days; zero sales reports 999 ('No Sales') instead of dividing by zero.",
+                "Formula: Stockout Days = floor( Current Stock / Average Daily Sales )   [0 if stock <= 0; 999 if avg == 0]"
             },
             {
-                "4. Generate Reorder Suggestions (ROP & Safety Stock)",
-                "Reorder Point (ROP) combines expected demand during supplier lead time plus a category safety buffer:\n"
-                        + "  - Perishable goods: 2-day lead time and 1.5-day safety buffer.\n"
-                        + "  - Durable goods: 5-day lead time and 3-day safety buffer.\n"
-                        + "Suggested Reorder Quantity fills the gap between ROP and current stock (never negative).",
-                "Formula: ROP = (ADS * LeadTime) + SafetyStock   |   Order Qty = max(0, ceil(ROP - Current Stock))"
+                "4. Generate Restock Suggestions (Reorder Level & Safety Stock)",
+                "Reorder Level combines expected sales during supplier delivery time plus a safety stock buffer:\n"
+                        + "  - Perishable goods: 2-day delivery time and 1.5-day safety buffer.\n"
+                        + "  - Non-perishable goods: 5-day delivery time and 3-day safety buffer.\n"
+                        + "Suggested Restock fills the gap between Reorder Level and current stock.",
+                "Formula: Reorder Level = (Avg Daily Sales * Delivery Time) + Safety Stock | Restock = max(0, ceil(Reorder Level - Stock))"
             },
             {
                 "5. Rank Products by Urgency (Min-Heap PriorityQueue)",

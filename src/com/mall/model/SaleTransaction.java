@@ -12,7 +12,7 @@ public class SaleTransaction {
 
     private final long transactionId;
     private final String productId;
-    private final String sku;
+    private final String productCode;
     private final String outletCode;
     private final String productName;
     private final int quantity;
@@ -24,11 +24,11 @@ public class SaleTransaction {
         this(productId, productId, "DEFAULT", productName, quantity, unitPrice);
     }
 
-    public SaleTransaction(String productId, String sku, String outletCode,
+    public SaleTransaction(String productId, String productCode, String outletCode,
                            String productName, int quantity, double unitPrice) {
         this.transactionId = ++transactionSequence;
         this.productId = productId;
-        this.sku = (sku == null || sku.trim().isEmpty()) ? productId : sku;
+        this.productCode = (productCode == null || productCode.trim().isEmpty()) ? productId : productCode;
         this.outletCode = (outletCode == null || outletCode.trim().isEmpty()) ? "DEFAULT" : outletCode;
         this.productName = productName;
         this.quantity = quantity;
@@ -45,8 +45,8 @@ public class SaleTransaction {
         return productId;
     }
 
-    public String getSku() {
-        return sku;
+    public String getProductCode() {
+        return productCode;
     }
 
     public String getOutletCode() {

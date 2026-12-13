@@ -86,7 +86,7 @@ public class ImportExportPanel extends JPanel {
         });
 
         JButton importBtn = Theme.createButton("Import Catalog CSV", Theme.GREEN_SAFE);
-        importBtn.setToolTipText("Import SKUs from a .csv file and inspect accepted/rejected summary");
+        importBtn.setToolTipText("Import products from a .csv file and review accepted/rejected rows");
         importBtn.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -123,7 +123,7 @@ public class ImportExportPanel extends JPanel {
         statsRow.add(makeStatCard("REJECTED ROWS", lblRejected, Theme.RED_ALERT));
         centerPanel.add(statsRow, BorderLayout.NORTH);
 
-        summaryModel = new DefaultTableModel(new String[]{"Row #", "SKU ID", "Status", "Details / Validation Message"}, 0) {
+        summaryModel = new DefaultTableModel(new String[]{"Row #", "Product ID", "Status", "Details / Validation Message"}, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return false;
@@ -386,7 +386,7 @@ public class ImportExportPanel extends JPanel {
                         }
                         if (exists) {
                             rejected++;
-                            rows.add(new Object[]{lineNo, pid, "REJECTED", "Duplicate SKU ID already in catalog"});
+                            rows.add(new Object[]{lineNo, pid, "REJECTED", "Duplicate Product ID already exists"});
                             continue;
                         }
 

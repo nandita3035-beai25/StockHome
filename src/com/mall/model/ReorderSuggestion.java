@@ -13,30 +13,30 @@ public class ReorderSuggestion implements Comparable<ReorderSuggestion> {
     private final int currentStock;
     private final double avgDailySales;
     private final int daysUntilStockout;
-    private final double reorderPoint;
+    private final double reorderLevel;
     private final int suggestedQuantity;
     private final UrgencyLevel urgency;
-    private final String rationale;
+    private final String reason;
     private final String calculationSteps;
 
     public ReorderSuggestion(Product product, int currentStock, double avgDailySales,
                              int daysUntilStockout, int suggestedQuantity,
-                             UrgencyLevel urgency, String rationale) {
+                             UrgencyLevel urgency, String reason) {
         this(product, "", product.getOutletCode(), "", currentStock, avgDailySales,
-                daysUntilStockout, currentStock + suggestedQuantity, suggestedQuantity, urgency, rationale, "");
+                daysUntilStockout, currentStock + suggestedQuantity, suggestedQuantity, urgency, reason, "");
     }
 
     public ReorderSuggestion(Product product, int currentStock, double avgDailySales,
-                             int daysUntilStockout, double reorderPoint, int suggestedQuantity,
-                             UrgencyLevel urgency, String rationale, String calculationSteps) {
+                             int daysUntilStockout, double reorderLevel, int suggestedQuantity,
+                             UrgencyLevel urgency, String reason, String calculationSteps) {
         this(product, "", product.getOutletCode(), "", currentStock, avgDailySales,
-                daysUntilStockout, reorderPoint, suggestedQuantity, urgency, rationale, calculationSteps);
+                daysUntilStockout, reorderLevel, suggestedQuantity, urgency, reason, calculationSteps);
     }
 
     public ReorderSuggestion(Product product, String businessName, String outletCode, String outletName,
                              int currentStock, double avgDailySales,
-                             int daysUntilStockout, double reorderPoint, int suggestedQuantity,
-                             UrgencyLevel urgency, String rationale, String calculationSteps) {
+                             int daysUntilStockout, double reorderLevel, int suggestedQuantity,
+                             UrgencyLevel urgency, String reason, String calculationSteps) {
         this.product = product;
         this.businessName = businessName == null ? "" : businessName;
         this.outletCode = outletCode == null ? "" : outletCode;
@@ -44,10 +44,10 @@ public class ReorderSuggestion implements Comparable<ReorderSuggestion> {
         this.currentStock = currentStock;
         this.avgDailySales = avgDailySales;
         this.daysUntilStockout = daysUntilStockout;
-        this.reorderPoint = reorderPoint;
+        this.reorderLevel = reorderLevel;
         this.suggestedQuantity = suggestedQuantity;
         this.urgency = urgency;
-        this.rationale = rationale;
+        this.reason = reason;
         this.calculationSteps = calculationSteps;
     }
 
@@ -90,8 +90,8 @@ public class ReorderSuggestion implements Comparable<ReorderSuggestion> {
         return daysUntilStockout;
     }
 
-    public double getReorderPoint() {
-        return reorderPoint;
+    public double getReorderLevel() {
+        return reorderLevel;
     }
 
     public int getSuggestedQuantity() {
@@ -102,8 +102,8 @@ public class ReorderSuggestion implements Comparable<ReorderSuggestion> {
         return urgency;
     }
 
-    public String getRationale() {
-        return rationale;
+    public String getReason() {
+        return reason;
     }
 
     public String getCalculationSteps() {
@@ -112,10 +112,10 @@ public class ReorderSuggestion implements Comparable<ReorderSuggestion> {
 
     @Override
     public String toString() {
-        String daysStr = (daysUntilStockout == 999) ? "Dead Stock/No Demand" : (daysUntilStockout + " days left");
+        String daysStr = (daysUntilStockout == 999) ? "No Sales" : (daysUntilStockout + " days left");
         String outletTag = outletCode.isEmpty() ? "" : ("@" + outletCode + " ");
-        return String.format("[%s] %s[%s - %s] Stock: %d | ADS: %.2f/day | %s | ROP: %.1f | Order: +%d",
-                urgency.getLabel(), outletTag, product.getSku(), product.getName(),
-                currentStock, avgDailySales, daysStr, reorderPoint, suggestedQuantity);
+        return String.format("[%s] %s[%s - %s] Stock: %d | Avg Daily Sales: %.2f/day | %s | Reorder Level: %.1f | Restock: +%d",
+                urgency.getLabel(), outletTag, product.getProductCode(), product.getName(),
+                currentStock, avgDailySales, daysStr, reorderLevel, suggestedQuantity);
     }
 }

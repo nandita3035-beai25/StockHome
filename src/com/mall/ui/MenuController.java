@@ -123,12 +123,12 @@ public class MenuController {
         System.out.println("  2.  View Inventory by Business & Outlet");
         System.out.println("  3.  Record Customer Sale (Synchronized, Undo Stack)");
         System.out.println("  4.  Restock Product at Outlet");
-        System.out.println("  5.  Add Business, Outlet, or Product SKU");
-        System.out.println("  6.  Predict Stock-outs (Simple Daily Average Forecast)");
-        System.out.println("  7.  Generate Reorder Suggestions (ROP, Safety Stock & Steps)");
+        System.out.println("  5.  Add Business, Outlet, or Product");
+        System.out.println("  6.  Predict Stock-outs (Average Daily Sales)");
+        System.out.println("  7.  Generate Restock Suggestions (Reorder Level, Safety Stock & Steps)");
         System.out.println("  8.  Urgency Ranking (PriorityQueue Min-Heap)");
-        System.out.println("  9.  Smart Stock Transfers (Same-Business Inter-Outlet Rebalancing)");
-        System.out.println("  10. Inventory Reports & 2D Outlet Sales Matrix");
+        System.out.println("  9.  Smart Stock Transfers (Same-Business Inter-Outlet Balancing)");
+        System.out.println("  10. Inventory Reports & 14-Day Sales Table");
         System.out.println("  11. Undo Last Sale (LIFO ArrayDeque)");
         System.out.println("  12. Live Sales Simulation (Runnable + wait/notifyAll)");
         System.out.println("  13. Advance to Next Day (Close Day & Roll History)");
@@ -152,8 +152,8 @@ public class MenuController {
             for (Outlet outlet : biz.getOutlets()) {
                 System.out.println("  " + ConsoleColors.yellow(">> Outlet [" + outlet.getOutletCode() + "] " + outlet.getName()
                         + " (" + outlet.getLocation() + ") - Health: " + manager.getOutletStockHealth(outlet).getLabel()));
-                System.out.printf("     %-10s | %-8s | %-26s | %-8s | %-6s | %-10s | %-10s%n",
-                        "ID", "SKU", "Product Name", "Price", "Stock", "Days Left", "Type");
+                System.out.printf("     %-10s | %-10s | %-26s | %-8s | %-6s | %-10s | %-10s%n",
+                        "Entry ID", "Product ID", "Product Name", "Price", "Stock", "Days Left", "Type");
                 System.out.println("     -----------------------------------------------------------------------------------------");
 
                 Iterator<Product> it = outlet.getAllProducts().iterator();
@@ -164,8 +164,8 @@ public class MenuController {
                     String typeStr = (p instanceof PerishableProduct) ? "Perish" : "Durable";
                     String colorCode = daysLeft <= 2 ? ConsoleColors.BOLD_RED : (daysLeft <= 5 ? ConsoleColors.BOLD_YELLOW : ConsoleColors.GREEN);
 
-                    System.out.printf("     %-10s | %-8s | %-26s | INR %-4.0f | %-6d | %s | %-10s%n",
-                            p.getId(), p.getSku(), p.getName(), p.getPrice(), p.getStock(),
+                    System.out.printf("     %-10s | %-10s | %-26s | INR %-4.0f | %-6d | %s | %-10s%n",
+                            p.getId(), p.getProductCode(), p.getName(), p.getPrice(), p.getStock(),
                             ConsoleColors.colorize(String.format("%-10s", daysStr), colorCode), typeStr);
                 }
             }
@@ -189,7 +189,7 @@ public class MenuController {
 
     private void handleRestockProduct() {
         String id = readStringInput("\nEnter Product ID to restock: ").toUpperCase();
-        int qty = readIntInput("Enter replenishment units: ", 1, 10000);
+        int qty = readIntInput("Enter restock units: ", 1, 10000);
         try {
             manager.restockProduct(id, qty);
             Product p = manager.getProductById(id);
@@ -229,8 +229,8 @@ public class MenuController {
                 System.out.println(ConsoleColors.red("Outlet '" + outCode + "' does not exist."));
                 return;
             }
-            String id = readStringInput("Unique Product ID (e.g. FMW-MILK1L): ").toUpperCase();
-            String sku = readStringInput("Shared SKU Code (e.g. MILK1L): ").toUpperCase();
+            String id = readStringInput("Outlet Entry ID (e.g. FMW-MILK1L): ").toUpperCase();
+            String productCode = readStringInput("Shared Product ID (e.g. MILK1L): ").toUpperCase();
             String name = readStringInput("Product Name: ");
             String category = readStringInput("Category: ");
             String unit = readStringInput("Unit (pcs/pack/kg/box): ");
@@ -240,10 +240,10 @@ public class MenuController {
             Product p;
             if (isPerish.startsWith("Y")) {
                 int shelf = readIntInput("Shelf life (days): ", 1, 365);
-                p = new PerishableProduct(id, sku, name, price, stock, category, unit, "", shelf, null);
+                p = new PerishableProduct(id, productCode, name, price, stock, category, unit, "", shelf, null);
             } else {
                 int war = readIntInput("Warranty (months): ", 0, 120);
-                p = new NonPerishableProduct(id, sku, name, price, stock, category, unit, "", war, null);
+                p = new NonPerishableProduct(id, productCode, name, price, stock, category, unit, "", war, null);
             }
             try {
                 manager.addProduct(outCode, p);
@@ -277,14 +277,14 @@ public class MenuController {
 
     private void handleReorderSuggestions() {
         System.out.println("\n" + ConsoleColors.cyan("================================================================================"));
-        System.out.println(ConsoleColors.bold("                 REORDER SUGGESTIONS & CALCULATION STEPS                        "));
+        System.out.println(ConsoleColors.bold("                 RESTOCK SUGGESTIONS & CALCULATION STEPS                        "));
         System.out.println(ConsoleColors.cyan("================================================================================"));
         PriorityQueue<ReorderSuggestion> pq = manager.generateUrgencyQueue();
         while (!pq.isEmpty()) {
             ReorderSuggestion sug = pq.poll();
             if (sug.getSuggestedQuantity() > 0) {
                 System.out.println(ConsoleColors.yellow(">>> [" + sug.getOutletCode() + "] " + sug.getProduct().getName() + " (" + sug.getUrgency().getLabel() + ")"));
-                System.out.println("    " + sug.getRationale());
+                System.out.println("    " + sug.getReason());
                 System.out.println("    Steps: " + sug.getCalculationSteps());
             }
         }
@@ -310,10 +310,10 @@ public class MenuController {
         } else {
             for (int i = 0; i < recs.size(); i++) {
                 TransferRecommendation r = recs.get(i);
-                System.out.printf("  %d. [%s] %s (%s) -> %s | SKU: %s | Qty: %d %s | Dest Days: %dd -> %dd%n",
+                System.out.printf("  %d. [%s] %s (%s) -> %s | Product ID: %s | Qty: %d %s | Dest Days: %dd -> %dd%n",
                         i + 1, r.getBusiness().getName(),
                         r.getSourceOutlet().getName(), r.getSourceProduct().getId(),
-                        r.getDestOutlet().getName(), r.getSourceProduct().getSku(),
+                        r.getDestOutlet().getName(), r.getSourceProduct().getProductCode(),
                         r.getRecommendedQuantity(), r.getSourceProduct().getUnit(),
                         r.getDestDaysBefore(), r.getDestDaysAfter());
                 System.out.println("     Reason: " + r.getReason());
@@ -336,7 +336,7 @@ public class MenuController {
     }
 
     private void handleReportsMenu() {
-        System.out.println("\n1. Top Sellers (Stream API)  2. Slow Movers  3. Dead Stock  4. Critical (Stream)  5. 2D Outlet Matrix");
+        System.out.println("\n1. Top Sellers (Stream API)  2. Slow Movers  3. Zero-Sales Items  4. Critical (Stream)  5. 14-Day Sales Table");
         int sub = readIntInput("Select (1 - 5): ", 1, 5);
         if (sub == 1) {
             int rank = 1;
@@ -346,11 +346,11 @@ public class MenuController {
         } else if (sub == 2) {
             int rank = 1;
             for (Product p : manager.getSlowMoversReport()) {
-                System.out.printf("  #%-2d [%s @%s] %-25s ADS: %.2f/d | Stock: %d%n", rank++, p.getId(), p.getOutletCode(), p.getName(), p.averageDailySales(), p.getStock());
+                System.out.printf("  #%-2d [%s @%s] %-25s Avg Daily Sales: %.2f/d | Stock: %d%n", rank++, p.getId(), p.getOutletCode(), p.getName(), p.averageDailySales(), p.getStock());
             }
         } else if (sub == 3) {
             for (Product p : manager.getDeadStockReport()) {
-                System.out.printf("  [%s @%s] %-25s Stock: %d | Tied Capital: INR %.2f%n", p.getId(), p.getOutletCode(), p.getName(), p.getStock(), p.getStock() * p.getPrice());
+                System.out.printf("  [%s @%s] %-25s Stock: %d | Stock Value: INR %.2f%n", p.getId(), p.getOutletCode(), p.getName(), p.getStock(), p.getStock() * p.getPrice());
             }
         } else if (sub == 4) {
             for (Product p : manager.getCriticalProductsStream("ALL", "ALL")) {

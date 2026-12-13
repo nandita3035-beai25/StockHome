@@ -105,36 +105,36 @@ public class ReportsPanel extends JPanel {
         tabbedPane.setForeground(Theme.GOLD);
 
         // Tab 1: Top Sellers
-        topSellersModel = new DefaultTableModel(new String[]{"Rank", "SKU ID", "Product Name", "Category", "Total Units Sold", "Unit Price", "Est. Revenue"}, 0);
+        topSellersModel = new DefaultTableModel(new String[]{"Rank", "Product ID", "Product Name", "Category", "Total Units Sold", "Unit Price", "Est. Revenue"}, 0);
         topSellersTable = createStyledTable(topSellersModel);
-        tabbedPane.addTab("Top Sellers (Volume)", new JScrollPane(topSellersTable));
+        tabbedPane.addTab("Top Sellers", new JScrollPane(topSellersTable));
 
         // Tab 2: Slow Movers
-        slowMoversModel = new DefaultTableModel(new String[]{"Rank", "SKU ID", "Product Name", "Category", "Current Stock", "Sales Velocity (Units/Day)", "Days Left"}, 0);
+        slowMoversModel = new DefaultTableModel(new String[]{"Rank", "Product ID", "Product Name", "Category", "Current Stock", "Avg Daily Sales", "Days Left"}, 0);
         slowMoversTable = createStyledTable(slowMoversModel);
-        tabbedPane.addTab("Slow Movers (Low Velocity)", new JScrollPane(slowMoversTable));
+        tabbedPane.addTab("Slow Movers", new JScrollPane(slowMoversTable));
 
-        // Tab 3: Dead Stock
+        // Tab 3: Zero-Sales Items
         JPanel deadStockPanel = new JPanel(new BorderLayout());
         deadStockPanel.setOpaque(false);
-        deadStockModel = new DefaultTableModel(new String[]{"SKU ID", "Product Name", "Category", "Unit Price", "Stuck Stock Units", "Tied-Up Working Capital"}, 0);
+        deadStockModel = new DefaultTableModel(new String[]{"Product ID", "Product Name", "Category", "Unit Price", "Unsold Stock", "Stock Value"}, 0);
         deadStockTable = createStyledTable(deadStockModel);
         deadStockPanel.add(new JScrollPane(deadStockTable), BorderLayout.CENTER);
 
-        deadCapitalLabel = new JLabel("Total Tied-Up Capital in Dead Stock: ₹0.00", JLabel.RIGHT);
+        deadCapitalLabel = new JLabel("Total Value in Zero-Sales Items: ₹0.00", JLabel.RIGHT);
         deadCapitalLabel.setFont(Theme.FONT_BODY_BOLD);
         deadCapitalLabel.setForeground(Theme.RED_ALERT);
         deadCapitalLabel.setBorder(new EmptyBorder(8, 10, 8, 10));
         deadStockPanel.add(deadCapitalLabel, BorderLayout.SOUTH);
-        tabbedPane.addTab("Dead Stock (Zero Sales)", deadStockPanel);
+        tabbedPane.addTab("Zero-Sales Items", deadStockPanel);
 
-        // Tab 4: 2D Outlet Sales Matrix
+        // Tab 4: 14-Day Outlet Sales Table
         String[] matrixCols = new String[]{
-            "Outlet", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "OUTLET TOTAL"
+            "Outlet", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "TOTAL"
         };
         matrixModel = new DefaultTableModel(matrixCols, 0);
         matrixTable = createStyledTable(matrixModel);
-        tabbedPane.addTab("2D Outlet Matrix (14-Day)", new JScrollPane(matrixTable));
+        tabbedPane.addTab("14-Day Outlet Table", new JScrollPane(matrixTable));
 
         add(tabbedPane, BorderLayout.CENTER);
         refreshData();
@@ -207,7 +207,7 @@ public class ReportsPanel extends JPanel {
                 String.format("₹%.2f", cap)
             });
         }
-        deadCapitalLabel.setText(String.format("Total Capital Locked in Dead Stock: ₹%.2f", totalDeadCapital));
+        deadCapitalLabel.setText(String.format("Total Value in Zero-Sales Items: ₹%.2f", totalDeadCapital));
 
         // 4. 2D Outlet Sales Matrix
         matrixModel.setRowCount(0);

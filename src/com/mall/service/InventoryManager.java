@@ -187,7 +187,7 @@ public class InventoryManager {
                 break;
             }
         }
-        logActivity("Removed SKU [" + p.getId() + "] " + p.getName());
+        logActivity("Removed product [" + p.getId() + "] " + p.getName());
         repository.deleteProduct(p.getId());
         return p;
     }
@@ -203,7 +203,7 @@ public class InventoryManager {
             Product p = it.next();
             if (p.getName().toLowerCase().contains(cleanQuery)
                     || p.getId().toLowerCase().contains(cleanQuery)
-                    || p.getSku().toLowerCase().contains(cleanQuery)
+                    || p.getProductCode().toLowerCase().contains(cleanQuery)
                     || p.getCategory().toLowerCase().contains(cleanQuery)
                     || p.getOutletCode().toLowerCase().contains(cleanQuery)) {
                 results.add(p);
@@ -231,7 +231,7 @@ public class InventoryManager {
         product.recordSaleEntry(quantity);
 
         SaleTransaction tx = new SaleTransaction(
-                product.getId(), product.getSku(), product.getOutletCode(),
+                product.getId(), product.getProductCode(), product.getOutletCode(),
                 product.getName(), quantity, product.getPrice());
         undoStack.push(tx);
         while (undoStack.size() > 20) {
@@ -241,7 +241,7 @@ public class InventoryManager {
         logActivity(String.format("Sale @%s: %dx '%s' (INR %.2f). Left: %d %s",
                 product.getOutletCode(), quantity, product.getName(), tx.getTotalAmount(), product.getStock(), product.getUnit()));
 
-        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getSku(),
+        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getProductCode(),
                 "SALE", product.getStock(), product.getTodaysSales(), quantity, "Sale #" + tx.getTransactionId());
         return tx;
     }
@@ -260,7 +260,7 @@ public class InventoryManager {
         logActivity(String.format("Undo #%d @%s: Restored %d units of '%s'. Stock now: %d",
                 lastTx.getTransactionId(), product.getOutletCode(), lastTx.getQuantity(), product.getName(), product.getStock()));
 
-        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getSku(),
+        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getProductCode(),
                 "UNDO", product.getStock(), product.getTodaysSales(), lastTx.getQuantity(), "Undo Sale #" + lastTx.getTransactionId());
         return lastTx;
     }
@@ -277,7 +277,7 @@ public class InventoryManager {
         logActivity(String.format("Restock @%s: +%d %s of '%s'. Stock: %d",
                 product.getOutletCode(), quantity, product.getUnit(), product.getName(), product.getStock()));
 
-        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getSku(),
+        repository.recordTransaction(product.getId(), product.getOutletCode(), product.getProductCode(),
                 "RESTOCK", product.getStock(), product.getTodaysSales(), quantity, "Restock +" + quantity);
     }
 
@@ -303,7 +303,7 @@ public class InventoryManager {
 
     /**
      * Evaluates all outlets within each business to identify excess stock at one outlet
-     * that can safely rescue a low/critical outlet carrying the same SKU & compatible unit.
+     * that can safely help a low/critical outlet carrying the same Product ID & compatible unit.
      */
     public synchronized List<TransferRecommendation> generateTransferRecommendations(String businessIdFilter, String outletCodeFilter) {
         List<TransferRecommendation> recommendations = new ArrayList<TransferRecommendation>();
@@ -318,19 +318,19 @@ public class InventoryManager {
                 continue;
             }
 
-            // Compare each outlet pair for shared SKUs where one needs stock and the other has surplus above its ROP
+            // Compare outlet pairs for matching products where one needs stock and another has extra
             for (Outlet destOutlet : bizOutlets) {
                 for (Product destProd : destOutlet.getAllProducts()) {
-                    double destAds = demandPredictor.calculateAverageDailySales(destProd);
-                    if (destAds <= 0.0001) {
+                    double destAvgSales = demandPredictor.calculateAverageDailySales(destProd);
+                    if (destAvgSales <= 0.0001) {
                         continue;
                     }
-                    double destRop = demandPredictor.calculateReorderPoint(destProd);
+                    double destLevel = demandPredictor.calculateReorderLevel(destProd);
                     int destDaysBefore = demandPredictor.estimateDaysUntilStockout(destProd);
-                    if (destProd.getStock() >= destRop && destDaysBefore > 5) {
+                    if (destProd.getStock() >= destLevel && destDaysBefore > 5) {
                         continue;
                     }
-                    int destNeeded = Math.max(1, (int) Math.ceil(destRop) - destProd.getStock());
+                    int destNeeded = Math.max(1, (int) Math.ceil(destLevel) - destProd.getStock());
 
                     for (Outlet srcOutlet : bizOutlets) {
                         if (srcOutlet.getOutletCode().equalsIgnoreCase(destOutlet.getOutletCode())) {
@@ -342,13 +342,13 @@ public class InventoryManager {
                             continue;
                         }
 
-                        Product srcProd = srcOutlet.findBySku(destProd.getSku());
+                        Product srcProd = srcOutlet.findByProductCode(destProd.getProductCode());
                         if (srcProd == null || !srcProd.getUnit().equalsIgnoreCase(destProd.getUnit())) {
                             continue;
                         }
 
-                        double srcRop = demandPredictor.calculateReorderPoint(srcProd);
-                        int srcSafeFloor = Math.max(5, (int) Math.ceil(srcRop));
+                        double srcLevel = demandPredictor.calculateReorderLevel(srcProd);
+                        int srcSafeFloor = Math.max(5, (int) Math.ceil(srcLevel));
                         int srcExcess = srcProd.getStock() - srcSafeFloor;
                         if (srcExcess <= 0) {
                             continue;
@@ -360,12 +360,12 @@ public class InventoryManager {
                         }
 
                         int srcDaysBefore = demandPredictor.estimateDaysUntilStockout(srcProd);
-                        double srcAds = demandPredictor.calculateAverageDailySales(srcProd);
-                        int srcDaysAfter = srcAds <= 0.0001 ? 999 : (int) Math.floor((srcProd.getStock() - recommendedQty) / srcAds);
-                        int destDaysAfter = (int) Math.floor((destProd.getStock() + recommendedQty) / destAds);
+                        double srcAvgSales = demandPredictor.calculateAverageDailySales(srcProd);
+                        int srcDaysAfter = srcAvgSales <= 0.0001 ? 999 : (int) Math.floor((srcProd.getStock() - recommendedQty) / srcAvgSales);
+                        int destDaysAfter = (int) Math.floor((destProd.getStock() + recommendedQty) / destAvgSales);
 
                         String reason = String.format(
-                                "%s is %s (%dd left, %d %s); %s holds +%d excess above its ROP (%d).",
+                                "%s is %s (%dd left, %d %s); %s holds +%d extra above its Reorder Level (%d).",
                                 destOutlet.getName(),
                                 demandPredictor.determineUrgency(destDaysBefore).getLabel(),
                                 destDaysBefore, destProd.getStock(), destProd.getUnit(),
@@ -384,7 +384,7 @@ public class InventoryManager {
 
     /**
      * Executes a synchronized stock transfer between two compatible outlets of the SAME business.
-     * Validates identical SKU, compatible unit, positive quantity, and source excess threshold.
+     * Validates matching Product ID, compatible unit, positive quantity, and source safety buffer.
      * Preserves total stock across both outlets.
      */
     public synchronized StockTransfer executeStockTransfer(String sourceProductId, String destProductId,
@@ -408,8 +408,8 @@ public class InventoryManager {
             throw new IllegalArgumentException("Transfers are only allowed between outlets of the same business.");
         }
 
-        if (!srcProd.getSku().equalsIgnoreCase(dstProd.getSku())) {
-            throw new IllegalArgumentException("SKU mismatch: cannot transfer '" + srcProd.getSku() + "' into '" + dstProd.getSku() + "'.");
+        if (!srcProd.getProductCode().equalsIgnoreCase(dstProd.getProductCode())) {
+            throw new IllegalArgumentException("Product ID mismatch: cannot transfer '" + srcProd.getProductCode() + "' into '" + dstProd.getProductCode() + "'.");
         }
         if (!srcProd.getUnit().equalsIgnoreCase(dstProd.getUnit())) {
             throw new IllegalArgumentException("Unit mismatch: '" + srcProd.getUnit() + "' vs '" + dstProd.getUnit() + "'.");
@@ -418,11 +418,11 @@ public class InventoryManager {
             throw new OutOfStockException(srcProd.getId(), quantity, srcProd.getStock());
         }
 
-        // Preserve source safety floor
-        int srcFloor = (int) Math.ceil(demandPredictor.calculateReorderPoint(srcProd));
+        // Preserve source safety buffer
+        int srcFloor = (int) Math.ceil(demandPredictor.calculateReorderLevel(srcProd));
         if (srcProd.getStock() - quantity < srcFloor) {
             throw new IllegalArgumentException(String.format(
-                    "Transfer rejected: %s must retain at least %d %s (ROP safety floor).",
+                    "Transfer rejected: %s must retain at least %d %s (minimum reorder level).",
                     srcOutlet.getName(), srcFloor, srcProd.getUnit()));
         }
 
@@ -437,7 +437,7 @@ public class InventoryManager {
 
         StockTransfer transfer = new StockTransfer(
                 srcOutlet.getBusinessId(), srcOutlet.getOutletCode(), dstOutlet.getOutletCode(),
-                srcProd.getSku(), srcProd.getName(), srcProd.getUnit(), quantity,
+                srcProd.getProductCode(), srcProd.getName(), srcProd.getUnit(), quantity,
                 srcBefore, srcAfter, dstBefore, dstAfter, note);
         transferHistory.add(0, transfer);
         logActivity(transfer.toString());
@@ -487,7 +487,7 @@ public class InventoryManager {
             int days = demandPredictor.estimateDaysUntilStockout(p);
             if (days <= 2) {
                 criticalAlerts.add(String.format("CRITICAL @%s: '%s' [%s] — %d %s left (%dd)!",
-                        p.getOutletCode(), p.getName(), p.getSku(), p.getStock(), p.getUnit(), days));
+                        p.getOutletCode(), p.getName(), p.getProductCode(), p.getStock(), p.getUnit(), days));
             }
         }
         return criticalAlerts;

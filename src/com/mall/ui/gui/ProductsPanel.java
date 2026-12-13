@@ -150,8 +150,8 @@ public class ProductsPanel extends JPanel {
             @Override public void actionPerformed(ActionEvent e) { handleUndoSale(); }
         });
 
-        JButton addProductBtn = Theme.createButton("+ Add SKU", Theme.GOLD);
-        addProductBtn.setToolTipText("Register a new catalog SKU");
+        JButton addProductBtn = Theme.createButton("+ Add Product", Theme.GOLD);
+        addProductBtn.setToolTipText("Add a new product");
         addProductBtn.addActionListener(new ActionListener() {
             @Override public void actionPerformed(ActionEvent e) {
                 InventoryDialogs.showAddProductDialog(ProductsPanel.this, mainFrame);
@@ -159,7 +159,7 @@ public class ProductsPanel extends JPanel {
         });
 
         JButton removeProductBtn = Theme.createButton("- Remove", Theme.RED_ALERT);
-        removeProductBtn.setToolTipText("Remove selected SKU (confirmation required)");
+        removeProductBtn.setToolTipText("Remove selected product (confirmation required)");
         removeProductBtn.addActionListener(new ActionListener() {
             @Override public void actionPerformed(ActionEvent e) { handleRemoveProduct(); }
         });
@@ -205,8 +205,8 @@ public class ProductsPanel extends JPanel {
 
         // 2. Center Area (CardLayout: Table vs Friendly Empty State)
         String[] columnNames = {
-            "ID", "Product Name", "Outlet / Category", "Price (INR)", "Stock",
-            "Stock Bar", "ADS", "Days Left", "Urgency", "Actions"
+            "Product ID", "Product Name", "Outlet / Category", "Price (INR)", "Stock",
+            "Stock Bar", "Avg/Day", "Days Left", "Urgency", "Actions"
         };
 
         tableModel = new DefaultTableModel(columnNames, 0) {
@@ -539,13 +539,13 @@ public class ProductsPanel extends JPanel {
 
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Permanently remove [" + pid + "] " + name + "?",
-                "Confirm SKU Deletion", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                "Confirm Product Deletion", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 
         if (confirm == JOptionPane.YES_OPTION) {
             try {
                 mainFrame.getInventoryManager().removeProduct(pid);
                 mainFrame.refreshAllPanels();
-                mainFrame.setStatusMessage("Removed SKU [" + pid + "] from catalog.");
+                mainFrame.setStatusMessage("Removed product [" + pid + "] from catalog.");
             } catch (ProductNotFoundException e) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Remove Error", JOptionPane.ERROR_MESSAGE);
             }

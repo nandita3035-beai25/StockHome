@@ -116,8 +116,8 @@
             <span class="hero-metric-lbl">Direct outlet stock transfers</span>
           </div>
           <div class="hero-metric">
-            <span class="hero-metric-val tabular" id="heroSkuCount">16 SKUs</span>
-            <span class="hero-metric-lbl">14-day demand &amp; ROP engine</span>
+            <span class="hero-metric-val tabular" id="heroSkuCount">16 Products</span>
+            <span class="hero-metric-lbl">14-day sales &amp; restock engine</span>
           </div>
         </div>
       </div>
@@ -267,7 +267,7 @@
                 <rect width="158" height="36" rx="8" fill="#FAF9F5" stroke="#8E7FA8" stroke-opacity="0.44"/>
                 <circle cx="14" cy="18" r="4.5" fill="#8E7FA8"/>
                 <text x="26" y="16" font-family="Manrope, sans-serif" font-size="11" font-weight="800" fill="#1D342C">UrbanWear Clothing</text>
-                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#645580">2 Outlets · Apparel SKUs</text>
+                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#645580">2 Outlets · Apparel &amp; Wear</text>
               </g>
             </g>
 
@@ -323,7 +323,7 @@
                 <rect width="168" height="36" rx="8" fill="#FAF9F5" stroke="#6F9AB8" stroke-opacity="0.45"/>
                 <circle cx="14" cy="18" r="4.5" fill="#6F9AB8"/>
                 <text x="26" y="16" font-family="Manrope, sans-serif" font-size="11" font-weight="800" fill="#1D342C">TechHub Electronics</text>
-                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#466D8A">1 Outlet · High-Value SKUs</text>
+                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#466D8A">1 Outlet · Devices &amp; Tech</text>
               </g>
             </g>
 
@@ -331,7 +331,7 @@
             <g transform="translate(30, 396)" filter="url(#archShadow)">
               <rect width="208" height="114" rx="12" fill="#FAF9F5" stroke="#6F9AB8" stroke-opacity="0.32"/>
               <rect x="0" y="0" width="208" height="4" rx="2" fill="#6F9AB8"/>
-              <text x="14" y="24" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#466D8A" letter-spacing="0.06em">LIVE DEPLETION CURVE</text>
+              <text x="14" y="24" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#466D8A" letter-spacing="0.06em">LIVE STOCK FORECAST</text>
               <text x="14" y="40" font-family="Manrope, sans-serif" font-size="13" font-weight="800" fill="#1D342C">MILK1L · FM-NORTH</text>
               <polyline points="16,84 44,74 72,78 100,66 128,58 156,64 188,46" fill="none" stroke="#C26B4D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
               <line x1="16" y1="68" x2="188" y2="68" stroke="#D9A74A" stroke-width="1.5" stroke-dasharray="4 3"/>
@@ -439,15 +439,15 @@
             <div class="arch-panel-head">
               <div>
                 <h3>Clear Demand Forecasting</h3>
-                <p>No black-box guesswork. Every stockout estimate is calculated directly from your 14-day sales history, seasonal multiplier, and product lead time.</p>
+                <p>No guesswork. Every stockout estimate is calculated directly from your 14-day sales history, demand multiplier, and product delivery time.</p>
               </div>
               <span class="arch-num">02</span>
             </div>
           </div>
           <div class="arch-visual-box" style="display:flex;flex-direction:column;gap:8px;">
-            <span class="formula-pill" style="border-color:rgba(111,154,184,0.45);color:#DCE9F2;">ADS = (Sum / Days) &times; Multiplier</span>
-            <span class="formula-pill" style="border-color:rgba(217,167,74,0.5);color:#FAF1DB;">Days Left = floor(Stock / ADS)</span>
-            <span class="formula-pill" style="border-color:rgba(194,107,77,0.5);color:#F9EAE4;">ROP = (ADS &times; LeadTime) + Safety</span>
+            <span class="formula-pill" style="border-color:rgba(111,154,184,0.45);color:#DCE9F2;">Avg Sales = (Total / Days) &times; Multiplier</span>
+            <span class="formula-pill" style="border-color:rgba(217,167,74,0.5);color:#FAF1DB;">Days Left = floor(Stock / Avg Sales)</span>
+            <span class="formula-pill" style="border-color:rgba(194,107,77,0.5);color:#F9EAE4;">Reorder Level = (Avg Sales &times; Delivery) + Safety</span>
           </div>
         </article>
 
@@ -484,7 +484,7 @@
             <div class="arch-panel-head">
               <div>
                 <h3>Smart Inter-Outlet Stock Transfers</h3>
-                <p>Before placing a costly supplier purchase order, StockHome detects sibling outlets of the same business holding surplus above their Reorder Point and simulates before/after coverage.</p>
+                <p>Before placing a new supplier order, StockHome checks if another outlet in the same business has extra stock above its Reorder Level and shows stock before and after transfer.</p>
               </div>
               <span class="arch-num tone-lavender">04</span>
             </div>
@@ -492,7 +492,7 @@
           <div class="arch-visual-box">
             <div class="transfer-route-viz" style="border:none;padding:4px 6px;">
               <div class="route-endpoint">
-                <span class="status-pill safe">Surplus Source</span>
+                <span class="status-pill safe">Extra Stock Outlet</span>
                 <strong>FreshMart Central</strong>
                 <span style="font-size:12px;color:var(--ink-muted);">185 packs &rarr; 121 packs</span>
               </div>
@@ -502,10 +502,10 @@
                   <line x1="4" y1="9" x2="100" y2="9" stroke="#C26B4D" stroke-width="2.5" stroke-dasharray="5 4" class="eco-flow-line"/>
                   <polygon points="98,4 108,9 98,14" fill="#645580"/>
                 </svg>
-                <span style="font-size:11px;color:var(--ink-muted);">Same SKU · MILK1L</span>
+                <span style="font-size:11px;color:var(--ink-muted);">Product ID · MILK1L</span>
               </div>
               <div class="route-endpoint dest">
-                <span class="status-pill critical">Rescued Outlet</span>
+                <span class="status-pill critical">Needs Stock</span>
                 <strong>FreshMart North</strong>
                 <span style="font-size:12px;color:var(--ink-muted);">22 packs &rarr; 86 packs</span>
               </div>
@@ -572,7 +572,7 @@
             </button>
             <button type="button" class="ws-nav-btn" data-view="replenishment">
               <svg class="ico" aria-hidden="true"><use href="#ico-reorder"/></svg>
-              <span>Stock Replenishment</span>
+              <span>Restock &amp; Transfers</span>
               <span class="nav-badge urgent" id="badgeReplenishment">0</span>
             </button>
           </div>
@@ -695,7 +695,7 @@
   <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="productModalTitle">Add Product SKU</h3>
+        <h3 id="productModalTitle">Add Product</h3>
         <button type="button" class="btn btn-ghost btn-icon" data-close-modal="productModal" aria-label="Close Product Dialog">
           <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
         </button>

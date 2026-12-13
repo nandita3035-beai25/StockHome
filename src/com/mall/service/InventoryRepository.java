@@ -75,7 +75,7 @@ public class InventoryRepository {
                         for (Product p : outlet.getAllProducts()) {
                             String type = (p instanceof PerishableProduct) ? "PERISHABLE" : "NON_PERISHABLE";
                             prodPs.setString(1, p.getId());
-                            prodPs.setString(2, p.getSku());
+                            prodPs.setString(2, p.getProductCode());
                             prodPs.setString(3, outlet.getOutletCode());
                             prodPs.setString(4, p.getName());
                             prodPs.setString(5, type);
@@ -284,7 +284,7 @@ public class InventoryRepository {
                 trPs.setString(1, transfer.getBusinessId());
                 trPs.setString(2, transfer.getSourceOutletCode());
                 trPs.setString(3, transfer.getDestOutletCode());
-                trPs.setString(4, transfer.getSku());
+                trPs.setString(4, transfer.getProductCode());
                 trPs.setString(5, transfer.getProductName());
                 trPs.setString(6, transfer.getUnit());
                 trPs.setInt(7, transfer.getQuantity());
@@ -344,7 +344,7 @@ public class InventoryRepository {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             String type = (p instanceof PerishableProduct) ? "PERISHABLE" : "NON_PERISHABLE";
             ps.setString(1, p.getId());
-            ps.setString(2, p.getSku());
+            ps.setString(2, p.getProductCode());
             ps.setString(3, outletCode);
             ps.setString(4, p.getName());
             ps.setString(5, type);

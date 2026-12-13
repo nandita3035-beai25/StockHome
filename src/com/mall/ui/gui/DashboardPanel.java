@@ -67,7 +67,7 @@ public class DashboardPanel extends JPanel {
         lblValWarning = new JLabel("0", SwingConstants.CENTER);
         lblValTodaysSales = new JLabel("0", SwingConstants.CENTER);
 
-        kpiRow.add(createKpiCard("TOTAL PRODUCTS", lblValProducts, Theme.TEAL, "Active catalog SKUs"));
+        kpiRow.add(createKpiCard("TOTAL PRODUCTS", lblValProducts, Theme.TEAL, "Products in selected view"));
         kpiRow.add(createKpiCard("CRITICAL ALERTS", lblValCritical, Theme.RED_ALERT, "Stockout in <= 2 days"));
         kpiRow.add(createKpiCard("WARNING BUFFER", lblValWarning, Theme.YELLOW_WARN, "Stockout in 3-5 days"));
         kpiRow.add(createKpiCard("TODAY'S SALES", lblValTodaysSales, Theme.INDIGO, "Units sold today"));

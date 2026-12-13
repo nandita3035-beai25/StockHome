@@ -111,7 +111,7 @@ public class BusinessNetworkPanel extends JPanel {
 
         // 3. Transfers Split (Recommendations + History)
         recModel = new DefaultTableModel(new String[]{
-            "Business", "Source Outlet", "Dest Outlet", "SKU / Product", "Transfer Qty", "Dest Days (Before -> After)", "Reason"
+            "Business", "From Outlet", "To Outlet", "Product", "Transfer Qty", "Days Left (Before -> After)", "Reason"
         }, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -122,14 +122,14 @@ public class BusinessNetworkPanel extends JPanel {
 
         JPanel recWrap = Theme.createCard();
         recWrap.setLayout(new BorderLayout(0, 6));
-        JLabel recTitle = new JLabel("RECOMMENDED INTER-OUTLET TRANSFERS (SURPLUS -> DEFICIT)");
+        JLabel recTitle = new JLabel("RECOMMENDED STOCK TRANSFERS (EXTRA STOCK -> LOW STOCK)");
         recTitle.setFont(Theme.FONT_BODY_BOLD);
         recTitle.setForeground(Theme.titleAccent());
         recWrap.add(recTitle, BorderLayout.NORTH);
         recWrap.add(recScroll, BorderLayout.CENTER);
 
         histModel = new DefaultTableModel(new String[]{
-            "ID", "From -> To", "SKU", "Product", "Qty", "Source After", "Dest After", "Time"
+            "Transfer ID", "From -> To", "Product ID", "Product", "Qty", "From Stock After", "To Stock After", "Time"
         }, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -140,7 +140,7 @@ public class BusinessNetworkPanel extends JPanel {
 
         JPanel histWrap = Theme.createCard();
         histWrap.setLayout(new BorderLayout(0, 6));
-        JLabel histTitle = new JLabel("COMPLETED TRANSFER LEDGER (SEPARATE FROM CUSTOMER SALES)");
+        JLabel histTitle = new JLabel("COMPLETED TRANSFER HISTORY (SEPARATE FROM CUSTOMER SALES)");
         histTitle.setFont(Theme.FONT_BODY_BOLD);
         histTitle.setForeground(Theme.accentText());
         histWrap.add(histTitle, BorderLayout.NORTH);
@@ -173,7 +173,7 @@ public class BusinessNetworkPanel extends JPanel {
         TransferRecommendation rec = currentRecommendations.get(row);
         int confirm = JOptionPane.showConfirmDialog(this,
                 "Transfer " + rec.getRecommendedQuantity() + " " + rec.getSourceProduct().getUnit()
-                        + " of [" + rec.getSourceProduct().getSku() + "] " + rec.getSourceProduct().getName() + "\n"
+                        + " of [" + rec.getSourceProduct().getProductCode() + "] " + rec.getSourceProduct().getName() + "\n"
                         + "From: " + rec.getSourceOutlet().getName() + " (Stock: " + rec.getSourceProduct().getStock() + ")\n"
                         + "To:   " + rec.getDestOutlet().getName() + " (Stock: " + rec.getDestProduct().getStock() + ")",
                 "Confirm Smart Stock Transfer", JOptionPane.YES_NO_OPTION);
@@ -233,7 +233,7 @@ public class BusinessNetworkPanel extends JPanel {
                 Color ohCol = oh == UrgencyLevel.CRITICAL ? Theme.RED_ALERT
                         : (oh == UrgencyLevel.WARNING ? Theme.YELLOW_WARN : Theme.GREEN_SAFE);
 
-                JButton outRow = new JButton(String.format("%s — %d SKUs | %d units [%s]",
+                JButton outRow = new JButton(String.format("%s — %d Products | %d units [%s]",
                         outlet.getName(), outlet.getProductCount(), outlet.getTotalStockCount(), oh.getLabel()));
                 outRow.setHorizontalAlignment(SwingConstants.LEFT);
                 outRow.setFont(Theme.FONT_SMALL);
@@ -266,7 +266,7 @@ public class BusinessNetworkPanel extends JPanel {
                 r.getBusiness().getName(),
                 r.getSourceOutlet().getName() + " (" + r.getSourceProduct().getStock() + ")",
                 r.getDestOutlet().getName() + " (" + r.getDestProduct().getStock() + ")",
-                "[" + r.getSourceProduct().getSku() + "] " + r.getSourceProduct().getName(),
+                "[" + r.getSourceProduct().getProductCode() + "] " + r.getSourceProduct().getName(),
                 r.getRecommendedQuantity() + " " + r.getSourceProduct().getUnit(),
                 r.getDestDaysBefore() + "d -> " + r.getDestDaysAfter() + "d",
                 r.getReason()
@@ -279,7 +279,7 @@ public class BusinessNetworkPanel extends JPanel {
             histModel.addRow(new Object[]{
                 "#" + st.getTransferId(),
                 st.getSourceOutletCode() + " -> " + st.getDestOutletCode(),
-                st.getSku(),
+                st.getProductCode(),
                 st.getProductName(),
                 st.getQuantity() + " " + st.getUnit(),
                 st.getSourceStockBefore() + " -> " + st.getSourceStockAfter(),

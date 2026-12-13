@@ -15,7 +15,7 @@ public class StockTransfer {
     private final String businessId;
     private final String sourceOutletCode;
     private final String destOutletCode;
-    private final String sku;
+    private final String productCode;
     private final String productName;
     private final String unit;
     private final int quantity;
@@ -27,14 +27,14 @@ public class StockTransfer {
     private final long timestamp;
 
     public StockTransfer(String businessId, String sourceOutletCode, String destOutletCode,
-                         String sku, String productName, String unit, int quantity,
+                         String productCode, String productName, String unit, int quantity,
                          int sourceStockBefore, int sourceStockAfter,
                          int destStockBefore, int destStockAfter, String note) {
         this.transferId = ++transferSequence;
         this.businessId = businessId;
         this.sourceOutletCode = sourceOutletCode;
         this.destOutletCode = destOutletCode;
-        this.sku = sku;
+        this.productCode = productCode;
         this.productName = productName;
         this.unit = unit;
         this.quantity = quantity;
@@ -62,8 +62,8 @@ public class StockTransfer {
         return destOutletCode;
     }
 
-    public String getSku() {
-        return sku;
+    public String getProductCode() {
+        return productCode;
     }
 
     public String getProductName() {
@@ -109,7 +109,7 @@ public class StockTransfer {
     @Override
     public String toString() {
         return String.format("Transfer #%d: %d %s of [%s] %s (%s -> %s) | Src: %d->%d, Dst: %d->%d",
-                transferId, quantity, unit, sku, productName, sourceOutletCode, destOutletCode,
+                transferId, quantity, unit, productCode, productName, sourceOutletCode, destOutletCode,
                 sourceStockBefore, sourceStockAfter, destStockBefore, destStockAfter);
     }
 }
