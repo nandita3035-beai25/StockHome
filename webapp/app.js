@@ -484,6 +484,195 @@
   }
 
   // =========================================================================
+  // 4. MUTATION ACTIONS (SALES, UNDO, RESTOCK, NEXT DAY, TRANSFERS, CRUD)
+  // =========================================================================
+
+  function recordSale(productId, quantity, note = 'Counter sale') {
+    const store = activeStore();
+    const qty = parseInt(quantity, 10);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      showToast('Quantity must be a positive whole number.', 'error');
+      return false;
+    }
+    const prod = store.products.find(p => p.id === productId);
+    if (!prod) {
+      showToast('Product not found.', 'error');
+      return false;
+    }
+    if (prod.stock < qty) {
+      showToast(`Insufficient stock at ${prod.outletCode}. Only ${prod.stock} ${prod.unit} available.`, 'error');
+      return false;
+    }
+
+    prod.stock -= qty;
+    prod.todaysSales = (prod.todaysSales || 0) + qty;
+    const txId = store.txCounter++;
+    const tx = {
+      id: txId,
+      productId: prod.id,
+      outletCode: prod.outletCode,
+      sku: prod.sku,
+      name: prod.name,
+      actionType: 'SALE',
+      quantity: qty,
+      amount: qty * prod.price,
+      note: note.trim() || `Sale #${txId}`,
+      timestamp: `Day ${store.currentDay}`
+    };
+    store.transactions.unshift(tx);
+    store.undoStack.push({ txId, productId: prod.id, quantity: qty });
+    if (store.undoStack.length > 20) store.undoStack.shift();
+
+    persistActiveStore();
+    playChime(587);
+    showToast(`Sold ${qty} ${prod.unit} of ${prod.name}. Stock left: ${prod.stock}.`, 'success');
+    refreshWorkspace();
+    return true;
+  }
+
+  function undoLastSale() {
+    const store = activeStore();
+    if (!store.undoStack.length) {
+      showToast('Undo stack is empty — no recent sales to revert.', 'warning');
+      return false;
+    }
+    const last = store.undoStack.pop();
+    const prod = store.products.find(p => p.id === last.productId);
+    if (!prod) {
+      showToast('Product from last sale no longer exists.', 'error');
+      return false;
+    }
+    prod.stock += last.quantity;
+    prod.todaysSales = Math.max(0, (prod.todaysSales || 0) - last.quantity);
+    store.transactions.unshift({
+      id: store.txCounter++,
+      productId: prod.id,
+      outletCode: prod.outletCode,
+      sku: prod.sku,
+      name: prod.name,
+      actionType: 'UNDO',
+      quantity: last.quantity,
+      amount: 0,
+      note: `Reverted Sale #${last.txId}`,
+      timestamp: `Day ${store.currentDay}`
+    });
+
+    persistActiveStore();
+    playChime(440);
+    showToast(`Undid sale of ${last.quantity} ${prod.unit} for ${prod.name}.`, 'info');
+    refreshWorkspace();
+    return true;
+  }
+
+  function restockProduct(productId, quantity, note = 'Supplier replenishment') {
+    const store = activeStore();
+    const qty = parseInt(quantity, 10);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      showToast('Restock quantity must be greater than zero.', 'error');
+      return false;
+    }
+    const prod = store.products.find(p => p.id === productId);
+    if (!prod) return false;
+    prod.stock += qty;
+    store.transactions.unshift({
+      id: store.txCounter++,
+      productId: prod.id,
+      outletCode: prod.outletCode,
+      sku: prod.sku,
+      name: prod.name,
+      actionType: 'RESTOCK',
+      quantity: qty,
+      amount: 0,
+      note: note.trim() || `Restock +${qty}`,
+      timestamp: `Day ${store.currentDay}`
+    });
+    persistActiveStore();
+    playChime(659);
+    showToast(`Restocked +${qty} ${prod.unit} to ${prod.name} (${prod.outletCode}).`, 'success');
+    refreshWorkspace();
+    return true;
+  }
+
+  function advanceNextDay() {
+    const store = activeStore();
+    let totalSold = 0;
+    for (const p of store.products) {
+      const sold = p.todaysSales || 0;
+      totalSold += sold;
+      p.history.push(sold);
+      while (p.history.length > 14) p.history.shift();
+      p.todaysSales = 0;
+    }
+    store.currentDay += 1;
+    persistActiveStore();
+    playChime(523);
+    showToast(`Day closed (${totalSold} units rolled into 14-day history). Now on Day ${store.currentDay}.`, 'info');
+    refreshWorkspace();
+  }
+
+  function executeStockTransfer(srcProdId, dstProdId, quantity, note = 'Smart rebalance') {
+    const store = activeStore();
+    const qty = parseInt(quantity, 10);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      showToast('Transfer quantity must be positive.', 'error');
+      return false;
+    }
+    const src = store.products.find(p => p.id === srcProdId);
+    const dst = store.products.find(p => p.id === dstProdId);
+    if (!src || !dst) {
+      showToast('Source or destination SKU not found.', 'error');
+      return false;
+    }
+    if (src.outletCode === dst.outletCode) {
+      showToast('Source and destination outlets must be different.', 'error');
+      return false;
+    }
+    const srcOutlet = store.outlets.find(o => o.outletCode === src.outletCode);
+    const dstOutlet = store.outlets.find(o => o.outletCode === dst.outletCode);
+    if (!srcOutlet || !dstOutlet || srcOutlet.businessId !== dstOutlet.businessId) {
+      showToast('Transfers are only permitted between outlets of the same business.', 'error');
+      return false;
+    }
+    if (src.sku.toUpperCase() !== dst.sku.toUpperCase() || src.unit.toLowerCase() !== dst.unit.toLowerCase()) {
+      showToast('SKU and unit must match across both outlets.', 'error');
+      return false;
+    }
+    const srcFloor = Math.ceil(calculateReorderPoint(src));
+    if (src.stock - qty < srcFloor) {
+      showToast(`Transfer rejected: ${srcOutlet.name} must retain at least ${srcFloor} ${src.unit} (ROP safety floor).`, 'error');
+      return false;
+    }
+
+    const srcBefore = src.stock;
+    const dstBefore = dst.stock;
+    src.stock -= qty;
+    dst.stock += qty;
+
+    store.transfers.unshift({
+      id: store.txCounter++,
+      businessId: srcOutlet.businessId,
+      sourceOutletCode: srcOutlet.outletCode,
+      destOutletCode: dstOutlet.outletCode,
+      sku: src.sku,
+      productName: src.name,
+      unit: src.unit,
+      quantity: qty,
+      srcBefore,
+      srcAfter: src.stock,
+      dstBefore,
+      dstAfter: dst.stock,
+      note: note.trim() || 'Smart stock rebalance',
+      timestamp: `Day ${store.currentDay}`
+    });
+
+    persistActiveStore();
+    playChime(784);
+    showToast(`Transferred ${qty} ${src.unit} of ${src.name}: ${srcOutlet.outletCode} → ${dstOutlet.outletCode}.`, 'success');
+    refreshWorkspace();
+    return true;
+  }
+
+  // =========================================================================
   // 5. VISUAL HELPERS, AUDIO, TOASTS, ILLUSTRATIONS & CHARTS
   // =========================================================================
 
@@ -1159,6 +1348,261 @@
   }
 
   // =========================================================================
+  // 10. VIEW 4: INVENTORY (THUMBNAILS, SEARCH, FILTERS, FULL CRUD)
+  // =========================================================================
+
+  function getFilteredInventory(scoped) {
+    const filtered = scoped.filter(p => {
+      const q = appState.inventorySearch.trim().toLowerCase();
+      if (q) {
+        const hay = `${p.name} ${p.id} ${p.sku} ${p.category} ${p.outletCode}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (appState.inventoryCategory !== 'ALL' && p.category !== appState.inventoryCategory) return false;
+      if (appState.inventoryType !== 'ALL' && p.productType !== appState.inventoryType) return false;
+      if (appState.inventoryUrgency !== 'ALL') {
+        const u = determineUrgency(estimateDaysUntilStockout(p));
+        if (u !== appState.inventoryUrgency) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (appState.inventorySort === 'stockAsc') return a.stock - b.stock;
+      if (appState.inventorySort === 'nameAsc') return a.name.localeCompare(b.name);
+      if (appState.inventorySort === 'adsDesc') return calculateAverageDailySales(b) - calculateAverageDailySales(a);
+      const da = estimateDaysUntilStockout(a);
+      const db = estimateDaysUntilStockout(b);
+      return da - db;
+    });
+    return filtered;
+  }
+
+  function buildInventoryTableHtml(filtered) {
+    if (filtered.length === 0) {
+      return `<div class="empty-state"><h4>No matching products</h4><p>Adjust your search filters or add a new SKU to the selected outlet.</p></div>`;
+    }
+    const rowsHtml = filtered.map(p => {
+      const ev = evaluateReorder(p);
+      const pct = ev.rop > 0 ? Math.min(100, Math.round((p.stock / (ev.rop * 1.6)) * 100)) : 100;
+      const barColor = ev.urgency === 'CRITICAL' ? 'var(--crit-text)' : (ev.urgency === 'WARNING' ? 'var(--warn-text)' : 'var(--forest)');
+      return `
+        <tr>
+          <td>
+            <div class="prod-cell">
+              <div class="prod-thumb">${productThumbSvg(p)}</div>
+              <div>
+                <div class="prod-title">${esc(p.name)}</div>
+                <div class="prod-meta">${esc(p.id)} · ${esc(p.sku)}</div>
+              </div>
+            </div>
+          </td>
+          <td class="nowrap"><span class="status-pill neutral">${esc(p.outletCode)}</span></td>
+          <td class="nowrap">${p.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perish.'}</td>
+          <td class="tabular nowrap">${formatINR(p.price)}</td>
+          <td class="nowrap">
+            <div class="tabular" style="font-weight:700;">${p.stock} ${esc(p.unit)}</div>
+            <div style="width:72px;height:5px;background:rgba(41,72,61,0.1);border-radius:99px;overflow:hidden;margin-top:4px;">
+              <div style="width:${pct}%;height:100%;background:${barColor};"></div>
+            </div>
+          </td>
+          <td class="tabular nowrap">${ev.ads.toFixed(1)}/d</td>
+          <td class="tabular nowrap">${ev.daysLeft >= 999 ? '∞' : ev.daysLeft + 'd'}</td>
+          <td class="nowrap">${statusPillHtml(ev.urgency)}</td>
+          <td class="nowrap">
+            <div class="row-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-quick-sale="${esc(p.id)}" title="Record Sale">Sell</button>
+              <button type="button" class="btn btn-primary btn-sm" data-quick-restock="${esc(p.id)}" data-suggest="${Math.max(10, ev.suggestedQty)}" title="Restock">+Stock</button>
+              <button type="button" class="btn btn-ghost btn-icon" data-edit-product="${esc(p.id)}" aria-label="Edit ${esc(p.name)}"><svg class="ico ico-sm"><use href="#ico-edit"/></svg></button>
+              <button type="button" class="btn btn-ghost btn-icon" data-del-product="${esc(p.id)}" aria-label="Delete ${esc(p.name)}" style="color:var(--crit-text);"><svg class="ico ico-sm"><use href="#ico-trash"/></svg></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    return `<div class="table-wrap">
+      <table class="data-table compact">
+        <thead>
+          <tr><th>Product</th><th>Outlet</th><th>Type</th><th>Price</th><th>Stock vs ROP</th><th>ADS</th><th>Left</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+  }
+
+  function updateInventoryTableOnly() {
+    const scoped = getScopedProducts();
+    const filtered = getFilteredInventory(scoped);
+    const wrap = document.getElementById('inventoryTableSection');
+    const badge = document.getElementById('inventoryCountBadge');
+    if (wrap) wrap.innerHTML = buildInventoryTableHtml(filtered);
+    if (badge) badge.textContent = `${filtered.length} of ${scoped.length} SKUs`;
+  }
+
+  function renderInventory() {
+    const container = document.getElementById('view-inventory');
+    const store = activeStore();
+    if (store.businesses.length === 0) {
+      container.innerHTML = renderEmptyCustomState();
+      return;
+    }
+
+    const scoped = getScopedProducts();
+    const categories = Array.from(new Set(scoped.map(p => p.category))).sort();
+    const filtered = getFilteredInventory(scoped);
+
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">Multi-Outlet Catalog</span>
+          <h2 id="hInventory">Inventory</h2>
+          <p>Searchable SKU catalog with product thumbnails, ROP progress indicators, and full CRUD controls.</p>
+        </div>
+        <div class="view-head-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddProduct">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
+            <span>Add Product SKU</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-search"/></svg>
+              <input type="search" id="invSearchInput" class="input" placeholder="Search name, SKU, ID, outlet..." value="${esc(appState.inventorySearch)}" aria-label="Search inventory">
+            </div>
+            <select id="invCategoryFilter" class="select" style="width:auto;min-width:140px;" aria-label="Filter by category">
+              <option value="ALL">All Categories</option>
+              ${categories.map(c => `<option value="${esc(c)}" ${appState.inventoryCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+            <select id="invTypeFilter" class="select" style="width:auto;" aria-label="Filter by product type">
+              <option value="ALL" ${appState.inventoryType === 'ALL' ? 'selected' : ''}>All Types</option>
+              <option value="PERISHABLE" ${appState.inventoryType === 'PERISHABLE' ? 'selected' : ''}>Perishable</option>
+              <option value="NON_PERISHABLE" ${appState.inventoryType === 'NON_PERISHABLE' ? 'selected' : ''}>Non-Perishable</option>
+            </select>
+            <select id="invUrgencyFilter" class="select" style="width:auto;" aria-label="Filter by urgency">
+              <option value="ALL" ${appState.inventoryUrgency === 'ALL' ? 'selected' : ''}>All Urgency</option>
+              <option value="CRITICAL" ${appState.inventoryUrgency === 'CRITICAL' ? 'selected' : ''}>Critical (&le;2d)</option>
+              <option value="WARNING" ${appState.inventoryUrgency === 'WARNING' ? 'selected' : ''}>Warning (3–5d)</option>
+              <option value="SAFE" ${appState.inventoryUrgency === 'SAFE' ? 'selected' : ''}>Safe (&gt;5d)</option>
+            </select>
+            <select id="invSortSelect" class="select" style="width:auto;" aria-label="Sort products">
+              <option value="urgency" ${appState.inventorySort === 'urgency' ? 'selected' : ''}>Sort: Days Left</option>
+              <option value="stockAsc" ${appState.inventorySort === 'stockAsc' ? 'selected' : ''}>Sort: Lowest Stock</option>
+              <option value="adsDesc" ${appState.inventorySort === 'adsDesc' ? 'selected' : ''}>Sort: Fastest Selling</option>
+              <option value="nameAsc" ${appState.inventorySort === 'nameAsc' ? 'selected' : ''}>Sort: Name A–Z</option>
+            </select>
+          </div>
+          <span class="status-pill neutral tabular" id="inventoryCountBadge">${filtered.length} of ${scoped.length} SKUs</span>
+        </div>
+
+        <div id="inventoryTableSection">${buildInventoryTableHtml(filtered)}</div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 11. VIEW 5: SALES & TRANSACTIONS
+  // =========================================================================
+
+  function renderSales() {
+    const container = document.getElementById('view-sales');
+    const store = activeStore();
+    if (store.businesses.length === 0) {
+      container.innerHTML = renderEmptyCustomState();
+      return;
+    }
+
+    const scoped = getScopedProducts();
+    const scopedIds = new Set(scoped.map(p => p.id));
+    const txs = store.transactions.filter(t => scopedIds.has(t.productId) || appState.selectedBusinessId === 'ALL');
+
+    const txRows = txs.slice(0, 40).map(t => {
+      const badgeCls = t.actionType === 'SALE' ? 'safe' : (t.actionType === 'RESTOCK' ? 'neutral' : 'warning');
+      return `
+        <tr>
+          <td class="tabular">#${t.id}</td>
+          <td>${esc(t.timestamp)}</td>
+          <td><span class="status-pill ${badgeCls}">${esc(t.actionType)}</span></td>
+          <td><strong>${esc(t.name)}</strong><div class="prod-meta">${esc(t.outletCode)} · ${esc(t.sku)}</div></td>
+          <td class="tabular">${t.quantity}</td>
+          <td class="tabular">${t.amount ? formatINR(t.amount) : '—'}</td>
+          <td>${esc(t.note)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">Point-of-Sale &amp; Day Rollover</span>
+          <h2 id="hSales">Sales &amp; Transactions</h2>
+          <p>Record customer sales, revert mistakes via LIFO Undo Stack (${store.undoStack.length}/20), or close the day.</p>
+        </div>
+        <div class="view-head-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSalesUndo" ${store.undoStack.length === 0 ? 'disabled' : ''}>
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"/></svg>
+            <span>Undo Last Sale (${store.undoStack.length})</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnSalesCloseDay">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
+            <span>Close Day ${store.currentDay}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card span-5">
+          <div class="panel-head">
+            <div>
+              <h3>Record Customer Sale</h3>
+              <p class="panel-sub">Deducts shelf stock and increments today's counter</p>
+            </div>
+          </div>
+          ${scoped.length === 0
+            ? `<div class="empty-state"><p>No SKUs available in this outlet scope.</p></div>`
+            : `<form id="salesRecordForm" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="field">
+                  <label for="saleProdSelect">Product &amp; Outlet</label>
+                  <select id="saleProdSelect" class="select">
+                    ${scoped.map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.outletCode)} (${p.stock} ${esc(p.unit)} left · ${formatINR(p.price)})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="saleQtyInput">Units Sold</label>
+                  <input type="number" id="saleQtyInput" class="input" min="1" value="1" required>
+                </div>
+                <div class="field">
+                  <label for="saleNoteInput">Order / Counter Note</label>
+                  <input type="text" id="saleNoteInput" class="input" placeholder="e.g., Walk-in billing #104">
+                </div>
+                <button type="submit" class="btn btn-primary">Record Sale &amp; Update Inventory</button>
+              </form>`}
+        </div>
+
+        <div class="bento-card span-7">
+          <div class="panel-head">
+            <div>
+              <h3>Transaction Ledger</h3>
+              <p class="panel-sub">Automatic audit trail of SALE, RESTOCK, and UNDO events</p>
+            </div>
+            <span class="status-pill neutral tabular">${txs.length} entries</span>
+          </div>
+          ${txs.length === 0
+            ? `<div class="empty-state"><p>No transactions recorded yet.</p></div>`
+            : `<div class="table-wrap"><table class="data-table">
+                <thead><tr><th>ID</th><th>When</th><th>Type</th><th>Item</th><th>Qty</th><th>Revenue</th><th>Note</th></tr></thead>
+                <tbody>${txRows}</tbody>
+              </table></div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
   // 17. MULTI-STEP BUSINESS ONBOARDING WIZARD
   // =========================================================================
 
@@ -1409,6 +1853,96 @@
     openModal('outletModal');
   }
 
+  function openProductModal(editId = null) {
+    const store = activeStore();
+    const editing = editId ? store.products.find(p => p.id === editId) : null;
+    const scopedOuts = getScopedOutlets();
+    const defaultOut = editing ? editing.outletCode : (appState.selectedOutletCode !== 'ALL' ? appState.selectedOutletCode : (scopedOuts[0]?.outletCode || store.outlets[0]?.outletCode || ''));
+
+    document.getElementById('productModalTitle').textContent = editing ? `Edit ${editing.name}` : 'Add Product SKU';
+    document.getElementById('productModalBody').innerHTML = `
+      <input type="hidden" id="pmEditId" value="${esc(editing ? editing.id : '')}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field">
+          <label for="pmOutlet">Outlet *</label>
+          <select id="pmOutlet" class="select" ${editing ? 'disabled' : ''}>
+            ${store.outlets.map(o => `<option value="${esc(o.outletCode)}" ${o.outletCode === defaultOut ? 'selected' : ''}>${esc(o.name)} (${esc(o.outletCode)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="pmSku">Shared SKU Code *</label>
+          <input type="text" id="pmSku" class="input" placeholder="e.g., MILK1L" value="${esc(editing ? editing.sku : '')}" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pmName">Product Name *</label>
+        <input type="text" id="pmName" class="input" placeholder="e.g., Farm Fresh A2 Milk" value="${esc(editing ? editing.name : '')}" required>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div class="field">
+          <label for="pmType">Product Type</label>
+          <select id="pmType" class="select">
+            <option value="PERISHABLE" ${editing?.productType === 'PERISHABLE' ? 'selected' : ''}>Perishable (2d lead)</option>
+            <option value="NON_PERISHABLE" ${!editing || editing.productType === 'NON_PERISHABLE' ? 'selected' : ''}>Non-Perishable (5d lead)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pmCategory">Category *</label>
+          <input type="text" id="pmCategory" class="input" placeholder="Dairy / Apparel" value="${esc(editing ? editing.category : 'General')}" required>
+        </div>
+        <div class="field">
+          <label for="pmUnit">Unit</label>
+          <input type="text" id="pmUnit" class="input" placeholder="pcs / pack / kg" value="${esc(editing ? editing.unit : 'pcs')}" required>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field">
+          <label for="pmPrice">Price (INR) *</label>
+          <input type="number" id="pmPrice" class="input" min="1" step="0.01" value="${editing ? editing.price : 299}" required>
+        </div>
+        <div class="field">
+          <label for="pmStock">Current Stock *</label>
+          <input type="number" id="pmStock" class="input" min="0" value="${editing ? editing.stock : 40}" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pmNote">Attribute Note (Size / Expiry / Brand)</label>
+        <input type="text" id="pmNote" class="input" value="${esc(editing ? editing.attributeNote : '')}">
+      </div>
+      ${!editing ? `
+        <div class="field">
+          <label for="pmSeedAvg">Initial Daily Demand Estimate (for 14-day seed, 0 for New Arrival)</label>
+          <input type="number" id="pmSeedAvg" class="input" min="0" value="6">
+        </div>
+      ` : ''}
+    `;
+    openModal('productModal');
+  }
+
+  function openStockActionModal(mode, productId, suggestedQty = 10) {
+    const prod = activeStore().products.find(p => p.id === productId);
+    if (!prod) return;
+    document.getElementById('stockActionTitle').textContent = mode === 'sale' ? `Sell: ${prod.name}` : `Restock: ${prod.name}`;
+    document.getElementById('stockActionSubmitBtn').textContent = mode === 'sale' ? 'Confirm Sale' : 'Confirm Restock';
+    document.getElementById('stockActionBody').innerHTML = `
+      <input type="hidden" id="saMode" value="${mode}">
+      <input type="hidden" id="saProdId" value="${esc(prod.id)}">
+      <div style="font-size:13px;color:var(--ink-secondary);">
+        Outlet: <strong>${esc(prod.outletCode)}</strong> · Current Stock: <strong class="tabular">${prod.stock} ${esc(prod.unit)}</strong>
+      </div>
+      <div class="field">
+        <label for="saQty">Quantity (${esc(prod.unit)})</label>
+        <input type="number" id="saQty" class="input" min="1" ${mode === 'sale' ? `max="${Math.max(1, prod.stock)}"` : ''} value="${mode === 'sale' ? 1 : Math.max(1, suggestedQty)}" required>
+      </div>
+      <div class="field">
+        <label for="saNote">Note</label>
+        <input type="text" id="saNote" class="input" value="${mode === 'sale' ? 'Quick counter sale' : 'Reorder replenishment'}">
+      </div>
+    `;
+    openModal('stockActionModal');
+  }
+
+  // =========================================================================
   // 19. LANDING ECOSYSTEM PARALLAX, REVEAL & EVENT WIRING
   // =========================================================================
 

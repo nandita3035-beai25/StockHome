@@ -724,6 +724,44 @@
     </div>
   </div>
 
+  <!-- Product Add/Edit Modal -->
+  <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="productModalTitle">Add Product SKU</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="productModal" aria-label="Close Product Dialog">
+          <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
+        </button>
+      </div>
+      <form id="productForm">
+        <div class="modal-body" id="productModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="productModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="productSubmitBtn">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Sale / Restock Modal -->
+  <div id="stockActionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stockActionTitle">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="stockActionTitle">Restock Product</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="stockActionModal" aria-label="Close Dialog">
+          <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
+        </button>
+      </div>
+      <form id="stockActionForm">
+        <div class="modal-body" id="stockActionBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="stockActionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="stockActionSubmitBtn">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirmation Modal -->
   <div id="confirmModal" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-dialog modal-sm">
