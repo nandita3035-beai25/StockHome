@@ -1603,6 +1603,207 @@
   }
 
   // =========================================================================
+  // 12. VIEW 6: DEMAND PREDICTOR (FLAGSHIP INTERACTIVE FORECASTING STUDIO)
+  // =========================================================================
+
+  function renderPredictor() {
+    const container = document.getElementById('view-predictor');
+    const store = activeStore();
+    if (store.businesses.length === 0) {
+      container.innerHTML = renderEmptyCustomState();
+      return;
+    }
+
+    const scoped = getScopedProducts();
+    if (scoped.length === 0) {
+      container.innerHTML = `<div class="empty-state"><h4>No products in scope</h4><p>Select another business/outlet or add a product in Inventory.</p></div>`;
+      return;
+    }
+
+    if (!appState.predictorProductId || !scoped.some(p => p.id === appState.predictorProductId)) {
+      appState.predictorProductId = scoped[0].id;
+    }
+
+    const prod = scoped.find(p => p.id === appState.predictorProductId);
+    const ev = evaluateReorder(prod);
+    const baseAds = ev.recordedDays > 0 ? ev.totalHist / ev.recordedDays : 0;
+
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">Flagship Forecasting Studio</span>
+          <h2 id="hPredictor">Demand Predictor</h2>
+          <p>Simulate demand spikes, inspect projected stock depletion to exact stockout dates, and audit every formula step.</p>
+        </div>
+        <div class="view-head-actions">
+          ${statusPillHtml(ev.urgency)}
+        </div>
+      </div>
+
+      <div class="predictor-layout">
+        <!-- Controls & Calculation Breakdown -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="panel-card" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="field">
+              <label for="predictorProdSelect">Inspect SKU</label>
+              <select id="predictorProdSelect" class="select">
+                ${scoped.map(p => `<option value="${esc(p.id)}" ${p.id === prod.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.outletCode)})</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="slider-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <label for="predictorMultSlider" style="font-size:12.5px;font-weight:700;color:var(--forest-deep);">Demand Surge Multiplier</label>
+                <strong class="tabular" id="predictorMultLabel" style="color:var(--forest);font-size:14px;">${store.demandMultiplier.toFixed(2)}x</strong>
+              </div>
+              <input type="range" id="predictorMultSlider" class="range-slider" min="50" max="250" step="5" value="${Math.round(store.demandMultiplier * 100)}">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+                ${[0.75, 1.0, 1.35, 1.75].map(m => `
+                  <button type="button" class="btn btn-secondary btn-sm" data-set-mult="${m}">${m.toFixed(2)}x</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="background:var(--forest);color:var(--ivory-pure);border-radius:var(--radius-sm);padding:16px;">
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);font-weight:700;">Estimated Stockout Date</div>
+              <div style="font-family:var(--font-display);font-size:22px;font-weight:800;margin:4px 0;">${esc(formatCalendarDate(ev.daysLeft))}</div>
+              <div style="font-size:12.5px;color:var(--mist);">${ev.daysLeft >= 999 ? 'Zero historical demand recorded' : `${ev.daysLeft} day(s) remaining at ${ev.ads.toFixed(2)} ${esc(prod.unit)}/day`}</div>
+            </div>
+
+            <div class="calc-steps-box">
+              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--forest);">Formula Audit (Java Parity)</strong>
+              <div class="calc-step-line"><span>1. Base Average (${ev.totalHist} / ${ev.recordedDays || 0}d)</span><strong class="tabular">${baseAds.toFixed(2)}/d</strong></div>
+              <div class="calc-step-line"><span>2. Active ADS (&times; ${store.demandMultiplier.toFixed(2)})</span><strong class="tabular">${ev.ads.toFixed(2)}/d</strong></div>
+              <div class="calc-step-line"><span>3. Lead Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
+              <div class="calc-step-line"><span>4. Safety Stock Buffer</span><strong class="tabular">${ev.safetyStock} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>5. Reorder Point (ROP)</span><strong class="tabular">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>6. Suggested Restock</span><strong class="tabular" style="color:var(--forest);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
+            </div>
+
+            ${ev.suggestedQty > 0
+              ? `<button type="button" class="btn btn-primary" data-quick-restock="${esc(prod.id)}" data-suggest="${ev.suggestedQty}">Order Suggested +${ev.suggestedQty} ${esc(prod.unit)}</button>`
+              : ''}
+          </div>
+        </div>
+
+        <!-- Dual Interactive Forecast Charts -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Projected Stock Depletion Trajectory</h3>
+                <p class="panel-sub">Simulated shelf balance over the next 14 days against Reorder Point (${ev.rop.toFixed(1)} ${esc(prod.unit)})</p>
+              </div>
+              <span class="status-pill neutral tabular">Current: ${prod.stock} ${esc(prod.unit)}</span>
+            </div>
+            <div>${buildDepletionProjectionSvg(prod, ev)}</div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>14-Day Historical Sales Velocity</h3>
+                <p class="panel-sub">Recorded daily units sold compared to active ADS (${ev.ads.toFixed(2)}/day)</p>
+              </div>
+              <span class="status-pill neutral tabular">${ev.recordedDays} Recorded Days</span>
+            </div>
+            <div>${buildProductHistorySvg(prod, ev)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildDepletionProjectionSvg(prod, ev) {
+    const days = 14;
+    const pts = [];
+    let bal = prod.stock;
+    for (let d = 0; d <= days; d++) {
+      pts.push({ d, bal: Math.max(0, bal) });
+      bal -= ev.ads;
+    }
+    const maxY = Math.max(20, prod.stock * 1.12, ev.rop * 1.25);
+    const w = 680, h = 240, padL = 46, padR = 24, padT = 20, padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const toX = d => padL + (d / days) * plotW;
+    const toY = v => padT + plotH - (v / maxY) * plotH;
+
+    const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.d).toFixed(1)} ${toY(p.bal).toFixed(1)}`).join(' ');
+    const areaD = `${pathD} L ${toX(days).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${toX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+    const ropY = toY(ev.rop);
+
+    return `
+      <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Projected stock depletion chart">
+        <defs>
+          <linearGradient id="depleteFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#829D89" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#829D89" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        ${[0, 0.25, 0.5, 0.75, 1].map(r => {
+          const y = padT + plotH * (1 - r);
+          return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(41,72,61,0.09)"/>
+                  <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#6C7D76">${Math.round(maxY * r)}</text>`;
+        }).join('')}
+        <line x1="${padL}" y1="${ropY.toFixed(1)}" x2="${w - padR}" y2="${ropY.toFixed(1)}" stroke="#C9AA75" stroke-width="2" stroke-dasharray="6 4"/>
+        <rect x="${w - padR - 148}" y="${Math.max(4, ropY - 22)}" width="144" height="18" rx="6" fill="#FAF9F5" fill-opacity="0.92" stroke="#C9AA75" stroke-opacity="0.5"/>
+        <text x="${w - padR - 8}" y="${Math.max(16, ropY - 9)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#9A7B45">ROP Threshold (${ev.rop.toFixed(0)})</text>
+
+        <path d="${areaD}" fill="url(#depleteFill)"/>
+        <path d="${pathD}" fill="none" stroke="#29483D" stroke-width="2.8" stroke-linecap="round"/>
+        ${pts.map(p => `
+          <circle cx="${toX(p.d).toFixed(1)}" cy="${toY(p.bal).toFixed(1)}" r="${p.bal <= 0.01 ? 4.5 : 3}" fill="${p.bal <= 0.01 ? '#A8382B' : '#29483D'}" stroke="#FAF9F5" stroke-width="1.4">
+            <title>Day +${p.d}: ${p.bal.toFixed(1)} ${esc(prod.unit)} projected</title>
+          </circle>
+          ${p.d % 2 === 0 ? `<text x="${toX(p.d).toFixed(1)}" y="${h - 10}" text-anchor="middle" font-size="10.5" fill="#6C7D76">+${p.d}d</text>` : ''}
+        `).join('')}
+      </svg>
+    `;
+  }
+
+  function buildProductHistorySvg(prod, ev) {
+    const hist = prod.history || [];
+    if (hist.length === 0) {
+      return `<div class="empty-state"><h4>New Arrival — No Historical Sales Yet</h4><p>Record sales and click "Next Day" to build a 14-day sales curve.</p></div>`;
+    }
+    const maxY = Math.max(10, ...hist, ev.ads * 1.25);
+    const w = 680, h = 220, padL = 44, padR = 20, padT = 32, padB = 30;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const step = plotW / hist.length;
+    const barW = Math.min(28, step * 0.58);
+    const adsY = padT + plotH - (ev.ads / maxY) * plotH;
+
+    return `
+      <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14-day historical sales bar chart">
+        <g>
+          <rect x="${w - padR - 168}" y="4" width="164" height="20" rx="6" fill="#FAF9F5" stroke="#C9AA75" stroke-opacity="0.6"/>
+          <line x1="${w - padR - 158}" y1="14" x2="${w - padR - 140}" y2="14" stroke="#C9AA75" stroke-width="2" stroke-dasharray="4 2"/>
+          <text x="${w - padR - 10}" y="18" text-anchor="end" font-size="10.5" font-weight="700" fill="#9A7B45">Active ADS: ${ev.ads.toFixed(2)}/d</text>
+        </g>
+        ${[0, 0.5, 1].map(r => {
+          const y = padT + plotH * (1 - r);
+          return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(41,72,61,0.09)"/>
+                  <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#6C7D76">${Math.round(maxY * r)}</text>`;
+        }).join('')}
+        ${hist.map((val, i) => {
+          const barH = (val / maxY) * plotH;
+          const x = padL + i * step + (step - barW) / 2;
+          const y = padT + plotH - barH;
+          return `
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${i === hist.length - 1 ? '#29483D' : '#829D89'}">
+              <title>Day ${i + 1}: ${val} ${esc(prod.unit)} sold</title>
+            </rect>
+            <text x="${(x + barW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#6C7D76">D${i + 1}</text>
+          `;
+        }).join('')}
+        <line x1="${padL}" y1="${adsY.toFixed(1)}" x2="${w - padR}" y2="${adsY.toFixed(1)}" stroke="#C9AA75" stroke-width="2" stroke-dasharray="5 3"/>
+      </svg>
+    `;
+  }
+
+  // =========================================================================
   // 17. MULTI-STEP BUSINESS ONBOARDING WIZARD
   // =========================================================================
 
