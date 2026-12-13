@@ -1804,6 +1804,510 @@
   }
 
   // =========================================================================
+  // 13. VIEW 7: REORDER CENTRE
+  // =========================================================================
+
+  function renderReorder() {
+    const container = document.getElementById('view-reorder');
+    const store = activeStore();
+    if (store.businesses.length === 0) {
+      container.innerHTML = renderEmptyCustomState();
+      return;
+    }
+
+    const queue = generateUrgencyQueue();
+    const filtered = queue.filter(q => {
+      if (appState.reorderFilter === 'CRITICAL') return q.urgency === 'CRITICAL';
+      if (appState.reorderFilter === 'NEEDS') return q.suggestedQty > 0;
+      if (appState.reorderFilter === 'SAFE') return q.urgency === 'SAFE';
+      return true;
+    });
+
+    const urgentTotalUnits = queue.reduce((s, q) => s + q.suggestedQty, 0);
+
+    const rows = filtered.map((q, idx) => `
+      <tr>
+        <td class="tabular"><strong>#${idx + 1}</strong></td>
+        <td>
+          <div class="prod-cell">
+            <div class="prod-thumb">${productThumbSvg(q.product)}</div>
+            <div>
+              <div class="prod-title">${esc(q.product.name)}</div>
+              <div class="prod-meta">${esc(q.businessName)} · ${esc(q.outletName)} (${esc(q.outletCode)})</div>
+            </div>
+          </div>
+        </td>
+        <td>${statusPillHtml(q.urgency)}</td>
+        <td class="tabular">${q.currentStock} ${esc(q.product.unit)}</td>
+        <td class="tabular">${q.rop.toFixed(1)}</td>
+        <td class="tabular">${q.daysLeft >= 999 ? '∞' : q.daysLeft + 'd'}</td>
+        <td style="max-width:290px;font-size:12px;color:var(--ink-secondary);">${esc(q.rationale)}</td>
+        <td>
+          ${q.suggestedQty > 0
+            ? `<div class="row-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-quick-restock="${esc(q.product.id)}" data-suggest="${q.suggestedQty}">Order +${q.suggestedQty}</button>
+               </div>`
+            : `<span style="font-size:12px;color:var(--ink-muted);">Buffered</span>`}
+        </td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">PriorityQueue Urgency Engine</span>
+          <h2 id="hReorder">Reorder Centre</h2>
+          <p>Urgency-ranked purchase queue sorting Critical (&le;2d), Warning (3–5d), and Safe items with exact ROP deficits.</p>
+        </div>
+        <div class="view-head-actions">
+          ${urgentTotalUnits > 0
+            ? `<button type="button" class="btn btn-primary btn-sm" id="btnRestockAllUrgent">Restock All Deficits (+${urgentTotalUnits} units)</button>`
+            : ''}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            ${['ALL', 'NEEDS', 'CRITICAL', 'SAFE'].map(f => {
+              const lbl = f === 'ALL' ? 'All Ranked' : (f === 'NEEDS' ? 'Needs Reorder' : (f === 'CRITICAL' ? 'Critical Only' : 'Safe Buffer'));
+              return `<button type="button" class="btn btn-sm ${appState.reorderFilter === f ? 'btn-primary' : 'btn-secondary'}" data-reorder-filter="${f}">${lbl}</button>`;
+            }).join('')}
+          </div>
+          <span class="status-pill neutral tabular">${filtered.length} SKU(s)</span>
+        </div>
+
+        ${filtered.length === 0
+          ? `<div class="empty-state"><h4>No items match this filter</h4><p>Try switching to All Ranked to view your full priority queue.</p></div>`
+          : `<div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Rank</th><th>SKU &amp; Outlet</th><th>Urgency</th><th>Stock</th><th>ROP</th><th>Left</th><th>Rationale</th><th>Restock</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table></div>`}
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 14. VIEW 8: SMART STOCK TRANSFERS
+  // =========================================================================
+
+  function renderTransfers() {
+    const container = document.getElementById('view-transfers');
+    const store = activeStore();
+    if (store.businesses.length === 0) {
+      container.innerHTML = renderEmptyCustomState();
+      return;
+    }
+
+    const recs = generateTransferRecommendations();
+    if (appState.selectedTransferIndex >= recs.length) appState.selectedTransferIndex = 0;
+    const featured = recs[appState.selectedTransferIndex] || null;
+
+    const multiOutletBusinesses = store.businesses.filter(
+      b => store.outlets.filter(o => o.businessId === b.businessId).length >= 2
+    );
+
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">Inter-Outlet Rebalancing</span>
+          <h2 id="hTransfers">Smart Stock Transfers</h2>
+          <p>Rescue low-stock outlets using surplus inventory from sibling outlets of the same business — preserving total network stock.</p>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Featured Animated Transfer Route Visualizer -->
+        <div class="bento-card span-12">
+          <div class="panel-head">
+            <div>
+              <h3>Live Source-to-Destination Route Simulation</h3>
+              <p class="panel-sub">${featured ? esc(featured.reason) : 'No automatic surplus-to-deficit matches active in current scope.'}</p>
+            </div>
+            ${recs.length > 0 ? `<span class="status-pill safe">${recs.length} Smart Match(es)</span>` : ''}
+          </div>
+          ${featured ? buildFeaturedTransferSvg(featured) : `<div class="empty-state"><h4>All Multi-Outlet SKUs Balanced</h4><p>Use the Manual Transfer builder below to move matching SKUs between sibling outlets.</p></div>`}
+        </div>
+
+        <!-- Recommended Transfer Cards -->
+        <div class="bento-card span-7">
+          <div class="panel-head">
+            <div>
+              <h3>Recommended Smart Transfers</h3>
+              <p class="panel-sub">Click a route to preview or execute immediately</p>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            ${recs.length === 0
+              ? `<p style="font-size:13px;color:var(--ink-muted);">No urgent transfer recommendations right now.</p>`
+              : recs.map((r, i) => `
+                <div class="transfer-rec-card" style="${i === appState.selectedTransferIndex ? 'border-color:var(--forest);' : ''}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div>
+                      <span class="status-pill neutral">${esc(r.business.name)}</span>
+                      <strong style="margin-left:8px;font-size:14.5px;">${esc(r.destProduct.name)} (${esc(r.destProduct.sku)})</strong>
+                    </div>
+                    <strong class="tabular" style="color:var(--forest);font-size:14px;">Transfer +${r.recommendedQty} ${esc(r.destProduct.unit)}</strong>
+                  </div>
+                  <div class="transfer-route-viz">
+                    <div class="route-endpoint">
+                      <span style="font-size:11px;font-weight:700;color:var(--safe-text);">SOURCE (+${r.srcExcess} excess)</span>
+                      <strong>${esc(r.sourceOutlet.name)}</strong>
+                      <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.sourceProduct.stock} &rarr; ${r.sourceProduct.stock - r.recommendedQty} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d &rarr; ${r.srcDaysAfter}d)</span>
+                    </div>
+                    <div class="route-conduit">
+                      <span style="font-size:11px;font-weight:700;color:var(--forest);">+${r.recommendedQty} ${esc(r.destProduct.unit)}</span>
+                      <svg width="100" height="16" viewBox="0 0 100 16" aria-hidden="true">
+                        <line x1="2" y1="8" x2="90" y2="8" stroke="#C9AA75" stroke-width="2.4" stroke-dasharray="5 4" class="eco-flow-line"/>
+                        <polygon points="88,3 98,8 88,13" fill="#29483D"/>
+                      </svg>
+                    </div>
+                    <div class="route-endpoint dest">
+                      <span style="font-size:11px;font-weight:700;color:var(--crit-text);">DESTINATION (Needs ${r.destNeeded})</span>
+                      <strong>${esc(r.destOutlet.name)}</strong>
+                      <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.destProduct.stock} &rarr; ${r.destProduct.stock + r.recommendedQty} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d &rarr; ${r.destDaysAfter}d)</span>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-preview-transfer="${i}">Visualize</button>
+                    <button type="button" class="btn btn-primary btn-sm" data-exec-transfer-src="${esc(r.sourceProduct.id)}" data-exec-transfer-dst="${esc(r.destProduct.id)}" data-exec-transfer-qty="${r.recommendedQty}">Execute Transfer</button>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+
+        <!-- Custom Transfer Form + Audit Log -->
+        <div class="bento-card span-5" style="display:flex;flex-direction:column;gap:18px;">
+          <div>
+            <div class="panel-head">
+              <div>
+                <h3>Custom Inter-Outlet Transfer</h3>
+                <p class="panel-sub">Enforces matching SKU, unit &amp; source ROP safety floor</p>
+              </div>
+            </div>
+            ${multiOutletBusinesses.length === 0
+              ? `<p style="font-size:13px;color:var(--ink-muted);">Create at least 2 outlets under one business with shared SKUs to enable transfers.</p>`
+              : buildCustomTransferForm(multiOutletBusinesses)}
+          </div>
+
+          <div>
+            <h4 style="font-size:14px;font-weight:700;margin-bottom:8px;">Transfer Audit Log (${store.transfers.length})</h4>
+            ${store.transfers.length === 0
+              ? `<p style="font-size:12.5px;color:var(--ink-muted);">No transfers executed in this session yet.</p>`
+              : `<div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
+                  ${store.transfers.map(tr => `
+                    <div style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--ivory);font-size:12px;">
+                      <strong>${esc(tr.sourceOutletCode)} &rarr; ${esc(tr.destOutletCode)} · +${tr.quantity} ${esc(tr.unit)} ${esc(tr.productName)}</strong>
+                      <div style="color:var(--ink-muted);margin-top:2px;">Source: ${tr.srcBefore}&rarr;${tr.srcAfter} · Dest: ${tr.dstBefore}&rarr;${tr.dstAfter} · ${esc(tr.timestamp)}</div>
+                    </div>
+                  `).join('')}
+                </div>`}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildFeaturedTransferSvg(r) {
+    const srcAfter = r.sourceProduct.stock - r.recommendedQty;
+    const dstAfter = r.destProduct.stock + r.recommendedQty;
+    return `
+      <svg class="chart-svg" viewBox="0 0 820 170" role="img" aria-label="Animated transfer path from ${esc(r.sourceOutlet.name)} to ${esc(r.destOutlet.name)}">
+        <rect width="820" height="170" rx="14" fill="#F5F3EC" stroke="rgba(41,72,61,0.14)"/>
+        <!-- Source Node -->
+        <rect x="24" y="24" width="236" height="122" rx="12" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
+        <text x="40" y="48" font-size="10.5" font-weight="700" fill="#225C43">SOURCE OUTLET · SURPLUS</text>
+        <text x="40" y="70" font-family="Manrope,sans-serif" font-size="16" font-weight="800" fill="#1D342C">${esc(r.sourceOutlet.name)}</text>
+        <text x="40" y="92" font-size="12" fill="#485952">Before: ${r.sourceProduct.stock} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d)</text>
+        <text x="40" y="112" font-size="12.5" font-weight="700" fill="#29483D">After: ${srcAfter} ${esc(r.sourceProduct.unit)} (${r.srcDaysAfter}d)</text>
+        <text x="40" y="132" font-size="10.5" fill="#6C7D76">Retains ROP Floor: ${r.srcSafeFloor}</text>
+
+        <!-- Conduit & Animated Package -->
+        <path d="M 260 85 L 560 85" stroke="#DDE6DB" stroke-width="10" stroke-linecap="round"/>
+        <path d="M 260 85 L 560 85" stroke="#C9AA75" stroke-width="3" stroke-dasharray="8 8" class="eco-flow-line"/>
+        <rect x="-14" y="-10" width="28" height="20" rx="4" fill="#29483D" stroke="#C9AA75" stroke-width="1.6">
+          <animateMotion dur="2.8s" repeatCount="indefinite" path="M 272 85 L 548 85"/>
+        </rect>
+        <rect x="330" y="34" width="160" height="32" rx="16" fill="#29483D"/>
+        <text x="410" y="54" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" font-weight="800" fill="#FAF9F5">+${r.recommendedQty} ${esc(r.destProduct.unit)} · ${esc(r.destProduct.sku)}</text>
+
+        <!-- Destination Node -->
+        <rect x="560" y="24" width="236" height="122" rx="12" fill="#FAF9F5" stroke="#A8382B" stroke-width="1.5"/>
+        <text x="576" y="48" font-size="10.5" font-weight="700" fill="#A8382B">DESTINATION · RESCUED</text>
+        <text x="576" y="70" font-family="Manrope,sans-serif" font-size="16" font-weight="800" fill="#1D342C">${esc(r.destOutlet.name)}</text>
+        <text x="576" y="92" font-size="12" fill="#485952">Before: ${r.destProduct.stock} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d)</text>
+        <text x="576" y="112" font-size="12.5" font-weight="700" fill="#225C43">After: ${dstAfter} ${esc(r.destProduct.unit)} (${r.destDaysAfter}d)</text>
+        <text x="576" y="132" font-size="10.5" fill="#6C7D76">Total Stock Conserved: ${r.sourceProduct.stock + r.destProduct.stock}</text>
+      </svg>
+    `;
+  }
+
+  function buildCustomTransferForm(multiBusinesses) {
+    const store = activeStore();
+    const pairs = [];
+    for (const biz of multiBusinesses) {
+      const outs = store.outlets.filter(o => o.businessId === biz.businessId);
+      const prods = store.products.filter(p => outs.some(o => o.outletCode === p.outletCode));
+      const bySku = {};
+      for (const p of prods) {
+        bySku[p.sku] = bySku[p.sku] || [];
+        bySku[p.sku].push(p);
+      }
+      for (const sku of Object.keys(bySku)) {
+        if (bySku[sku].length >= 2) {
+          for (const src of bySku[sku]) {
+            for (const dst of bySku[sku]) {
+              if (src.id !== dst.id) {
+                pairs.push({ src, dst, biz });
+              }
+            }
+          }
+        }
+      }
+    }
+    if (pairs.length === 0) {
+      return `<p style="font-size:13px;color:var(--ink-muted);">No matching SKUs appear across two outlets of the same business yet.</p>`;
+    }
+    return `
+      <form id="customTransferForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="customTransferPair">Source &rarr; Destination SKU Pair</label>
+          <select id="customTransferPair" class="select">
+            ${pairs.map(pr => `<option value="${esc(pr.src.id)}|${esc(pr.dst.id)}">${esc(pr.src.sku)}: ${esc(pr.src.outletCode)} (${pr.src.stock}) &rarr; ${esc(pr.dst.outletCode)} (${pr.dst.stock})</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="customTransferQty">Quantity</label>
+          <input type="number" id="customTransferQty" class="input" min="1" value="10" required>
+        </div>
+        <div class="field">
+          <label for="customTransferNote">Transfer Reason</label>
+          <input type="text" id="customTransferNote" class="input" placeholder="Weekend rebalance">
+        </div>
+        <button type="submit" class="btn btn-primary">Execute Custom Transfer</button>
+      </form>
+    `;
+  }
+
+  // =========================================================================
+  // 15. VIEW 9: REPORTS & ANALYTICS (WITH CSV EXPORT)
+  // =========================================================================
+
+  function renderReports() {
+    const container = document.getElementById('view-reports');
+    const store = activeStore();
+    if (store.businesses.length === 0) {
+      container.innerHTML = renderEmptyCustomState();
+      return;
+    }
+
+    const outs = getScopedOutlets();
+    const prods = getScopedProducts();
+
+    const matrixRows = outs.map(o => {
+      const biz = store.businesses.find(b => b.businessId === o.businessId);
+      const ps = store.products.filter(p => p.outletCode === o.outletCode);
+      const stock = ps.reduce((s, p) => s + p.stock, 0);
+      const sold14 = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0), 0);
+      const rev14 = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0) * p.price, 0);
+      return `
+        <tr>
+          <td><strong>${esc(o.name)}</strong><div class="prod-meta">${esc(o.outletCode)} · ${esc(o.location)}</div></td>
+          <td>${esc(biz ? biz.name : '')}</td>
+          <td class="tabular">${ps.length}</td>
+          <td class="tabular">${stock}</td>
+          <td class="tabular">${sold14}</td>
+          <td class="tabular">${formatINR(rev14)}</td>
+          <td>${statusPillHtml(getOutletHealth(o.outletCode))}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const topSellers = [...prods]
+      .sort((a, b) => b.history.reduce((x, y) => x + y, 0) - a.history.reduce((x, y) => x + y, 0))
+      .slice(0, 8);
+
+    const deadSlow = prods.filter(p => calculateAverageDailySales(p) <= 0.2 || p.history.reduce((x, y) => x + y, 0) === 0);
+
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">Business &amp; Outlet Intelligence</span>
+          <h2 id="hReports">Reports &amp; Analytics</h2>
+          <p>Outlet-wise matrices, top performers, dead-stock watchlists, and instant CSV exports.</p>
+        </div>
+        <div class="view-head-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExportInventoryCsv">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"/></svg>
+            <span>Export Inventory CSV</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnExportReorderCsv">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"/></svg>
+            <span>Export Reorder CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card span-12">
+          <div class="panel-head">
+            <div>
+              <h3>Business &amp; Outlet Performance Matrix</h3>
+              <p class="panel-sub">Aggregated stock, 14-day sales volume, estimated revenue, and health per outlet</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Outlet</th><th>Business</th><th>SKUs</th><th>Stock Units</th><th>14d Sold</th><th>14d Est. Revenue</th><th>Health</th></tr></thead>
+              <tbody>${matrixRows}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bento-card span-6">
+          <div class="panel-head">
+            <div><h3>Top Selling SKUs (14-Day Volume)</h3></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Product</th><th>Outlet</th><th>14d Units</th><th>ADS</th></tr></thead>
+              <tbody>
+                ${topSellers.map(p => `
+                  <tr>
+                    <td><strong>${esc(p.name)}</strong></td>
+                    <td class="nowrap"><span class="status-pill neutral">${esc(p.outletCode)}</span></td>
+                    <td class="tabular nowrap">${p.history.reduce((a, b) => a + b, 0)}</td>
+                    <td class="tabular nowrap">${calculateAverageDailySales(p).toFixed(1)}/d</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bento-card span-6">
+          <div class="panel-head">
+            <div><h3>Dead Stock &amp; Zero-Demand Watchlist</h3><p class="panel-sub">Items with &le; 0.2 ADS or awaiting initial sales history</p></div>
+          </div>
+          ${deadSlow.length === 0
+            ? `<div class="empty-state"><p>No dead stock detected in this scope.</p></div>`
+            : `<div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Product</th><th>Outlet</th><th>Stock Held</th><th>Tied Value</th></tr></thead>
+                  <tbody>
+                    ${deadSlow.map(p => `
+                      <tr>
+                        <td><strong>${esc(p.name)}</strong></td>
+                        <td class="nowrap"><span class="status-pill neutral">${esc(p.outletCode)}</span></td>
+                        <td class="tabular nowrap">${p.stock} ${esc(p.unit)}</td>
+                        <td class="tabular nowrap">${formatINR(p.stock * p.price)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const escapeCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(escapeCell).join(','), ...rows.map(r => r.map(escapeCell).join(','))].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${filename}`, 'success');
+  }
+
+  // =========================================================================
+  // 16. VIEW 10: SETTINGS
+  // =========================================================================
+
+  function renderSettings() {
+    const container = document.getElementById('view-settings');
+    const store = activeStore();
+    container.innerHTML = `
+      <div class="view-head">
+        <div class="view-head-copy">
+          <span class="eyebrow">Workspace Preferences</span>
+          <h2 id="hSettings">Settings</h2>
+          <p>Manage dataset isolation, visual density, audio feedback, backups, and Java engine information.</p>
+        </div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card span-6" style="display:flex;flex-direction:column;gap:16px;">
+          <h3>Dataset &amp; Interface Preferences</h3>
+          <div class="field">
+            <label>Active Dataset Store</label>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-sm ${appState.datasetMode === 'demo' ? 'btn-primary' : 'btn-secondary'}" data-switch-dataset="demo">Live Demo Data</button>
+              <button type="button" class="btn btn-sm ${appState.datasetMode === 'custom' ? 'btn-primary' : 'btn-secondary'}" data-switch-dataset="custom">My Businesses (${stores.custom.businesses.length})</button>
+            </div>
+            <span class="field-hint">Demo and user-created businesses are stored in separate browser keys.</span>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+            <input type="checkbox" id="chkSettingSound" ${prefs.soundEnabled ? 'checked' : ''}>
+            <span>Enable subtle audio chimes on sales, restocks &amp; transfers</span>
+          </label>
+
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+            <input type="checkbox" id="chkSettingCompact" ${prefs.compactDensity ? 'checked' : ''}>
+            <span>Compact card &amp; table spacing</span>
+          </label>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border);">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson">Export JSON Backup</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnResetActiveDataset">
+              ${appState.datasetMode === 'demo' ? 'Reset Live Demo to Factory Seed' : 'Clear My Businesses Store'}
+            </button>
+          </div>
+        </div>
+
+        <div class="bento-card span-6" style="display:flex;flex-direction:column;gap:12px;">
+          <h3>Browser Studio vs. Java Desktop Application</h3>
+          <p style="font-size:13.5px;color:var(--ink-secondary);line-height:1.6;">
+            This web studio executes completely client-side in your browser so you can test multi-business onboarding, demand prediction, and smart stock transfers without server setup.
+          </p>
+          <div style="background:var(--ivory);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:12.5px;display:flex;flex-direction:column;gap:6px;">
+            <strong>Java 8+ Desktop &amp; Console Engine (Local)</strong>
+            <span><code>run.bat</code> &rarr; Launches Swing GUI (<code>com.mall.ui.gui.GuiMain</code>)</span>
+            <span><code>run.bat --console</code> &rarr; Launches ANSI Terminal Interface</span>
+            <span><code>java -cp bin com.mall.util.SelfCheck</code> &rarr; Runs 12 automated verification checks</span>
+            <span><code>schema.sql</code> &rarr; Optional MySQL 8.0+ JDBC persistence schema</span>
+          </div>
+          <div style="font-size:12px;color:var(--ink-muted);">
+            Current Store Snapshot: ${store.businesses.length} business(es), ${store.outlets.length} outlet(s), ${store.products.length} SKU(s), Day ${store.currentDay}.
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEmptyCustomState() {
+    return `
+      <div class="empty-state" style="margin-top:24px;">
+        ${businessIllustrationSvg('Custom')}
+        <h4>Your Custom Business Workspace is Empty</h4>
+        <p>You are currently viewing <strong>My Businesses</strong> mode, which stays completely separate from the Live Demo. Set up your first business and outlets or switch back to Live Demo anytime.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+          <button type="button" class="btn btn-primary" data-open-onboarding="true">Set Up My Business</button>
+          <button type="button" class="btn btn-secondary" data-switch-dataset="demo">Switch to Live Demo</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
   // 17. MULTI-STEP BUSINESS ONBOARDING WIZARD
   // =========================================================================
 
