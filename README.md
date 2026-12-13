@@ -25,11 +25,11 @@ A complete retail inventory management and demand forecasting system built for *
 - Validates compatibility, protects the sender's ROP safety floor, and conserves total stock across outlets.
 
 ### 4. Redesigned Phase 3 Web Studio (`webapp/`)
-- **Architectural Homepage:** 3D-inspired isometric inventory ecosystem SVG with interactive outlet pavilions, illuminated conduits, moving inventory capsules, and scroll animations (`#29483D`, `#829D89`, `#DDE6DB`, `#F5F3EC`, `#C9AA75`, `Manrope` & `Inter`).
+- **Architectural Homepage:** 3D-inspired isometric inventory ecosystem SVG with interactive outlet cards, pathways, moving inventory packages, and scroll animations (`#29483D`, `#829D89`, `#DDE6DB`, `#F5F3EC`, `#C9AA75`, `Manrope` & `Inter`).
 - **4-Step Business Onboarding:** Create custom businesses and multiple outlets with starter SKU templates, stored separately from **Live Demo** data in `localStorage`.
-- **10 Workspace Views:** Overview (Bento), My Businesses, Outlets Hierarchy, Inventory (CRUD + thumbnails + filters), Sales & Transactions (POS + LIFO Undo + Next Day), Demand Predictor (depletion curve + demand surge slider), Reorder Centre, Smart Stock Transfers (animated route simulation), Reports & Analytics (CSV export), and Settings.
+- **7 Workspace Sections:** `Overview`, `Businesses & Outlets` (tabbed Businesses + Outlets), `Inventory & Sales` (tabbed SKU CRUD + POS Sales & LIFO Undo + Next Day), `Demand Predictor` (standalone page with depletion curve & demand surge slider), `Stock Replenishment` (tabbed Urgency Reorder Queue + Smart Stock Transfers with animated route simulation), `Reports & Analytics` (CSV export), and `Settings`.
 
-> **Important Distinction:** The browser application in `webapp/` is a standalone client-side simulation persisted in `localStorage`. The Java Swing/Console application in `src/com/mall/` runs locally on the JVM and connects optionally to MySQL via JDBC.
+> **Important Distinction & Architecture:** The browser application in `webapp/` runs 100% client-side in your browser using isolated `localStorage` stores (`Live Demo` vs. `My Businesses`). The Java Swing/Console application in `src/com/mall/` runs locally on the JVM (`run.bat`) with `PriorityQueue`, Stream API reports, `SimulationService` multithreading (`wait()`/`notifyAll()`), and optional MySQL 8.0+ persistence via JDBC (`DatabaseConnection`, `InventoryRepository`, `schema.sql`).
 
 ---
 

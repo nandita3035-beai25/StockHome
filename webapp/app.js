@@ -2183,9 +2183,9 @@
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Business &amp; Outlet Intelligence</span>
+          <span class="eyebrow">Business &amp; Outlet Summary</span>
           <h2 id="hReports">Reports &amp; Analytics</h2>
-          <p>Outlet-wise matrices, top performers, dead-stock watchlists, and instant CSV exports.</p>
+          <p>Outlet performance tables, top sellers, slow-moving items, and instant CSV exports.</p>
         </div>
         <div class="view-head-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="btnExportInventoryCsv">
@@ -2203,8 +2203,8 @@
         <div class="bento-card span-12">
           <div class="panel-head">
             <div>
-              <h3>Business &amp; Outlet Performance Matrix</h3>
-              <p class="panel-sub">Aggregated stock, 14-day sales volume, estimated revenue, and health per outlet</p>
+              <h3>Outlet Performance Summary</h3>
+              <p class="panel-sub">Total stock, 14-day sales volume, estimated revenue, and health per outlet</p>
             </div>
           </div>
           <div class="table-wrap">
