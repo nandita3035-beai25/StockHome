@@ -822,11 +822,11 @@
       appState.selectedBusinessId = scopeBiz;
       appState.selectedOutletCode = scopeOutlet || 'ALL';
     }
-    if (viewName) appState.activeView = viewName;
+    if (viewName) appState.activeView = normalizeViewAndTab(viewName);
 
     document.getElementById('landingView').classList.add('is-hidden');
     document.getElementById('workspaceShell').classList.remove('is-hidden');
-    refreshWorkspace();
+    switchView(appState.activeView);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -1218,6 +1218,10 @@
   // 8. VIEW 2: MY BUSINESSES
   // =========================================================================
 
+  // =========================================================================
+  // 8. VIEW 2: BUSINESSES & OUTLETS (COMBINED WITH SUBTABS)
+  // =========================================================================
+
   function renderBusinesses() {
     const container = document.getElementById('view-businesses');
     const store = activeStore();
@@ -1227,148 +1231,147 @@
       return;
     }
 
-    const cards = store.businesses.map(biz => {
-      const outs = store.outlets.filter(o => o.businessId === biz.businessId);
-      const prods = store.products.filter(p => outs.some(o => o.outletCode === p.outletCode));
-      const units = prods.reduce((s, p) => s + p.stock, 0);
-      const health = getBusinessHealth(biz.businessId);
+    const isOutletsTab = appState.businessesTab === 'outlets';
+    const scopedOutletsCount = getScopedOutlets().length;
 
-      return `
-        <article class="biz-card">
-          <div class="biz-card-art">
-            <div>
-              <span class="status-pill neutral" style="margin-bottom:6px;">${esc(biz.businessType)}</span>
-              <h3 style="font-size:18px;font-weight:800;color:var(--forest-deep);">${esc(biz.name)}</h3>
-              <span style="font-size:12px;color:var(--ink-muted);">ID: ${esc(biz.businessId)} · Owner: ${esc(biz.ownerName)}</span>
+    let bodyHtml = '';
+    if (!isOutletsTab) {
+      const cards = store.businesses.map(biz => {
+        const outs = store.outlets.filter(o => o.businessId === biz.businessId);
+        const prods = store.products.filter(p => outs.some(o => o.outletCode === p.outletCode));
+        const units = prods.reduce((s, p) => s + p.stock, 0);
+        const health = getBusinessHealth(biz.businessId);
+
+        return `
+          <article class="biz-card">
+            <div class="biz-card-art">
+              <div>
+                <span class="status-pill neutral" style="margin-bottom:6px;">${esc(biz.businessType)}</span>
+                <h3 style="font-size:18px;font-weight:800;color:var(--forest-deep);">${esc(biz.name)}</h3>
+                <span style="font-size:12px;color:var(--ink-muted);">ID: ${esc(biz.businessId)} · Owner: ${esc(biz.ownerName)}</span>
+              </div>
+              ${businessIllustrationSvg(biz.businessType)}
             </div>
-            ${businessIllustrationSvg(biz.businessType)}
-          </div>
-          <div class="biz-card-body">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:12.5px;color:var(--ink-secondary);font-weight:600;">Portfolio Health</span>
-              ${statusPillHtml(health)}
+            <div class="biz-card-body">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:12.5px;color:var(--ink-secondary);font-weight:600;">Stock Health</span>
+                ${statusPillHtml(health)}
+              </div>
+              <div class="biz-stat-row">
+                <div><div class="biz-stat-val tabular">${outs.length}</div><div class="biz-stat-lbl">Outlets</div></div>
+                <div><div class="biz-stat-val tabular">${prods.length}</div><div class="biz-stat-lbl">Products</div></div>
+                <div><div class="biz-stat-val tabular">${units.toLocaleString()}</div><div class="biz-stat-lbl">Units</div></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+                <button type="button" class="btn btn-primary btn-sm" data-scope-biz="${esc(biz.businessId)}" data-target-view="outlets">Manage Outlets</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Outlet</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-scope-biz="${esc(biz.businessId)}" data-target-view="inventory">Inventory</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-del-biz="${esc(biz.businessId)}" style="margin-left:auto;color:var(--crit-text);">Remove</button>
+              </div>
             </div>
-            <div class="biz-stat-row">
-              <div><div class="biz-stat-val tabular">${outs.length}</div><div class="biz-stat-lbl">Outlets</div></div>
-              <div><div class="biz-stat-val tabular">${prods.length}</div><div class="biz-stat-lbl">SKUs</div></div>
-              <div><div class="biz-stat-val tabular">${units.toLocaleString()}</div><div class="biz-stat-lbl">Units</div></div>
+          </article>
+        `;
+      }).join('');
+      bodyHtml = `<div class="portfolio-grid">${cards}</div>`;
+    } else {
+      const businessesToShow = appState.selectedBusinessId === 'ALL'
+        ? store.businesses
+        : store.businesses.filter(b => b.businessId === appState.selectedBusinessId);
+
+      const blocks = businessesToShow.map(biz => {
+        const outs = store.outlets.filter(o => o.businessId === biz.businessId);
+        const nodesHtml = outs.length === 0
+          ? `<div class="empty-state"><p>No outlets created under ${esc(biz.name)} yet.</p><button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Add First Outlet</button></div>`
+          : `<div class="outlet-nodes-grid">${outs.map(o => {
+              const ps = store.products.filter(p => p.outletCode === o.outletCode);
+              const stock = ps.reduce((s, p) => s + p.stock, 0);
+              const today = ps.reduce((s, p) => s + (p.todaysSales || 0), 0);
+              const h = getOutletHealth(o.outletCode);
+              const cls = h === 'CRITICAL' ? 'is-critical' : (h === 'WARNING' ? 'is-warning' : '');
+              return `
+                <div class="outlet-node-card ${cls}">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div>
+                      <span style="font-size:11px;font-weight:700;color:var(--ink-muted);letter-spacing:0.05em;">${esc(o.outletCode)}</span>
+                      <h4 style="font-size:15px;font-weight:700;color:var(--forest-deep);">${esc(o.name)}</h4>
+                      <span style="font-size:12px;color:var(--ink-secondary);">${esc(o.location)}</span>
+                    </div>
+                    ${statusPillHtml(h)}
+                  </div>
+                  <div style="display:flex;gap:14px;font-size:12px;color:var(--ink-secondary);">
+                    <span><strong class="tabular">${ps.length}</strong> Products</span>
+                    <span><strong class="tabular">${stock}</strong> units</span>
+                    <span><strong class="tabular">${today}</strong> sold today</span>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-scope-outlet="${esc(o.outletCode)}" data-scope-biz="${esc(biz.businessId)}" data-target-view="inventory">Open Inventory</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-edit-outlet="${esc(o.outletCode)}">Edit</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-outlet="${esc(o.outletCode)}" style="color:var(--crit-text);margin-left:auto;">Delete</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}</div>`;
+
+        return `
+          <section class="hierarchy-biz-block">
+            <div class="hierarchy-biz-head">
+              <div style="display:flex;align-items:center;gap:12px;">
+                ${businessIllustrationSvg(biz.businessType)}
+                <div>
+                  <h3 style="font-size:18px;font-weight:800;color:var(--forest-deep);">${esc(biz.name)}</h3>
+                  <span style="font-size:12.5px;color:var(--ink-muted);">${esc(biz.businessType)} · ${outs.length} outlet(s)</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                ${statusPillHtml(getBusinessHealth(biz.businessId))}
+                <button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Add Outlet</button>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
-              <button type="button" class="btn btn-primary btn-sm" data-scope-biz="${esc(biz.businessId)}" data-target-view="outlets">Manage Outlets</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Outlet</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-scope-biz="${esc(biz.businessId)}" data-target-view="inventory">Catalog</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-del-biz="${esc(biz.businessId)}" style="margin-left:auto;color:var(--crit-text);">Remove</button>
-            </div>
-          </div>
-        </article>
-      `;
-    }).join('');
+            ${nodesHtml}
+          </section>
+        `;
+      }).join('');
+      bodyHtml = `<div class="hierarchy-stack">${blocks}</div>`;
+    }
 
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Portfolio Registry</span>
-          <h2 id="hBusinesses">My Businesses</h2>
-          <p>Manage multiple retail businesses under separate outlet ledgers. Active dataset: <strong>${appState.datasetMode === 'demo' ? 'Live Demo' : 'My Businesses'}</strong>.</p>
+          <span class="eyebrow">Organization</span>
+          <h2 id="hBusinesses">Businesses &amp; Outlets</h2>
+          <p>Manage your retail businesses and their branch locations. Active dataset: <strong>${appState.datasetMode === 'demo' ? 'Live Demo' : 'My Businesses'}</strong>.</p>
         </div>
         <div class="view-head-actions">
-          <button type="button" class="btn btn-primary" data-open-onboarding="true">
-            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
-            <span>Add New Business</span>
-          </button>
+          ${isOutletsTab
+            ? `<button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${appState.selectedBusinessId !== 'ALL' ? esc(appState.selectedBusinessId) : esc(store.businesses[0].businessId)}">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
+                <span>Add Outlet</span>
+               </button>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-open-onboarding="true">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
+                <span>Add New Business</span>
+               </button>`}
         </div>
       </div>
-      <div class="portfolio-grid">${cards}</div>
+
+      <div class="page-tabs" role="tablist" aria-label="Businesses and Outlets sections">
+        <button type="button" role="tab" aria-selected="${!isOutletsTab}" class="page-tab-btn ${!isOutletsTab ? 'active' : ''}" data-subtab-group="businesses" data-subtab="businesses">
+          <span>My Businesses</span>
+          <span class="tab-count-pill">${store.businesses.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected="${isOutletsTab}" class="page-tab-btn ${isOutletsTab ? 'active' : ''}" data-subtab-group="businesses" data-subtab="outlets">
+          <span>Outlets</span>
+          <span class="tab-count-pill">${scopedOutletsCount}</span>
+        </button>
+      </div>
+
+      ${bodyHtml}
     `;
   }
 
-  // =========================================================================
-  // 9. VIEW 3: OUTLETS (INTERACTIVE BUSINESS-TO-OUTLET HIERARCHY)
-  // =========================================================================
-
   function renderOutlets() {
-    const container = document.getElementById('view-outlets');
-    const store = activeStore();
-
-    if (store.businesses.length === 0) {
-      container.innerHTML = renderEmptyCustomState();
-      return;
-    }
-
-    const businessesToShow = appState.selectedBusinessId === 'ALL'
-      ? store.businesses
-      : store.businesses.filter(b => b.businessId === appState.selectedBusinessId);
-
-    const blocks = businessesToShow.map(biz => {
-      const outs = store.outlets.filter(o => o.businessId === biz.businessId);
-      const nodesHtml = outs.length === 0
-        ? `<div class="empty-state"><p>No outlets created under ${esc(biz.name)} yet.</p><button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Add First Outlet</button></div>`
-        : `<div class="outlet-nodes-grid">${outs.map(o => {
-            const ps = store.products.filter(p => p.outletCode === o.outletCode);
-            const stock = ps.reduce((s, p) => s + p.stock, 0);
-            const today = ps.reduce((s, p) => s + (p.todaysSales || 0), 0);
-            const h = getOutletHealth(o.outletCode);
-            const cls = h === 'CRITICAL' ? 'is-critical' : (h === 'WARNING' ? 'is-warning' : '');
-            return `
-              <div class="outlet-node-card ${cls}">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                  <div>
-                    <span style="font-size:11px;font-weight:700;color:var(--ink-muted);letter-spacing:0.05em;">${esc(o.outletCode)}</span>
-                    <h4 style="font-size:15px;font-weight:700;color:var(--forest-deep);">${esc(o.name)}</h4>
-                    <span style="font-size:12px;color:var(--ink-secondary);">${esc(o.location)}</span>
-                  </div>
-                  ${statusPillHtml(h)}
-                </div>
-                <div style="display:flex;gap:14px;font-size:12px;color:var(--ink-secondary);">
-                  <span><strong class="tabular">${ps.length}</strong> SKUs</span>
-                  <span><strong class="tabular">${stock}</strong> units</span>
-                  <span><strong class="tabular">${today}</strong> sold today</span>
-                </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-secondary btn-sm" data-scope-outlet="${esc(o.outletCode)}" data-scope-biz="${esc(biz.businessId)}" data-target-view="inventory">Open Inventory</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-edit-outlet="${esc(o.outletCode)}">Edit</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-del-outlet="${esc(o.outletCode)}" style="color:var(--crit-text);margin-left:auto;">Delete</button>
-                </div>
-              </div>
-            `;
-          }).join('')}</div>`;
-
-      return `
-        <section class="hierarchy-biz-block">
-          <div class="hierarchy-biz-head">
-            <div style="display:flex;align-items:center;gap:12px;">
-              ${businessIllustrationSvg(biz.businessType)}
-              <div>
-                <h3 style="font-size:18px;font-weight:800;color:var(--forest-deep);">${esc(biz.name)}</h3>
-                <span style="font-size:12.5px;color:var(--ink-muted);">${esc(biz.businessType)} · ${outs.length} outlet(s)</span>
-              </div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              ${statusPillHtml(getBusinessHealth(biz.businessId))}
-              <button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Add Outlet</button>
-            </div>
-          </div>
-          ${nodesHtml}
-        </section>
-      `;
-    }).join('');
-
-    container.innerHTML = `
-      <div class="view-head">
-        <div class="view-head-copy">
-          <span class="eyebrow">Business-to-Outlet Mesh</span>
-          <h2 id="hOutlets">Outlets Hierarchy</h2>
-          <p>Inspect branch locations, scope the workspace to a single outlet, or expand with new store nodes.</p>
-        </div>
-        <div class="view-head-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${appState.selectedBusinessId !== 'ALL' ? esc(appState.selectedBusinessId) : esc(store.businesses[0].businessId)}">
-            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
-            <span>Add Outlet</span>
-          </button>
-        </div>
-      </div>
-      <div class="hierarchy-stack">${blocks}</div>
-    `;
+    appState.businessesTab = 'outlets';
+    renderBusinesses();
   }
 
   // =========================================================================
@@ -1464,6 +1467,10 @@
     if (badge) badge.textContent = `${filtered.length} of ${scoped.length} SKUs`;
   }
 
+  // =========================================================================
+  // 9. VIEW 3: INVENTORY & SALES (TABBED CATALOG + SALES & TRANSACTIONS)
+  // =========================================================================
+
   function renderInventory() {
     const container = document.getElementById('view-inventory');
     const store = activeStore();
@@ -1472,158 +1479,164 @@
       return;
     }
 
-    const scoped = getScopedProducts();
-    const categories = Array.from(new Set(scoped.map(p => p.category))).sort();
-    const filtered = getFilteredInventory(scoped);
-
-    container.innerHTML = `
-      <div class="view-head">
-        <div class="view-head-copy">
-          <span class="eyebrow">Multi-Outlet Catalog</span>
-          <h2 id="hInventory">Inventory</h2>
-          <p>Searchable SKU catalog with product thumbnails, ROP progress indicators, and full CRUD controls.</p>
-        </div>
-        <div class="view-head-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddProduct">
-            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
-            <span>Add Product SKU</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <div class="search-box">
-              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-search"/></svg>
-              <input type="search" id="invSearchInput" class="input" placeholder="Search name, SKU, ID, outlet..." value="${esc(appState.inventorySearch)}" aria-label="Search inventory">
-            </div>
-            <select id="invCategoryFilter" class="select" style="width:auto;min-width:140px;" aria-label="Filter by category">
-              <option value="ALL">All Categories</option>
-              ${categories.map(c => `<option value="${esc(c)}" ${appState.inventoryCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-            </select>
-            <select id="invTypeFilter" class="select" style="width:auto;" aria-label="Filter by product type">
-              <option value="ALL" ${appState.inventoryType === 'ALL' ? 'selected' : ''}>All Types</option>
-              <option value="PERISHABLE" ${appState.inventoryType === 'PERISHABLE' ? 'selected' : ''}>Perishable</option>
-              <option value="NON_PERISHABLE" ${appState.inventoryType === 'NON_PERISHABLE' ? 'selected' : ''}>Non-Perishable</option>
-            </select>
-            <select id="invUrgencyFilter" class="select" style="width:auto;" aria-label="Filter by urgency">
-              <option value="ALL" ${appState.inventoryUrgency === 'ALL' ? 'selected' : ''}>All Urgency</option>
-              <option value="CRITICAL" ${appState.inventoryUrgency === 'CRITICAL' ? 'selected' : ''}>Critical (&le;2d)</option>
-              <option value="WARNING" ${appState.inventoryUrgency === 'WARNING' ? 'selected' : ''}>Warning (3–5d)</option>
-              <option value="SAFE" ${appState.inventoryUrgency === 'SAFE' ? 'selected' : ''}>Safe (&gt;5d)</option>
-            </select>
-            <select id="invSortSelect" class="select" style="width:auto;" aria-label="Sort products">
-              <option value="urgency" ${appState.inventorySort === 'urgency' ? 'selected' : ''}>Sort: Days Left</option>
-              <option value="stockAsc" ${appState.inventorySort === 'stockAsc' ? 'selected' : ''}>Sort: Lowest Stock</option>
-              <option value="adsDesc" ${appState.inventorySort === 'adsDesc' ? 'selected' : ''}>Sort: Fastest Selling</option>
-              <option value="nameAsc" ${appState.inventorySort === 'nameAsc' ? 'selected' : ''}>Sort: Name A–Z</option>
-            </select>
-          </div>
-          <span class="status-pill neutral tabular" id="inventoryCountBadge">${filtered.length} of ${scoped.length} SKUs</span>
-        </div>
-
-        <div id="inventoryTableSection">${buildInventoryTableHtml(filtered)}</div>
-      </div>
-    `;
-  }
-
-  // =========================================================================
-  // 11. VIEW 5: SALES & TRANSACTIONS
-  // =========================================================================
-
-  function renderSales() {
-    const container = document.getElementById('view-sales');
-    const store = activeStore();
-    if (store.businesses.length === 0) {
-      container.innerHTML = renderEmptyCustomState();
-      return;
-    }
-
+    const isSalesTab = appState.inventoryTab === 'sales';
     const scoped = getScopedProducts();
     const scopedIds = new Set(scoped.map(p => p.id));
     const txs = store.transactions.filter(t => scopedIds.has(t.productId) || appState.selectedBusinessId === 'ALL');
 
-    const txRows = txs.slice(0, 40).map(t => {
-      const badgeCls = t.actionType === 'SALE' ? 'safe' : (t.actionType === 'RESTOCK' ? 'neutral' : 'warning');
-      return `
-        <tr>
-          <td class="tabular">#${t.id}</td>
-          <td>${esc(t.timestamp)}</td>
-          <td><span class="status-pill ${badgeCls}">${esc(t.actionType)}</span></td>
-          <td><strong>${esc(t.name)}</strong><div class="prod-meta">${esc(t.outletCode)} · ${esc(t.sku)}</div></td>
-          <td class="tabular">${t.quantity}</td>
-          <td class="tabular">${t.amount ? formatINR(t.amount) : '—'}</td>
-          <td>${esc(t.note)}</td>
-        </tr>
+    let bodyHtml = '';
+    let actionsHtml = '';
+
+    if (!isSalesTab) {
+      const categories = Array.from(new Set(scoped.map(p => p.category))).sort();
+      const filtered = getFilteredInventory(scoped);
+      actionsHtml = `
+        <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddProduct">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
+          <span>Add Product</span>
+        </button>
       `;
-    }).join('');
+      bodyHtml = `
+        <div class="panel-card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div class="search-box">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-search"/></svg>
+                <input type="search" id="invSearchInput" class="input" placeholder="Search name, SKU, ID, outlet..." value="${esc(appState.inventorySearch)}" aria-label="Search inventory">
+              </div>
+              <select id="invCategoryFilter" class="select" style="width:auto;min-width:140px;" aria-label="Filter by category">
+                <option value="ALL">All Categories</option>
+                ${categories.map(c => `<option value="${esc(c)}" ${appState.inventoryCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>
+              <select id="invTypeFilter" class="select" style="width:auto;" aria-label="Filter by product type">
+                <option value="ALL" ${appState.inventoryType === 'ALL' ? 'selected' : ''}>All Types</option>
+                <option value="PERISHABLE" ${appState.inventoryType === 'PERISHABLE' ? 'selected' : ''}>Perishable</option>
+                <option value="NON_PERISHABLE" ${appState.inventoryType === 'NON_PERISHABLE' ? 'selected' : ''}>Non-Perishable</option>
+              </select>
+              <select id="invUrgencyFilter" class="select" style="width:auto;" aria-label="Filter by urgency">
+                <option value="ALL" ${appState.inventoryUrgency === 'ALL' ? 'selected' : ''}>All Urgency</option>
+                <option value="CRITICAL" ${appState.inventoryUrgency === 'CRITICAL' ? 'selected' : ''}>Critical (&le;2d)</option>
+                <option value="WARNING" ${appState.inventoryUrgency === 'WARNING' ? 'selected' : ''}>Warning (3–5d)</option>
+                <option value="SAFE" ${appState.inventoryUrgency === 'SAFE' ? 'selected' : ''}>Safe (&gt;5d)</option>
+              </select>
+              <select id="invSortSelect" class="select" style="width:auto;" aria-label="Sort products">
+                <option value="urgency" ${appState.inventorySort === 'urgency' ? 'selected' : ''}>Sort: Days Left</option>
+                <option value="stockAsc" ${appState.inventorySort === 'stockAsc' ? 'selected' : ''}>Sort: Lowest Stock</option>
+                <option value="adsDesc" ${appState.inventorySort === 'adsDesc' ? 'selected' : ''}>Sort: Fastest Selling</option>
+                <option value="nameAsc" ${appState.inventorySort === 'nameAsc' ? 'selected' : ''}>Sort: Name A–Z</option>
+              </select>
+            </div>
+            <span class="status-pill neutral tabular" id="inventoryCountBadge">${filtered.length} of ${scoped.length} Products</span>
+          </div>
+
+          <div id="inventoryTableSection">${buildInventoryTableHtml(filtered)}</div>
+        </div>
+      `;
+    } else {
+      const txRows = txs.slice(0, 40).map(t => {
+        const badgeCls = t.actionType === 'SALE' ? 'safe' : (t.actionType === 'RESTOCK' ? 'neutral' : 'warning');
+        return `
+          <tr>
+            <td class="tabular">#${t.id}</td>
+            <td>${esc(t.timestamp)}</td>
+            <td><span class="status-pill ${badgeCls}">${esc(t.actionType)}</span></td>
+            <td><strong>${esc(t.name)}</strong><div class="prod-meta">${esc(t.outletCode)} · ${esc(t.sku)}</div></td>
+            <td class="tabular">${t.quantity}</td>
+            <td class="tabular">${t.amount ? formatINR(t.amount) : '—'}</td>
+            <td>${esc(t.note)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      actionsHtml = `
+        <button type="button" class="btn btn-secondary btn-sm" id="btnSalesUndo" ${store.undoStack.length === 0 ? 'disabled' : ''}>
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"/></svg>
+          <span>Undo Last Sale (${store.undoStack.length})</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSalesCloseDay">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
+          <span>Close Day ${store.currentDay}</span>
+        </button>
+      `;
+      bodyHtml = `
+        <div class="bento-grid">
+          <div class="bento-card span-5">
+            <div class="panel-head">
+              <div>
+                <h3>Record Customer Sale</h3>
+                <p class="panel-sub">Updates stock levels and today's sales count immediately</p>
+              </div>
+            </div>
+            ${scoped.length === 0
+              ? `<div class="empty-state"><p>No products available in this outlet scope.</p></div>`
+              : `<form id="salesRecordForm" style="display:flex;flex-direction:column;gap:14px;">
+                  <div class="field">
+                    <label for="saleProdSelect">Product &amp; Outlet</label>
+                    <select id="saleProdSelect" class="select">
+                      ${scoped.map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.outletCode)} (${p.stock} ${esc(p.unit)} left · ${formatINR(p.price)})</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="saleQtyInput">Units Sold</label>
+                    <input type="number" id="saleQtyInput" class="input" min="1" value="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="saleNoteInput">Order Note</label>
+                    <input type="text" id="saleNoteInput" class="input" placeholder="e.g., Walk-in billing #104">
+                  </div>
+                  <button type="submit" class="btn btn-primary">Record Sale &amp; Update Inventory</button>
+                </form>`}
+          </div>
+
+          <div class="bento-card span-7">
+            <div class="panel-head">
+              <div>
+                <h3>Transaction History</h3>
+                <p class="panel-sub">Recent sales, restocks, and undone entries</p>
+              </div>
+              <span class="status-pill neutral tabular">${txs.length} entries</span>
+            </div>
+            ${txs.length === 0
+              ? `<div class="empty-state"><p>No transactions recorded yet.</p></div>`
+              : `<div class="table-wrap"><table class="data-table">
+                  <thead><tr><th>ID</th><th>When</th><th>Type</th><th>Item</th><th>Qty</th><th>Revenue</th><th>Note</th></tr></thead>
+                  <tbody>${txRows}</tbody>
+                </table></div>`}
+          </div>
+        </div>
+      `;
+    }
 
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Point-of-Sale &amp; Day Rollover</span>
-          <h2 id="hSales">Sales &amp; Transactions</h2>
-          <p>Record customer sales, revert mistakes via LIFO Undo Stack (${store.undoStack.length}/20), or close the day.</p>
+          <span class="eyebrow">Stock &amp; Sales</span>
+          <h2 id="hInventory">Inventory &amp; Sales</h2>
+          <p>${isSalesTab
+            ? `Record customer sales, revert recent mistakes with Undo (${store.undoStack.length}/20), or close the day.`
+            : 'Search products across outlets, filter by urgency tier, update stock, or add new items.'}</p>
         </div>
-        <div class="view-head-actions">
-          <button type="button" class="btn btn-secondary btn-sm" id="btnSalesUndo" ${store.undoStack.length === 0 ? 'disabled' : ''}>
-            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"/></svg>
-            <span>Undo Last Sale (${store.undoStack.length})</span>
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btnSalesCloseDay">
-            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
-            <span>Close Day ${store.currentDay}</span>
-          </button>
-        </div>
+        <div class="view-head-actions">${actionsHtml}</div>
       </div>
 
-      <div class="bento-grid">
-        <div class="bento-card span-5">
-          <div class="panel-head">
-            <div>
-              <h3>Record Customer Sale</h3>
-              <p class="panel-sub">Deducts shelf stock and increments today's counter</p>
-            </div>
-          </div>
-          ${scoped.length === 0
-            ? `<div class="empty-state"><p>No SKUs available in this outlet scope.</p></div>`
-            : `<form id="salesRecordForm" style="display:flex;flex-direction:column;gap:14px;">
-                <div class="field">
-                  <label for="saleProdSelect">Product &amp; Outlet</label>
-                  <select id="saleProdSelect" class="select">
-                    ${scoped.map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.outletCode)} (${p.stock} ${esc(p.unit)} left · ${formatINR(p.price)})</option>`).join('')}
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="saleQtyInput">Units Sold</label>
-                  <input type="number" id="saleQtyInput" class="input" min="1" value="1" required>
-                </div>
-                <div class="field">
-                  <label for="saleNoteInput">Order / Counter Note</label>
-                  <input type="text" id="saleNoteInput" class="input" placeholder="e.g., Walk-in billing #104">
-                </div>
-                <button type="submit" class="btn btn-primary">Record Sale &amp; Update Inventory</button>
-              </form>`}
-        </div>
-
-        <div class="bento-card span-7">
-          <div class="panel-head">
-            <div>
-              <h3>Transaction Ledger</h3>
-              <p class="panel-sub">Automatic audit trail of SALE, RESTOCK, and UNDO events</p>
-            </div>
-            <span class="status-pill neutral tabular">${txs.length} entries</span>
-          </div>
-          ${txs.length === 0
-            ? `<div class="empty-state"><p>No transactions recorded yet.</p></div>`
-            : `<div class="table-wrap"><table class="data-table">
-                <thead><tr><th>ID</th><th>When</th><th>Type</th><th>Item</th><th>Qty</th><th>Revenue</th><th>Note</th></tr></thead>
-                <tbody>${txRows}</tbody>
-              </table></div>`}
-        </div>
+      <div class="page-tabs" role="tablist" aria-label="Inventory and Sales sections">
+        <button type="button" role="tab" aria-selected="${!isSalesTab}" class="page-tab-btn ${!isSalesTab ? 'active' : ''}" data-subtab-group="inventory" data-subtab="inventory">
+          <span>Inventory</span>
+          <span class="tab-count-pill">${scoped.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected="${isSalesTab}" class="page-tab-btn ${isSalesTab ? 'active' : ''}" data-subtab-group="inventory" data-subtab="sales">
+          <span>Sales &amp; Transactions</span>
+          <span class="tab-count-pill">${txs.length}</span>
+        </button>
       </div>
+
+      ${bodyHtml}
     `;
+  }
+
+  function renderSales() {
+    appState.inventoryTab = 'sales';
+    renderInventory();
   }
 
   // =========================================================================
@@ -1655,9 +1668,9 @@
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Flagship Forecasting Studio</span>
+          <span class="eyebrow">Demand Forecast</span>
           <h2 id="hPredictor">Demand Predictor</h2>
-          <p>Simulate demand spikes, inspect projected stock depletion to exact stockout dates, and audit every formula step.</p>
+          <p>Simulate demand spikes, inspect projected stock depletion to exact stockout dates, and review each calculation step.</p>
         </div>
         <div class="view-head-actions">
           ${statusPillHtml(ev.urgency)}
@@ -1695,7 +1708,7 @@
             </div>
 
             <div class="calc-steps-box">
-              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--forest);">Formula Audit (Java Parity)</strong>
+              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--forest);">Step-by-Step Calculation</strong>
               <div class="calc-step-line"><span>1. Base Average (${ev.totalHist} / ${ev.recordedDays || 0}d)</span><strong class="tabular">${baseAds.toFixed(2)}/d</strong></div>
               <div class="calc-step-line"><span>2. Active ADS (&times; ${store.demandMultiplier.toFixed(2)})</span><strong class="tabular">${ev.ads.toFixed(2)}/d</strong></div>
               <div class="calc-step-line"><span>3. Lead Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
