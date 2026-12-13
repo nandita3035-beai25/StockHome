@@ -135,6 +135,105 @@ public class DataSeeder {
                 "Accessories", "pcs", "Brand: CoreLink · DAC-Mini", 12, zeroSales));
     }
 
+    // =========================================================================
+    // STARTER PRODUCTS FOR THE "SET UP MY BUSINESS" WIZARD
+    // =========================================================================
+
+    /** One starter product template: Product ID, name, category, unit, type, price and 14-day history. */
+    private static class Template {
+        final String sku;
+        final String name;
+        final String category;
+        final String unit;
+        final boolean perishable;
+        final double price;
+        final int[] history;
+
+        Template(String sku, String name, String category, String unit, boolean perishable, double price, int[] history) {
+            this.sku = sku;
+            this.name = name;
+            this.category = category;
+            this.unit = unit;
+            this.perishable = perishable;
+            this.price = price;
+            this.history = history;
+        }
+    }
+
+    private static Template[] templatesFor(String businessType) {
+        String type = businessType == null ? "" : businessType;
+        if (type.equals("Grocery")) {
+            return new Template[] {
+                new Template("MILK-1L", "Organic Farm Milk 1L", "Dairy", "pack", true, 80, new int[] {12, 14, 13, 15, 16, 15, 17, 16, 18, 17, 19, 18, 20, 21}),
+                new Template("GRAIN-5K", "Wholegrain Basmati 5kg", "Staples", "bag", false, 520, new int[] {4, 5, 4, 5, 6, 5, 6, 5, 6, 7, 6, 6, 7, 6})
+            };
+        } else if (type.equals("Electronics")) {
+            return new Template[] {
+                new Template("AUDIO-X1", "Wireless Studio Earbuds", "Audio", "pcs", false, 2999, new int[] {6, 7, 8, 7, 9, 10, 9, 11, 10, 12, 11, 13, 12, 14}),
+                new Template("HUB-USB", "Aluminum USB-C Dock", "Accessories", "pcs", false, 1499, new int[] {3, 4, 3, 4, 5, 4, 5, 4, 5, 6, 5, 5, 6, 5})
+            };
+        } else if (type.equals("Pharmacy")) {
+            return new Template[] {
+                new Template("VITD-60", "Vitamin D3 + K2 Softgels", "Wellness", "box", true, 540, new int[] {8, 9, 8, 10, 9, 11, 10, 11, 12, 10, 12, 13, 12, 13}),
+                new Template("THERM-IR", "Digital Infrared Thermometer", "Devices", "pcs", false, 1250, new int[] {2, 3, 2, 3, 4, 3, 3, 4, 3, 4, 5, 4, 4, 5})
+            };
+        } else if (type.equals("Bakery")) {
+            return new Template[] {
+                new Template("LOAF-SD", "Country Walnut Sourdough", "Bread", "loaf", true, 185, new int[] {14, 16, 15, 17, 18, 17, 19, 18, 20, 19, 21, 20, 22, 21}),
+                new Template("COFF-RST", "Estate Roast Beans 250g", "Coffee", "pack", false, 420, new int[] {4, 5, 5, 6, 5, 6, 7, 6, 7, 8, 7, 8, 8, 9})
+            };
+        } else if (type.equals("Cosmetics")) {
+            return new Template[] {
+                new Template("SERUM-C", "Botanical Vitamin C Serum", "Skincare", "bottle", true, 890, new int[] {6, 7, 7, 8, 9, 8, 10, 9, 11, 10, 11, 12, 11, 12}),
+                new Template("BALM-SH", "Mineral Satin Lip Tint", "Essentials", "pcs", false, 540, new int[] {5, 6, 5, 7, 6, 7, 8, 7, 8, 9, 8, 9, 9, 10})
+            };
+        } else if (type.equals("Stationery")) {
+            return new Template[] {
+                new Template("NOTE-A5", "Dotted Brass-Bound Journal", "Notebooks", "pcs", false, 460, new int[] {7, 8, 9, 8, 10, 9, 11, 10, 12, 11, 12, 13, 12, 13}),
+                new Template("PEN-FIN", "Architectural Fineliner Set", "Writing", "set", false, 320, new int[] {5, 6, 5, 6, 7, 6, 8, 7, 8, 9, 8, 9, 10, 9})
+            };
+        } else if (type.equals("Furniture")) {
+            return new Template[] {
+                new Template("CHAIR-LN", "Oak & Linen Study Chair", "Seating", "pcs", false, 7800, new int[] {1, 2, 1, 2, 2, 1, 2, 3, 2, 2, 3, 2, 3, 2}),
+                new Template("LAMP-BS", "Brushed Brass Desk Lamp", "Lighting", "pcs", false, 2450, new int[] {3, 2, 3, 4, 3, 4, 3, 5, 4, 4, 5, 4, 5, 5})
+            };
+        }
+        // Clothing, Custom and anything else
+        return new Template[] {
+            new Template("TEE-ORG", "Combed Cotton Crew Tee", "Essentials", "pcs", false, 799, new int[] {6, 7, 8, 7, 9, 8, 10, 9, 10, 11, 10, 12, 11, 12}),
+            new Template("SHIRT-LN", "Tailored Linen Shirt", "Outerwear", "pcs", false, 1899, new int[] {4, 5, 4, 6, 5, 6, 7, 6, 7, 8, 7, 8, 9, 8})
+        };
+    }
+
+    /**
+     * Adds two starter products (matching the business type) to every new outlet.
+     * The first product at the first outlet starts low (18 units) so alerts and
+     * transfer suggestions appear straight away; everything else starts at 95.
+     */
+    public static void seedStarterProducts(InventoryManager manager, String businessType, List<String> outletCodes)
+            throws Exception {
+        Template[] templates = templatesFor(businessType);
+        for (int o = 0; o < outletCodes.size(); o++) {
+            String code = outletCodes.get(o);
+            for (int t = 0; t < templates.length; t++) {
+                Template tpl = templates[t];
+                int stock = (o == 0 && t == 0) ? 18 : 95;
+                List<Integer> history = new ArrayList<Integer>();
+                for (int units : tpl.history) {
+                    history.add(units);
+                }
+                String id = code + "-" + tpl.sku;
+                if (tpl.perishable) {
+                    manager.addProduct(code, new PerishableProduct(id, tpl.sku, tpl.name, tpl.price, stock,
+                            tpl.category, tpl.unit, "Starter Template", 4, history));
+                } else {
+                    manager.addProduct(code, new NonPerishableProduct(id, tpl.sku, tpl.name, tpl.price, stock,
+                            tpl.category, tpl.unit, "Starter Template", 12, history));
+                }
+            }
+        }
+    }
+
     private static void addSafe(InventoryManager manager, String outletCode,
                                 com.mall.model.Product product) {
         try {

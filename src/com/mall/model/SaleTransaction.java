@@ -1,43 +1,47 @@
 package com.mall.model;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-
 /**
- * Model class recording an individual sale transaction event at an outlet.
- * Stored in a LIFO Deque (ArrayDeque) to support Undo Last Sale.
+ * One entry in the transaction ledger: a SALE, a RESTOCK or an UNDO.
+ *
+ * SALE entries are also pushed onto the LIFO undo stack (ArrayDeque) so the
+ * last sale can be reverted. A reverted SALE is marked "undone" so it is not
+ * reverted twice, even after the server restarts and reloads from MySQL.
  */
 public class SaleTransaction {
-    private static long transactionSequence = 1000L;
 
-    private final long transactionId;
+    public static final String SALE = "SALE";
+    public static final String RESTOCK = "RESTOCK";
+    public static final String UNDO = "UNDO";
+
+    private final int transactionId;
     private final String productId;
     private final String productCode;
     private final String outletCode;
     private final String productName;
+    private final String actionType;
     private final int quantity;
-    private final double unitPrice;
     private final double totalAmount;
-    private final long timestamp;
+    private final String note;
+    private final int dayNo;
+    private boolean undone;
 
-    public SaleTransaction(String productId, String productName, int quantity, double unitPrice) {
-        this(productId, productId, "DEFAULT", productName, quantity, unitPrice);
-    }
-
-    public SaleTransaction(String productId, String productCode, String outletCode,
-                           String productName, int quantity, double unitPrice) {
-        this.transactionId = ++transactionSequence;
+    public SaleTransaction(int transactionId, String productId, String productCode, String outletCode,
+                           String productName, String actionType, int quantity, double totalAmount,
+                           String note, int dayNo, boolean undone) {
+        this.transactionId = transactionId;
         this.productId = productId;
-        this.productCode = (productCode == null || productCode.trim().isEmpty()) ? productId : productCode;
-        this.outletCode = (outletCode == null || outletCode.trim().isEmpty()) ? "DEFAULT" : outletCode;
+        this.productCode = productCode;
+        this.outletCode = outletCode;
         this.productName = productName;
+        this.actionType = actionType;
         this.quantity = quantity;
-        this.unitPrice = unitPrice;
-        this.totalAmount = quantity * unitPrice;
-        this.timestamp = System.currentTimeMillis();
+        this.totalAmount = totalAmount;
+        this.note = (note == null) ? "" : note.trim();
+        this.dayNo = dayNo;
+        this.undone = undone;
     }
 
-    public long getTransactionId() {
+    public int getTransactionId() {
         return transactionId;
     }
 
@@ -57,30 +61,37 @@ public class SaleTransaction {
         return productName;
     }
 
-    public int getQuantity() {
-        return quantity;
+    public String getActionType() {
+        return actionType;
     }
 
-    public double getUnitPrice() {
-        return unitPrice;
+    public int getQuantity() {
+        return quantity;
     }
 
     public double getTotalAmount() {
         return totalAmount;
     }
 
-    public long getTimestamp() {
-        return timestamp;
+    public String getNote() {
+        return note;
     }
 
-    public String getFormattedTimestamp() {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        return sdf.format(new Date(timestamp));
+    public int getDayNo() {
+        return dayNo;
+    }
+
+    public boolean isUndone() {
+        return undone;
+    }
+
+    public void markUndone() {
+        this.undone = true;
     }
 
     @Override
     public String toString() {
-        return String.format("Tx #%d [%s]: Sold %d x '%s' (INR %.2f ea) = INR %.2f at %s",
-                transactionId, outletCode, quantity, productName, unitPrice, totalAmount, getFormattedTimestamp());
+        return String.format("Tx #%d [%s] %s %d x '%s' (INR %.2f) on Day %d",
+                transactionId, outletCode, actionType, quantity, productName, totalAmount, dayNo);
     }
 }

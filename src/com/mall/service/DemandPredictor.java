@@ -16,9 +16,14 @@ import java.util.Map;
  * 2. Stockout Days       = floor(Current stock / Average daily sales)
  *    (0 if stock == 0; 999 if average daily sales == 0)
  * 3. Reorder Level       = (Average daily sales * Delivery time) + Safety stock
- * 4. Suggested Restock   = max(0, ceil(Reorder level - Current stock))
+ * 4. Target Stock        = Reorder level + (Average daily sales * 7 days of extra cover)
+ * 5. Suggested Restock   = max(0, ceil(Target stock - Current stock))
+ *    given when stock is below the Reorder Level OR only 5 days or fewer are left (WARNING/CRITICAL)
  */
 public class DemandPredictor {
+
+    /** Extra days of sales each restock covers beyond the Reorder Level, so a restocked item returns to SAFE. */
+    public static final int COVER_DAYS = 7;
 
     private double demandMultiplier;
 
@@ -94,6 +99,19 @@ public class DemandPredictor {
         return (avgDailySales * deliveryDays) + safetyStock;
     }
 
+    /**
+     * Projected stock for today and each of the next 14 days if sales continue at the
+     * average daily rate: stock - (average daily sales x day), never below 0.
+     */
+    public double[] projectStock(Product product) {
+        double avg = calculateAverageDailySales(product);
+        double[] projection = new double[15];
+        for (int day = 0; day <= 14; day++) {
+            projection[day] = Math.max(0.0, product.getStock() - avg * day);
+        }
+        return projection;
+    }
+
     public UrgencyLevel determineUrgency(int daysUntilStockout) {
         if (daysUntilStockout <= 2) {
             return UrgencyLevel.CRITICAL;
@@ -136,19 +154,28 @@ public class DemandPredictor {
         int safetyStock = product.calculateSafetyStock();
         double reorderLevel = (avgDailySales * deliveryDays) + safetyStock;
 
+        double targetStock = reorderLevel + (avgDailySales * COVER_DAYS);
+        boolean belowReorderLevel = product.getStock() < reorderLevel;
+        boolean runningLow = daysLeft <= 5; // WARNING or CRITICAL
+
         int suggestedQty = 0;
         String reason;
         if (recordedDays == 0) {
             reason = "No sales history recorded yet; awaiting daily records.";
         } else if (avgDailySales <= 0.0001) {
-            reason = "Zero historical sales recorded; no restock suggested.";
-        } else if (product.getStock() < reorderLevel) {
-            suggestedQty = Math.max(0, (int) Math.ceil(reorderLevel - product.getStock()));
-            reason = String.format("Stock (%d) is below Reorder Level (%.1f). Restock %d %s to restore buffer.",
-                    product.getStock(), reorderLevel, suggestedQty, product.getUnit());
+            reason = product.getStock() <= 0
+                    ? "Out of stock, but no sales recorded; restock only if you expect demand."
+                    : "Zero historical sales recorded; no restock suggested.";
+        } else if (belowReorderLevel || runningLow) {
+            suggestedQty = Math.max(0, (int) Math.ceil(targetStock - product.getStock()));
+            String trigger = belowReorderLevel
+                    ? String.format("Stock (%d) is below Reorder Level (%.1f)", product.getStock(), reorderLevel)
+                    : String.format("Only %d day(s) of stock left", daysLeft);
+            reason = String.format("%s. Restock %d %s to reach %.1f (Reorder Level + %d days of sales).",
+                    trigger, suggestedQty, product.getUnit(), targetStock, COVER_DAYS);
         } else {
-            reason = String.format("Stock (%d) meets Reorder Level (%.1f). Healthy buffer.",
-                    product.getStock(), reorderLevel);
+            reason = String.format("Stock (%d) meets Reorder Level (%.1f) with %d days left. Healthy buffer.",
+                    product.getStock(), reorderLevel, daysLeft);
         }
 
         String steps;
@@ -157,11 +184,12 @@ public class DemandPredictor {
                     product.getStock());
         } else {
             steps = String.format(
-                    "Avg Daily Sales = (%d / %d days) * %.2fx = %.2f | Days Left = %s | Reorder Level = (%.2f * %dd) + %d = %.2f | Restock = max(0, ceil(%.2f - %d)) = %d",
+                    "Avg Daily Sales = (%d / %d days) * %.2fx = %.2f | Days Left = %s | Reorder Level = (%.2f * %dd) + %d = %.2f | Target Stock = %.2f + (%.2f * %dd) = %.2f | Restock = max(0, ceil(%.2f - %d)) = %d",
                     totalHistSales, recordedDays, demandMultiplier, avgDailySales,
                     (daysLeft >= 999 ? "No Sales (999)" : daysLeft + "d"),
                     avgDailySales, deliveryDays, safetyStock, reorderLevel,
-                    reorderLevel, product.getStock(), suggestedQty
+                    reorderLevel, avgDailySales, COVER_DAYS, targetStock,
+                    targetStock, product.getStock(), suggestedQty
             );
         }
 

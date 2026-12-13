@@ -13,6 +13,8 @@ import com.mall.model.StockTransfer;
 import com.mall.model.TransferRecommendation;
 import com.mall.model.UrgencyLevel;
 import com.mall.service.DatabaseConnection;
+import com.mall.service.DatabaseSetup;
+import com.mall.service.InventoryRepository;
 import com.mall.service.DemandPredictor;
 import com.mall.service.InventoryManager;
 import com.mall.service.SimulationService;
@@ -144,8 +146,9 @@ public class SelfCheck {
         Product p = new PerishableProduct("T6", "Fresh Milk", 65.0, 50, "Grocery", 3, Arrays.asList(10, 20, 30));
         ReorderSuggestion sug = predictor.evaluateReorder(p);
 
+        // Avg = 20/day, Reorder Level = 20*2 + 30 = 70, Target = 70 + 20*7 = 210, Restock = 210 - 50 = 160
         boolean ok = Math.abs(sug.getReorderLevel() - 70.0) < 0.0001
-                && sug.getSuggestedQuantity() == 20
+                && sug.getSuggestedQuantity() == 160
                 && sug.getUrgency() == UrgencyLevel.CRITICAL
                 && sug.getCalculationSteps() != null
                 && sug.getCalculationSteps().contains("Reorder Level =");
@@ -324,30 +327,44 @@ public class SelfCheck {
 
     private static void testDatabaseConnectionSafeFallback() {
         boolean driverLoaded = DatabaseConnection.isDriverAvailable();
-        boolean alive = DatabaseConnection.testConnection();
-        String msg = DatabaseConnection.getLastStatusMessage();
-        if (!alive) {
-            boolean ok = (msg != null && !msg.isEmpty());
-            printResult("JDBC Driver & Database Offline Fallback", ok,
-                    "driverLoaded=" + driverLoaded + ", connected=false (" + msg + ")");
+        if (!DatabaseConnection.isConfigured()) {
+            printResult("JDBC Save & Load Round-Trip (skipped)", driverLoaded,
+                    "driverLoaded=" + driverLoaded + ", db.properties not found so MySQL was not tested");
             return;
         }
+        String checkDataset = "selfcheck";
+        InventoryRepository repo = new InventoryRepository();
         try {
-            InventoryManager writer = new InventoryManager();
-            DataSeeder.seedDemoData(writer);
-            int expectedProducts = writer.getTotalProductCount();
-            writer.saveToDatabase();
+            DatabaseSetup.createTables(new File("schema.sql"));
 
-            // Simulate application restart into a fresh InventoryManager
-            InventoryManager reader = new InventoryManager();
-            boolean loaded = reader.loadFromDatabase();
-            boolean ok = loaded && reader.getTotalProductCount() == expectedProducts
-                    && reader.getBusinesses().size() == writer.getBusinesses().size();
-            printResult("JDBC Live MySQL Persistence Across Restart", ok,
-                    String.format("driverLoaded=%s, businesses=%d, products=%d",
-                            driverLoaded, reader.getBusinesses().size(), reader.getTotalProductCount()));
+            InventoryManager writer = new InventoryManager(checkDataset);
+            DataSeeder.seedDemoData(writer);
+            writer.recordSale("FMN-MILK1L", 3, "SelfCheck sale");
+            int expectedProducts = writer.getTotalProductCount();
+            int expectedStock = writer.getProductById("FMN-MILK1L").getStock();
+            repo.saveDataset(writer);
+
+            // Simulate a server restart: load the same dataset into a fresh manager
+            InventoryManager reader = new InventoryManager(checkDataset);
+            boolean loaded = repo.loadDataset(reader);
+            boolean ok = loaded
+                    && reader.getTotalProductCount() == expectedProducts
+                    && reader.getBusinesses().size() == writer.getBusinesses().size()
+                    && reader.getProductById("FMN-MILK1L").getStock() == expectedStock
+                    && reader.getUndoStack().size() == 1
+                    && reader.getLedger().size() == 1;
+            printResult("JDBC Save & Load Round-Trip (MySQL)", ok,
+                    String.format("businesses=%d, products=%d, milkStock=%d, undo=%d",
+                            reader.getBusinesses().size(), reader.getTotalProductCount(),
+                            reader.getProductById("FMN-MILK1L").getStock(), reader.getUndoStack().size()));
         } catch (Exception e) {
-            printResult("JDBC Live MySQL Persistence Across Restart", false, e.getMessage());
+            printResult("JDBC Save & Load Round-Trip (MySQL)", false, e.getMessage());
+        } finally {
+            try {
+                repo.deleteDataset(checkDataset);
+            } catch (Exception ignored) {
+                // nothing to clean up if the database was unreachable
+            }
         }
     }
 

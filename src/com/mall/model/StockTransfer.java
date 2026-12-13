@@ -1,17 +1,12 @@
 package com.mall.model;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-
 /**
- * Records an executed stock transfer between two compatible outlets of the same business.
- * Kept strictly separate from customer sales transactions.
+ * Records an executed stock transfer between two outlets of the same business.
+ * Kept separate from customer sales so transfers never count as demand.
  */
 public class StockTransfer {
 
-    private static long transferSequence = 5000L;
-
-    private final long transferId;
+    private final int transferId;
     private final String businessId;
     private final String sourceOutletCode;
     private final String destOutletCode;
@@ -24,13 +19,13 @@ public class StockTransfer {
     private final int destStockBefore;
     private final int destStockAfter;
     private final String note;
-    private final long timestamp;
+    private final int dayNo;
 
-    public StockTransfer(String businessId, String sourceOutletCode, String destOutletCode,
+    public StockTransfer(int transferId, String businessId, String sourceOutletCode, String destOutletCode,
                          String productCode, String productName, String unit, int quantity,
                          int sourceStockBefore, int sourceStockAfter,
-                         int destStockBefore, int destStockAfter, String note) {
-        this.transferId = ++transferSequence;
+                         int destStockBefore, int destStockAfter, String note, int dayNo) {
+        this.transferId = transferId;
         this.businessId = businessId;
         this.sourceOutletCode = sourceOutletCode;
         this.destOutletCode = destOutletCode;
@@ -42,11 +37,11 @@ public class StockTransfer {
         this.sourceStockAfter = sourceStockAfter;
         this.destStockBefore = destStockBefore;
         this.destStockAfter = destStockAfter;
-        this.note = (note == null || note.trim().isEmpty()) ? "Rebalance excess inventory" : note.trim();
-        this.timestamp = System.currentTimeMillis();
+        this.note = (note == null || note.trim().isEmpty()) ? "Smart stock rebalance" : note.trim();
+        this.dayNo = dayNo;
     }
 
-    public long getTransferId() {
+    public int getTransferId() {
         return transferId;
     }
 
@@ -98,12 +93,8 @@ public class StockTransfer {
         return note;
     }
 
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    public String getFormattedTimestamp() {
-        return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(timestamp));
+    public int getDayNo() {
+        return dayNo;
     }
 
     @Override

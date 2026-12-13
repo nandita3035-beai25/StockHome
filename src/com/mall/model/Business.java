@@ -38,6 +38,12 @@ public class Business {
         }
     }
 
+    public synchronized void removeOutlet(String outletCode) {
+        if (outletCode != null) {
+            outlets.remove(outletCode.toUpperCase());
+        }
+    }
+
     public synchronized Outlet getOutlet(String outletCode) {
         if (outletCode == null) return null;
         return outlets.get(outletCode.toUpperCase());

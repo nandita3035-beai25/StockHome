@@ -11,14 +11,11 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 echo.
-if "%1"=="--console" (
-    echo Starting Console Interface...
-    java -cp "bin;lib\*" com.mall.Main %*
-) else if "%1"=="--check" (
+if "%1"=="--check" (
     echo Running Automated Verification Tests...
     java -cp "bin;lib\*" com.mall.util.SelfCheck
 ) else (
-    echo Starting Desktop Swing Interface...
-    echo [Tips: 'run.bat --console' for terminal CLI | 'run.bat --check' for SelfCheck]
-    java -cp "bin;lib\*" com.mall.ui.gui.GuiMain %*
+    echo Starting the web server. Open http://localhost:8085 in your browser.
+    echo Tip: 'run.bat --check' runs the SelfCheck tests.
+    java -cp "bin;lib\*" com.mall.Main %*
 )

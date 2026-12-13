@@ -17,7 +17,7 @@ A complete retail inventory management and demand forecasting system built for *
 - **Polymorphic Delivery Time & Safety Buffer:**
   - `PerishableProduct`: `2` days delivery time, `ceil(Avg Daily Sales * 1.5)` safety stock.
   - `NonPerishableProduct`: `5` days delivery time, `ceil(Avg Daily Sales * 3.0)` safety stock.
-- **Reorder Level & Suggested Restock:** `Reorder Level = (Average Daily Sales * Delivery Time) + Safety Stock`, `Restock Qty = max(0, ceil(Reorder Level - Stock))`.
+- **Reorder Level & Suggested Restock:** `Reorder Level = (Average Daily Sales * Delivery Time) + Safety Stock`, `Target Stock = Reorder Level + (Average Daily Sales * 7)`, `Restock Qty = max(0, ceil(Target Stock - Stock))`, suggested whenever stock is below the Reorder Level or only 5 days or fewer are left, so a restocked item returns to SAFE.
 - **PriorityQueue Urgency Ranking:** Min-heap sorting items into **CRITICAL** (`<= 2d`), **WARNING** (`<= 5d`), and **SAFE** (`> 5d`).
 
 ### 3. Smart Inter-Outlet Stock Transfers

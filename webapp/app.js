@@ -1,28 +1,25 @@
 /**
- * StockHome — Multi-Business & Multi-Outlet Smart Inventory Demand Predictor
- * Browser Interactive Studio (ES6+, Vanilla JS, Inline SVG Visualizations)
+ * StockHome — website for the Java + MySQL multi-business inventory system.
  *
- * Mirrors Java backend logic (DemandPredictor, InventoryManager, Product subclasses):
- *   - Simple ADS = (Sum of recorded sales history / Recorded days) * demandMultiplier
- *   - Stockout Days = floor(stock / ADS)  [0 if stock==0, 999 if ADS==0]
- *   - Perishable: leadTime = 2d, safetyStock = ceil(ADS * 1.5)
- *   - Non-Perishable: leadTime = 5d, safetyStock = ceil(ADS * 3.0)
- *   - ROP = (ADS * leadTime) + safetyStock
- *   - Suggested Order = max(0, ceil(ROP - stock))
+ * This file only DRAWS the screens and SENDS the user's actions to the Java server (REST API):
+ *   GET  /api/state?dataset=demo&businessId=ALL&outletCode=ALL  -> all data + every calculated value
+ *   POST /api/sale, /api/undo, /api/restock, /api/transfer, ...  -> change data (saved in MySQL)
+ *
+ * All forecasting and business maths happens in Java (DemandPredictor, InventoryManager):
+ * average daily sales, days left, reorder level, restock quantity, urgency ranking,
+ * smart transfers, KPI totals, chart totals and reports. The browser only displays them.
+ * Only display preferences (sound, spacing, last dataset) are kept in the browser's localStorage.
  */
 
 (function () {
   'use strict';
 
   // =========================================================================
-  // 1. STORAGE KEYS & SEED DATA (DEMO KEPT STRICTLY SEPARATE FROM CUSTOM)
+  // 1. CONSTANTS
   // =========================================================================
 
-  const STORAGE_KEYS = {
-    demo: 'stockhome_demo_store_v3',
-    custom: 'stockhome_custom_store_v3',
-    prefs: 'stockhome_workspace_prefs_v3'
-  };
+  const PREFS_KEY = 'stockhome_workspace_prefs_v4';
+  const COVER_DAYS = 7; // label only: the value used in the maths is DemandPredictor.COVER_DAYS in Java
 
   const BUSINESS_TYPES = [
     { id: 'Grocery', label: 'Grocery & Fresh', desc: 'Dairy, produce, staples & chillers', defaultUnit: 'pack' },
@@ -36,194 +33,52 @@
     { id: 'Custom', label: 'Custom Retail', desc: 'Flexible multi-outlet catalog', defaultUnit: 'pcs' }
   ];
 
-  function createDemoSeed() {
-    return {
-      currentDay: 1,
-      demandMultiplier: 1.0,
-      businesses: [
-        { businessId: 'BIZ-FRESH', name: 'FreshMart Grocery', businessType: 'Grocery', ownerName: 'Aarav Sharma' },
-        { businessId: 'BIZ-URBAN', name: 'UrbanWear Clothing', businessType: 'Clothing', ownerName: 'Aarav Sharma' },
-        { businessId: 'BIZ-TECH', name: 'TechHub Electronics', businessType: 'Electronics', ownerName: 'Aarav Sharma' }
-      ],
-      outlets: [
-        { outletCode: 'FM-NORTH', businessId: 'BIZ-FRESH', name: 'FreshMart North', location: 'Sector 17 Plaza' },
-        { outletCode: 'FM-CENT', businessId: 'BIZ-FRESH', name: 'FreshMart Central', location: 'Elante Promenade' },
-        { outletCode: 'FM-SOUTH', businessId: 'BIZ-FRESH', name: 'FreshMart South', location: 'Phase 7 Market' },
-        { outletCode: 'UW-MAIN', businessId: 'BIZ-URBAN', name: 'UrbanWear Flagship', location: 'High Street Galleria' },
-        { outletCode: 'UW-EAST', businessId: 'BIZ-URBAN', name: 'UrbanWear Eastside', location: 'IT Park Square' },
-        { outletCode: 'TH-HUB', businessId: 'BIZ-TECH', name: 'TechHub City Center', location: 'Sector 22 Electronics Hub' }
-      ],
-      products: [
-        {
-          id: 'FMN-MILK1L', sku: 'MILK1L', outletCode: 'FM-NORTH', name: 'Farm Fresh A2 Milk 1L',
-          productType: 'PERISHABLE', category: 'Dairy & Chilled', unit: 'pack',
-          attributeNote: 'Expiry: +3 Days', price: 75, stock: 22, todaysSales: 0, extraParam: 3,
-          history: [18, 20, 19, 22, 21, 24, 23, 25, 22, 24, 25, 26, 24, 27]
-        },
-        {
-          id: 'FMC-MILK1L', sku: 'MILK1L', outletCode: 'FM-CENT', name: 'Farm Fresh A2 Milk 1L',
-          productType: 'PERISHABLE', category: 'Dairy & Chilled', unit: 'pack',
-          attributeNote: 'Expiry: +4 Days', price: 75, stock: 185, todaysSales: 0, extraParam: 4,
-          history: [10, 11, 10, 12, 11, 12, 13, 12, 11, 12, 13, 12, 12, 13]
-        },
-        {
-          id: 'FMS-MILK1L', sku: 'MILK1L', outletCode: 'FM-SOUTH', name: 'Farm Fresh A2 Milk 1L',
-          productType: 'PERISHABLE', category: 'Dairy & Chilled', unit: 'pack',
-          attributeNote: 'Expiry: +3 Days', price: 75, stock: 56, todaysSales: 0, extraParam: 3,
-          history: [14, 15, 16, 15, 14, 16, 17, 16, 15, 16, 17, 18, 16, 17]
-        },
-        {
-          id: 'FMN-BREAD', sku: 'BREAD-S', outletCode: 'FM-NORTH', name: 'Ancient Grain Sourdough',
-          productType: 'PERISHABLE', category: 'Artisan Bakery', unit: 'loaf',
-          attributeNote: 'Expiry: +2 Days', price: 140, stock: 42, todaysSales: 0, extraParam: 2,
-          history: [8, 9, 10, 9, 11, 10, 12, 11, 10, 12, 13, 12, 11, 12]
-        },
-        {
-          id: 'FMC-BREAD', sku: 'BREAD-S', outletCode: 'FM-CENT', name: 'Ancient Grain Sourdough',
-          productType: 'PERISHABLE', category: 'Artisan Bakery', unit: 'loaf',
-          attributeNote: 'Expiry: +2 Days', price: 140, stock: 12, todaysSales: 0, extraParam: 2,
-          history: [8, 9, 10, 9, 11, 10, 12, 11, 10, 12, 13, 12, 11, 12]
-        },
-        {
-          id: 'FMN-RICE5K', sku: 'RICE5K', outletCode: 'FM-NORTH', name: 'Royal Basmati Rice 5kg',
-          productType: 'NON_PERISHABLE', category: 'Pantry Staples', unit: 'bag',
-          attributeNote: 'Packaged Harvest 2026', price: 540, stock: 155, todaysSales: 0, extraParam: 18,
-          history: [5, 6, 5, 6, 7, 6, 5, 6, 7, 6, 7, 6, 8, 7]
-        },
-        {
-          id: 'FMS-RICE5K', sku: 'RICE5K', outletCode: 'FM-SOUTH', name: 'Royal Basmati Rice 5kg',
-          productType: 'NON_PERISHABLE', category: 'Pantry Staples', unit: 'bag',
-          attributeNote: 'Packaged Harvest 2026', price: 540, stock: 18, todaysSales: 0, extraParam: 18,
-          history: [5, 6, 5, 6, 7, 6, 5, 6, 7, 6, 7, 6, 8, 7]
-        },
-        {
-          id: 'FMC-TRUF', sku: 'TRUF-G', outletCode: 'FM-CENT', name: 'Artisan Pistachio Fudge',
-          productType: 'PERISHABLE', category: 'Confectionery', unit: 'box',
-          attributeNote: 'Expiry: +14 Days', price: 260, stock: 48, todaysSales: 0, extraParam: 14,
-          history: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        },
-        {
-          id: 'UWM-LINEN', sku: 'LINEN-M', outletCode: 'UW-MAIN', name: 'Washed Linen Overshirt',
-          productType: 'NON_PERISHABLE', category: "Men's Outerwear", unit: 'pcs',
-          attributeNote: 'Size M · Forest Sage', price: 1999, stock: 14, todaysSales: 0, extraParam: 12,
-          history: [7, 8, 9, 8, 10, 9, 11, 10, 11, 12, 10, 12, 13, 12]
-        },
-        {
-          id: 'UWE-LINEN', sku: 'LINEN-M', outletCode: 'UW-EAST', name: 'Washed Linen Overshirt',
-          productType: 'NON_PERISHABLE', category: "Men's Outerwear", unit: 'pcs',
-          attributeNote: 'Size M · Forest Sage', price: 1999, stock: 135, todaysSales: 0, extraParam: 12,
-          history: [4, 5, 4, 5, 6, 5, 5, 6, 5, 6, 5, 6, 6, 5]
-        },
-        {
-          id: 'UWM-TEE', sku: 'COTN-L', outletCode: 'UW-MAIN', name: 'Organic Raw Cotton Tee',
-          productType: 'NON_PERISHABLE', category: 'Core Essentials', unit: 'pcs',
-          attributeNote: 'Size L · Warm Ivory', price: 699, stock: 140, todaysSales: 0, extraParam: 6,
-          history: [9, 10, 11, 10, 12, 11, 12, 13, 12, 11, 13, 12, 14, 15]
-        },
-        {
-          id: 'UWE-KNIT', sku: 'WOOL-HD', outletCode: 'UW-EAST', name: 'Merino Knit Weekend Hoodie',
-          productType: 'NON_PERISHABLE', category: 'Winter Collection', unit: 'pcs',
-          attributeNote: 'Size L · Charcoal (New Arrival)', price: 2499, stock: 40, todaysSales: 0, extraParam: 12,
-          history: []
-        },
-        {
-          id: 'TH-EARBD', sku: 'EARBD-X', outletCode: 'TH-HUB', name: 'Nordic Studio ANC Headphones',
-          productType: 'NON_PERISHABLE', category: 'Audio & Acoustics', unit: 'pcs',
-          attributeNote: 'Brand: NordicAudio · ANC-X2', price: 3499, stock: 18, todaysSales: 0, extraParam: 24,
-          history: [8, 9, 10, 11, 10, 12, 13, 14, 15, 16, 14, 17, 16, 19]
-        },
-        {
-          id: 'TH-WATCH', sku: 'WATCH-E', outletCode: 'TH-HUB', name: 'Minimalist E-Ink Smartwatch',
-          productType: 'NON_PERISHABLE', category: 'Wearables', unit: 'pcs',
-          attributeNote: 'Brand: Chronos · InkS4', price: 4999, stock: 110, todaysSales: 0, extraParam: 24,
-          history: [4, 5, 4, 5, 6, 5, 6, 7, 6, 7, 6, 7, 8, 7]
-        },
-        {
-          id: 'TH-KEYB', sku: 'KEYB-M', outletCode: 'TH-HUB', name: 'Brass Mechanical Keyboard',
-          productType: 'NON_PERISHABLE', category: 'Workstation', unit: 'pcs',
-          attributeNote: 'Brand: KeyCraft · Tactile 75%', price: 2899, stock: 32, todaysSales: 0, extraParam: 12,
-          history: [5, 6, 5, 6, 7, 6, 7, 6, 8, 7, 8, 7, 9, 8]
-        },
-        {
-          id: 'TH-DOCK', sku: 'DOCK-C', outletCode: 'TH-HUB', name: 'Braided USB-C Audio DAC',
-          productType: 'NON_PERISHABLE', category: 'Accessories', unit: 'pcs',
-          attributeNote: 'Brand: CoreLink · DAC-Mini', price: 899, stock: 64, todaysSales: 0, extraParam: 12,
-          history: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        }
-      ],
-      transactions: [
-        { id: 1001, productId: 'FMN-MILK1L', outletCode: 'FM-NORTH', sku: 'MILK1L', name: 'Farm Fresh A2 Milk 1L', actionType: 'SALE', quantity: 6, amount: 450, note: 'Morning counter batch', timestamp: 'Day 1 · 09:15' },
-        { id: 1002, productId: 'UWM-LINEN', outletCode: 'UW-MAIN', sku: 'LINEN-M', name: 'Washed Linen Overshirt', actionType: 'SALE', quantity: 2, amount: 3998, note: 'Walk-in styling order', timestamp: 'Day 1 · 11:40' },
-        { id: 1003, productId: 'TH-EARBD', outletCode: 'TH-HUB', sku: 'EARBD-X', name: 'Nordic Studio ANC Headphones', actionType: 'RESTOCK', quantity: 10, amount: 0, note: 'Supplier batch #42', timestamp: 'Day 1 · 13:05' }
-      ],
-      undoStack: [],
-      transfers: [],
-      txCounter: 1004
-    };
-  }
-
-  function createEmptyCustomStore() {
-    return {
-      currentDay: 1,
-      demandMultiplier: 1.0,
-      businesses: [],
-      outlets: [],
-      products: [],
-      transactions: [],
-      undoStack: [],
-      transfers: [],
-      txCounter: 2001
-    };
-  }
-
-  // =========================================================================
-  // 2. APPLICATION STATE & PERSISTENCE
-  // =========================================================================
-
-  function loadStore(key, fallbackFactory) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.businesses) && Array.isArray(parsed.outlets) && Array.isArray(parsed.products)) {
-          return {
-            currentDay: parsed.currentDay || 1,
-            demandMultiplier: parsed.demandMultiplier || 1.0,
-            businesses: parsed.businesses,
-            outlets: parsed.outlets,
-            products: parsed.products.map(p => ({ ...p, history: Array.isArray(p.history) ? p.history : [] })),
-            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-            undoStack: Array.isArray(parsed.undoStack) ? parsed.undoStack : [],
-            transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
-            txCounter: parsed.txCounter || 3001
-          };
-        }
-      }
-    } catch (e) {
-      console.warn('Storage load fallback for', key, e);
+  // Shown until the first answer arrives from the server (and if the server is unreachable)
+  const EMPTY_STATE = {
+    dataset: '',
+    currentDay: 1,
+    demandMultiplier: 1.0,
+    undoCount: 0,
+    datasetSizes: {
+      demo: { businesses: 0, outlets: 0, products: 0 },
+      custom: { businesses: 0, outlets: 0, products: 0 }
+    },
+    businesses: [],
+    outlets: [],
+    products: [],
+    transactions: [],
+    transfers: [],
+    summary: {
+      businessId: 'ALL',
+      outletCode: 'ALL',
+      kpi: { productCount: 0, outletCount: 0, totalUnits: 0, inventoryValue: 0, units14: 0, todaysSales: 0, criticalCount: 0, warningCount: 0, restockTotal: 0 },
+      urgencyQueue: [],
+      dailyTotals: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      outletCodes: [],
+      topSellers: [],
+      slowMovers: [],
+      categories: [],
+      transferRecommendations: [],
+      transferPairs: []
     }
-    return fallbackFactory();
-  }
+  };
+
+  // =========================================================================
+  // 2. APPLICATION STATE (what is on screen) & DISPLAY PREFERENCES
+  // =========================================================================
 
   function loadPrefs() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.prefs);
+      const raw = localStorage.getItem(PREFS_KEY);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
-    return {
-      datasetMode: 'demo',
-      soundEnabled: false,
-      compactDensity: false,
-      defaultMultiplier: 1.0
-    };
+    return { datasetMode: 'demo', soundEnabled: false, compactDensity: false };
   }
 
-  const stores = {
-    demo: loadStore(STORAGE_KEYS.demo, createDemoSeed),
-    custom: loadStore(STORAGE_KEYS.custom, createEmptyCustomStore)
-  };
-
   const prefs = loadPrefs();
+
+  // The latest data received from the Java server, one entry per dataset
+  const stores = { demo: null, custom: null };
 
   const appState = {
     surface: 'landing', // 'landing' | 'workspace'
@@ -255,124 +110,144 @@
   };
 
   function activeStore() {
-    return stores[appState.datasetMode];
-  }
-
-  function persistActiveStore() {
-    try {
-      localStorage.setItem(STORAGE_KEYS[appState.datasetMode], JSON.stringify(activeStore()));
-    } catch (e) {
-      console.warn('Could not persist store', e);
-    }
+    return stores[appState.datasetMode] || EMPTY_STATE;
   }
 
   function persistPrefs() {
     try {
-      localStorage.setItem(STORAGE_KEYS.prefs, JSON.stringify({
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
         datasetMode: appState.datasetMode,
         soundEnabled: prefs.soundEnabled,
-        compactDensity: prefs.compactDensity,
-        defaultMultiplier: prefs.defaultMultiplier
+        compactDensity: prefs.compactDensity
       }));
     } catch (e) {}
   }
 
   // =========================================================================
-  // 3. FORECASTING ENGINE & TRANSFER CALCULATIONS (JAVA PARITY)
+  // 3. TALKING TO THE JAVA SERVER (REST API)
   // =========================================================================
 
-  function calculateAverageDailySales(product, multiplierOverride) {
-    if (!product || !Array.isArray(product.history) || product.history.length === 0) return 0;
-    const total = product.history.reduce((sum, n) => sum + Number(n || 0), 0);
-    const baseAvg = total / product.history.length;
-    const mult = multiplierOverride != null ? multiplierOverride : activeStore().demandMultiplier;
-    return baseAvg * mult;
-  }
-
-  function estimateDaysUntilStockout(product, multiplierOverride) {
-    if (!product || product.stock <= 0) return 0;
-    const ads = calculateAverageDailySales(product, multiplierOverride);
-    if (ads <= 0.0001) return 999;
-    return Math.max(0, Math.floor(product.stock / ads));
-  }
-
-  function getLeadTimeDays(product) {
-    return product.productType === 'PERISHABLE' ? 2 : 5;
-  }
-
-  function getSafetyStock(product, multiplierOverride) {
-    const ads = calculateAverageDailySales(product, multiplierOverride);
-    const factor = product.productType === 'PERISHABLE' ? 1.5 : 3.0;
-    return Math.ceil(ads * factor);
-  }
-
-  function calculateReorderPoint(product, multiplierOverride) {
-    const ads = calculateAverageDailySales(product, multiplierOverride);
-    return (ads * getLeadTimeDays(product)) + getSafetyStock(product, multiplierOverride);
-  }
-
-  function determineUrgency(daysLeft) {
-    if (daysLeft <= 2) return 'CRITICAL';
-    if (daysLeft <= 5) return 'WARNING';
-    return 'SAFE';
-  }
-
-  function urgencyRank(urgency) {
-    if (urgency === 'CRITICAL') return 1;
-    if (urgency === 'WARNING') return 2;
-    return 3;
-  }
-
-  function evaluateReorder(product, multiplierOverride) {
-    const store = activeStore();
-    const mult = multiplierOverride != null ? multiplierOverride : store.demandMultiplier;
-    const hist = product.history || [];
-    const recordedDays = hist.length;
-    const totalHist = hist.reduce((a, b) => a + Number(b || 0), 0);
-    const ads = calculateAverageDailySales(product, mult);
-    const daysLeft = estimateDaysUntilStockout(product, mult);
-    const urgency = determineUrgency(daysLeft);
-    const leadTime = getLeadTimeDays(product);
-    const safetyStock = getSafetyStock(product, mult);
-    const rop = (ads * leadTime) + safetyStock;
-
-    let suggestedQty = 0;
-    let rationale = '';
-    if (recordedDays === 0) {
-      rationale = 'No sales history recorded yet; awaiting daily records.';
-    } else if (ads <= 0.0001) {
-      rationale = 'Zero historical sales recorded; no restock needed.';
-    } else if (product.stock < rop) {
-      suggestedQty = Math.max(0, Math.ceil(rop - product.stock));
-      rationale = `Stock (${product.stock}) is below Reorder Level (${rop.toFixed(1)}). Restock ${suggestedQty} ${product.unit} to stay safe.`;
-    } else {
-      rationale = `Stock (${product.stock}) meets Reorder Level (${rop.toFixed(1)}). Healthy stock.`;
+  /** Loads a dataset (for the current business/outlet scope) from GET /api/state. */
+  async function loadState(dataset = appState.datasetMode) {
+    const isActive = dataset === appState.datasetMode;
+    const query = new URLSearchParams({
+      dataset,
+      businessId: isActive ? appState.selectedBusinessId : 'ALL',
+      outletCode: isActive ? appState.selectedOutletCode : 'ALL'
+    });
+    try {
+      const res = await fetch('/api/state?' + query.toString(), { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Server answered ${res.status}`);
+      stores[dataset] = data;
+      hideServerError();
+      return data;
+    } catch (e) {
+      showServerError(e);
+      return null;
     }
-
-    const outlet = store.outlets.find(o => o.outletCode === product.outletCode);
-    const biz = outlet ? store.businesses.find(b => b.businessId === outlet.businessId) : null;
-
-    return {
-      product,
-      businessName: biz ? biz.name : '',
-      businessId: biz ? biz.businessId : '',
-      outletCode: product.outletCode,
-      outletName: outlet ? outlet.name : product.outletCode,
-      currentStock: product.stock,
-      recordedDays,
-      totalHist,
-      multiplier: mult,
-      ads,
-      daysLeft,
-      urgency,
-      leadTime,
-      safetyStock,
-      rop,
-      suggestedQty,
-      rationale
-    };
   }
 
+  /**
+   * If the selected business/outlet no longer exists (deleted, or another dataset),
+   * falls back to "ALL". Returns true when the scope changed, so the data must be reloaded.
+   */
+  function fixScope() {
+    const store = activeStore();
+    let changed = false;
+    if (appState.selectedBusinessId !== 'ALL' && !store.businesses.some(b => b.businessId === appState.selectedBusinessId)) {
+      appState.selectedBusinessId = 'ALL';
+      appState.selectedOutletCode = 'ALL';
+      changed = true;
+    }
+    if (appState.selectedOutletCode !== 'ALL' && !getScopedOutlets().some(o => o.outletCode === appState.selectedOutletCode)) {
+      appState.selectedOutletCode = 'ALL';
+      changed = true;
+    }
+    return changed;
+  }
+
+  /** Reloads the active dataset for the current scope, then redraws the screen. */
+  async function reloadAndRender() {
+    await loadState();
+    if (fixScope()) await loadState();
+    refreshWorkspace();
+  }
+
+  /**
+   * Sends an action to the server as a form POST. The answer carries a message and the
+   * updated data, so the screen is redrawn straight away. Returns the answer, or null on error.
+   */
+  async function apiPost(path, fields = {}, options = {}) {
+    const body = new URLSearchParams({
+      dataset: appState.datasetMode,
+      businessId: appState.selectedBusinessId,
+      outletCode: appState.selectedOutletCode
+    });
+    Object.keys(fields).forEach(key => {
+      if (fields[key] !== undefined && fields[key] !== null) body.set(key, String(fields[key]));
+    });
+    try {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || `Request failed (${res.status}).`, 'error');
+        return null;
+      }
+      stores[data.state.dataset] = data.state;
+      hideServerError();
+      if (fixScope()) await loadState();
+      if (options.chime) playChime(options.chime);
+      if (!options.silent) showToast(data.message, options.tone || 'success');
+      if (!options.noRender) refreshWorkspace();
+      return data;
+    } catch (e) {
+      showServerError(e);
+      return null;
+    }
+  }
+
+  function showServerError(err) {
+    let bar = document.getElementById('serverErrorBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'serverErrorBar';
+      bar.setAttribute('role', 'alert');
+      bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;padding:14px 18px;'
+        + 'border-radius:12px;background:#F9EAE4;color:#7A2E1F;border:1px solid #C26B4D;'
+        + 'font:600 14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.12);';
+      document.body.appendChild(bar);
+    }
+    bar.textContent = 'Cannot reach the StockHome Java server. Start it with run.bat, then open '
+      + 'http://localhost:8085 (' + (err && err.message ? err.message : 'no connection') + ').';
+  }
+
+  function hideServerError() {
+    const bar = document.getElementById('serverErrorBar');
+    if (bar) bar.remove();
+  }
+
+  // =========================================================================
+  // 4. READING VALUES CALCULATED BY THE SERVER
+  // =========================================================================
+
+  function findProduct(id) {
+    return activeStore().products.find(p => p.id === id) || null;
+  }
+
+  function findOutlet(code) {
+    return activeStore().outlets.find(o => o.outletCode === code) || null;
+  }
+
+  function findBusiness(id) {
+    return activeStore().businesses.find(b => b.businessId === id) || null;
+  }
+
+  // Display filters for the business/outlet picked in the top bar
   function getScopedOutlets(bizId = appState.selectedBusinessId) {
     const store = activeStore();
     if (!bizId || bizId === 'ALL') return store.outlets;
@@ -380,9 +255,8 @@
   }
 
   function getScopedProducts(bizId = appState.selectedBusinessId, outCode = appState.selectedOutletCode) {
-    const store = activeStore();
     const allowedOutlets = new Set(getScopedOutlets(bizId).map(o => o.outletCode));
-    return store.products.filter(p => {
+    return activeStore().products.filter(p => {
       if (!allowedOutlets.has(p.outletCode)) return false;
       if (outCode && outCode !== 'ALL' && p.outletCode !== outCode) return false;
       return true;
@@ -390,292 +264,114 @@
   }
 
   function getOutletHealth(outletCode) {
-    const prods = activeStore().products.filter(p => p.outletCode === outletCode);
-    if (prods.length === 0) return 'SAFE';
-    let hasWarn = false;
-    for (const p of prods) {
-      const d = estimateDaysUntilStockout(p);
-      if (d <= 2) return 'CRITICAL';
-      if (d <= 5) hasWarn = true;
-    }
-    return hasWarn ? 'WARNING' : 'SAFE';
+    const o = findOutlet(outletCode);
+    return o ? o.health : 'SAFE';
   }
 
   function getBusinessHealth(businessId) {
-    const outs = activeStore().outlets.filter(o => o.businessId === businessId);
-    let hasWarn = false;
-    for (const o of outs) {
-      const h = getOutletHealth(o.outletCode);
-      if (h === 'CRITICAL') return 'CRITICAL';
-      if (h === 'WARNING') hasWarn = true;
-    }
-    return hasWarn ? 'WARNING' : 'SAFE';
+    const b = findBusiness(businessId);
+    return b ? b.health : 'SAFE';
   }
 
-  function generateUrgencyQueue(bizId = appState.selectedBusinessId, outCode = appState.selectedOutletCode) {
-    return getScopedProducts(bizId, outCode)
-      .map(p => evaluateReorder(p))
-      .sort((a, b) => {
-        const ra = urgencyRank(a.urgency);
-        const rb = urgencyRank(b.urgency);
-        if (ra !== rb) return ra - rb;
-        if (a.daysLeft !== b.daysLeft) return a.daysLeft - b.daysLeft;
-        return b.suggestedQty - a.suggestedQty;
-      });
-  }
-
-  function generateTransferRecommendations(bizFilter = appState.selectedBusinessId, outFilter = appState.selectedOutletCode) {
-    const store = activeStore();
-    const recs = [];
-
-    for (const biz of store.businesses) {
-      if (bizFilter && bizFilter !== 'ALL' && biz.businessId !== bizFilter) continue;
-      const bizOutlets = store.outlets.filter(o => o.businessId === biz.businessId);
-      if (bizOutlets.length < 2) continue;
-
-      for (const destOutlet of bizOutlets) {
-        const destProds = store.products.filter(p => p.outletCode === destOutlet.outletCode);
-        for (const destProd of destProds) {
-          const destAds = calculateAverageDailySales(destProd);
-          if (destAds <= 0.0001) continue;
-          const destRop = calculateReorderPoint(destProd);
-          const destDaysBefore = estimateDaysUntilStockout(destProd);
-          if (destProd.stock >= destRop && destDaysBefore > 5) continue;
-          const destNeeded = Math.max(1, Math.ceil(destRop) - destProd.stock);
-
-          for (const srcOutlet of bizOutlets) {
-            if (srcOutlet.outletCode === destOutlet.outletCode) continue;
-            if (outFilter && outFilter !== 'ALL' && srcOutlet.outletCode !== outFilter && destOutlet.outletCode !== outFilter) continue;
-
-            const srcProd = store.products.find(
-              p => p.outletCode === srcOutlet.outletCode && p.sku.toUpperCase() === destProd.sku.toUpperCase()
-            );
-            if (!srcProd || srcProd.unit.toLowerCase() !== destProd.unit.toLowerCase()) continue;
-
-            const srcRop = calculateReorderPoint(srcProd);
-            const srcSafeFloor = Math.max(5, Math.ceil(srcRop));
-            const srcExcess = srcProd.stock - srcSafeFloor;
-            if (srcExcess <= 0) continue;
-
-            const recommendedQty = Math.min(srcExcess, destNeeded);
-            if (recommendedQty <= 0) continue;
-
-            const srcAds = calculateAverageDailySales(srcProd);
-            const srcDaysBefore = estimateDaysUntilStockout(srcProd);
-            const srcDaysAfter = srcAds <= 0.0001 ? 999 : Math.floor((srcProd.stock - recommendedQty) / srcAds);
-            const destDaysAfter = Math.floor((destProd.stock + recommendedQty) / destAds);
-
-            recs.push({
-              business: biz,
-              sourceOutlet: srcOutlet,
-              destOutlet,
-              sourceProduct: srcProd,
-              destProduct: destProd,
-              recommendedQty,
-              srcSafeFloor,
-              srcExcess,
-              destNeeded,
-              srcDaysBefore,
-              srcDaysAfter,
-              destDaysBefore,
-              destDaysAfter,
-              reason: `${destOutlet.name} is ${determineUrgency(destDaysBefore)} (${destDaysBefore}d left, ${destProd.stock} ${destProd.unit}); ${srcOutlet.name} has +${srcExcess} extra above its Reorder Level (${srcSafeFloor}).`
-            });
-          }
-        }
-      }
-    }
-
-    return recs.sort((a, b) => a.destDaysBefore - b.destDaysBefore || b.recommendedQty - a.recommendedQty);
-  }
-
-  // =========================================================================
-  // 4. MUTATION ACTIONS (SALES, UNDO, RESTOCK, NEXT DAY, TRANSFERS, CRUD)
-  // =========================================================================
-
-  function recordSale(productId, quantity, note = 'Counter sale') {
-    const store = activeStore();
-    const qty = parseInt(quantity, 10);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      showToast('Quantity must be a positive whole number.', 'error');
-      return false;
-    }
-    const prod = store.products.find(p => p.id === productId);
-    if (!prod) {
-      showToast('Product not found.', 'error');
-      return false;
-    }
-    if (prod.stock < qty) {
-      showToast(`Insufficient stock at ${prod.outletCode}. Only ${prod.stock} ${prod.unit} available.`, 'error');
-      return false;
-    }
-
-    prod.stock -= qty;
-    prod.todaysSales = (prod.todaysSales || 0) + qty;
-    const txId = store.txCounter++;
-    const tx = {
-      id: txId,
-      productId: prod.id,
-      outletCode: prod.outletCode,
-      sku: prod.sku,
-      name: prod.name,
-      actionType: 'SALE',
-      quantity: qty,
-      amount: qty * prod.price,
-      note: note.trim() || `Sale #${txId}`,
-      timestamp: `Day ${store.currentDay}`
+  /** The Java forecast for one product, with its business and outlet names attached. */
+  function evaluateReorder(product) {
+    const f = product.forecast;
+    const outlet = findOutlet(product.outletCode);
+    const biz = outlet ? findBusiness(outlet.businessId) : null;
+    return {
+      product,
+      businessName: biz ? biz.name : '',
+      businessId: biz ? biz.businessId : '',
+      outletCode: product.outletCode,
+      outletName: outlet ? outlet.name : product.outletCode,
+      currentStock: product.stock,
+      recordedDays: f.recordedDays,
+      totalHist: f.totalHist,
+      multiplier: activeStore().demandMultiplier,
+      baseAds: f.baseAds,
+      ads: f.ads,
+      daysLeft: f.daysLeft,
+      urgency: f.urgency,
+      leadTime: f.leadTime,
+      safetyStock: f.safetyStock,
+      rop: f.rop,
+      targetStock: f.targetStock,
+      suggestedQty: f.suggestedQty,
+      rationale: f.rationale,
+      projection: f.projection,
+      firstZeroDay: f.firstZeroDay
     };
-    store.transactions.unshift(tx);
-    store.undoStack.push({ txId, productId: prod.id, quantity: qty });
-    if (store.undoStack.length > 20) store.undoStack.shift();
-
-    persistActiveStore();
-    playChime(587);
-    showToast(`Sold ${qty} ${prod.unit} of ${prod.name}. Stock left: ${prod.stock}.`, 'success');
-    refreshWorkspace();
-    return true;
   }
 
-  function undoLastSale() {
-    const store = activeStore();
-    if (!store.undoStack.length) {
-      showToast('Undo stack is empty — no recent sales to revert.', 'warning');
-      return false;
-    }
-    const last = store.undoStack.pop();
-    const prod = store.products.find(p => p.id === last.productId);
-    if (!prod) {
-      showToast('Product from last sale no longer exists.', 'error');
-      return false;
-    }
-    prod.stock += last.quantity;
-    prod.todaysSales = Math.max(0, (prod.todaysSales || 0) - last.quantity);
-    store.transactions.unshift({
-      id: store.txCounter++,
-      productId: prod.id,
-      outletCode: prod.outletCode,
-      sku: prod.sku,
-      name: prod.name,
-      actionType: 'UNDO',
-      quantity: last.quantity,
-      amount: 0,
-      note: `Reverted Sale #${last.txId}`,
-      timestamp: `Day ${store.currentDay}`
-    });
-
-    persistActiveStore();
-    playChime(440);
-    showToast(`Undid sale of ${last.quantity} ${prod.unit} for ${prod.name}.`, 'info');
-    refreshWorkspace();
-    return true;
+  /** Products in PriorityQueue order (most urgent first), as ranked by Java for the current scope. */
+  function generateUrgencyQueue() {
+    return activeStore().summary.urgencyQueue
+      .map(findProduct)
+      .filter(Boolean)
+      .map(evaluateReorder);
   }
 
-  function restockProduct(productId, quantity, note = 'Supplier restock') {
-    const store = activeStore();
-    const qty = parseInt(quantity, 10);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      showToast('Restock quantity must be greater than zero.', 'error');
-      return false;
-    }
-    const prod = store.products.find(p => p.id === productId);
-    if (!prod) return false;
-    prod.stock += qty;
-    store.transactions.unshift({
-      id: store.txCounter++,
-      productId: prod.id,
-      outletCode: prod.outletCode,
-      sku: prod.sku,
-      name: prod.name,
-      actionType: 'RESTOCK',
-      quantity: qty,
-      amount: 0,
-      note: note.trim() || `Restock +${qty}`,
-      timestamp: `Day ${store.currentDay}`
-    });
-    persistActiveStore();
-    playChime(659);
-    showToast(`Restocked +${qty} ${prod.unit} to ${prod.name} (${prod.outletCode}).`, 'success');
-    refreshWorkspace();
-    return true;
+  /** Smart transfer suggestions found by Java for the current scope. */
+  function generateTransferRecommendations() {
+    return activeStore().summary.transferRecommendations
+      .map(r => Object.assign({}, r, {
+        business: findBusiness(r.businessId),
+        sourceOutlet: findOutlet(r.sourceOutletCode),
+        destOutlet: findOutlet(r.destOutletCode),
+        sourceProduct: findProduct(r.sourceProductId),
+        destProduct: findProduct(r.destProductId)
+      }))
+      .filter(r => r.business && r.sourceOutlet && r.destOutlet && r.sourceProduct && r.destProduct);
   }
 
-  function advanceNextDay() {
-    const store = activeStore();
-    let totalSold = 0;
-    for (const p of store.products) {
-      const sold = p.todaysSales || 0;
-      totalSold += sold;
-      p.history.push(sold);
-      while (p.history.length > 14) p.history.shift();
-      p.todaysSales = 0;
-    }
-    store.currentDay += 1;
-    persistActiveStore();
-    playChime(523);
-    showToast(`Day closed (${totalSold} units rolled into 14-day history). Now on Day ${store.currentDay}.`, 'info');
-    refreshWorkspace();
+  // =========================================================================
+  // 5. ACTIONS (each one is a call to the Java REST API)
+  // =========================================================================
+
+  async function recordSale(productId, quantity, note = 'Counter sale') {
+    return !!(await apiPost('/api/sale', { productId, quantity, note }, { chime: 587 }));
   }
 
-  function executeStockTransfer(srcProdId, dstProdId, quantity, note = 'Smart rebalance') {
-    const store = activeStore();
-    const qty = parseInt(quantity, 10);
-    if (!Number.isFinite(qty) || qty <= 0) {
-      showToast('Transfer quantity must be positive.', 'error');
-      return false;
-    }
-    const src = store.products.find(p => p.id === srcProdId);
-    const dst = store.products.find(p => p.id === dstProdId);
-    if (!src || !dst) {
-      showToast('Source or destination product not found.', 'error');
-      return false;
-    }
-    if (src.outletCode === dst.outletCode) {
-      showToast('Source and destination outlets must be different.', 'error');
-      return false;
-    }
-    const srcOutlet = store.outlets.find(o => o.outletCode === src.outletCode);
-    const dstOutlet = store.outlets.find(o => o.outletCode === dst.outletCode);
-    if (!srcOutlet || !dstOutlet || srcOutlet.businessId !== dstOutlet.businessId) {
-      showToast('Transfers are only permitted between outlets of the same business.', 'error');
-      return false;
-    }
-    if (src.sku.toUpperCase() !== dst.sku.toUpperCase() || src.unit.toLowerCase() !== dst.unit.toLowerCase()) {
-      showToast('Product ID and unit must match across both outlets.', 'error');
-      return false;
-    }
-    const srcFloor = Math.ceil(calculateReorderPoint(src));
-    if (src.stock - qty < srcFloor) {
-      showToast(`Transfer rejected: ${srcOutlet.name} must keep at least ${srcFloor} ${src.unit} (Reorder Level).`, 'error');
-      return false;
-    }
+  async function undoLastSale() {
+    return !!(await apiPost('/api/undo', {}, { chime: 440, tone: 'info' }));
+  }
 
-    const srcBefore = src.stock;
-    const dstBefore = dst.stock;
-    src.stock -= qty;
-    dst.stock += qty;
+  async function restockProduct(productId, quantity, note = 'Supplier restock') {
+    return !!(await apiPost('/api/restock', { productId, quantity, note }, { chime: 659 }));
+  }
 
-    store.transfers.unshift({
-      id: store.txCounter++,
-      businessId: srcOutlet.businessId,
-      sourceOutletCode: srcOutlet.outletCode,
-      destOutletCode: dstOutlet.outletCode,
-      sku: src.sku,
-      productName: src.name,
-      unit: src.unit,
-      quantity: qty,
-      srcBefore,
-      srcAfter: src.stock,
-      dstBefore,
-      dstAfter: dst.stock,
-      note: note.trim() || 'Smart stock rebalance',
-      timestamp: `Day ${store.currentDay}`
-    });
+  async function restockAllUrgent() {
+    return !!(await apiPost('/api/restock-all', {}, { chime: 659 }));
+  }
 
-    persistActiveStore();
-    playChime(784);
-    showToast(`Transferred ${qty} ${src.unit} of ${src.name}: ${srcOutlet.outletCode} → ${dstOutlet.outletCode}.`, 'success');
-    refreshWorkspace();
-    return true;
+  async function advanceNextDay() {
+    return !!(await apiPost('/api/next-day', {}, { chime: 523, tone: 'info' }));
+  }
+
+  async function executeStockTransfer(sourceProductId, destProductId, quantity, note = 'Smart rebalance') {
+    return !!(await apiPost('/api/transfer', { sourceProductId, destProductId, quantity, note }, { chime: 784 }));
+  }
+
+  async function setDemandMultiplier(value) {
+    return !!(await apiPost('/api/multiplier', { value }, { tone: 'info' }));
+  }
+
+  async function deleteBusiness(businessId) {
+    return !!(await apiPost('/api/business/delete', { businessId }, { tone: 'info' }));
+  }
+
+  async function deleteOutlet(outletCode) {
+    return !!(await apiPost('/api/outlet/delete', { outletCode }, { tone: 'info' }));
+  }
+
+  async function deleteProduct(productId) {
+    return !!(await apiPost('/api/product/delete', { productId }, { tone: 'info' }));
+  }
+
+  async function resetActiveDataset() {
+    appState.selectedBusinessId = 'ALL';
+    appState.selectedOutletCode = 'ALL';
+    return !!(await apiPost('/api/reset', {}, { tone: 'info' }));
   }
 
   // =========================================================================
@@ -863,7 +559,7 @@
   // 6. NAVIGATION, MODALS & GLOBAL SELECTOR SYNC
   // =========================================================================
 
-  function enterWorkspace(viewName = 'overview', scopeBiz = null, scopeOutlet = null) {
+  async function enterWorkspace(viewName = 'overview', scopeBiz = null, scopeOutlet = null) {
     appState.surface = 'workspace';
     if (scopeBiz) {
       appState.selectedBusinessId = scopeBiz;
@@ -873,6 +569,9 @@
 
     document.getElementById('landingView').classList.add('is-hidden');
     document.getElementById('workspaceShell').classList.remove('is-hidden');
+    await loadState();             // fresh data for this dataset and scope
+    if (fixScope()) await loadState();
+    syncGlobalTopbar();
     switchView(appState.activeView);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -959,31 +658,23 @@
     document.getElementById('btnModeCustom').classList.toggle('active', appState.datasetMode === 'custom');
     document.getElementById('wsDayBadge').textContent = `Day ${store.currentDay}`;
 
-    // Validate selectedBusinessId & selectedOutletCode
-    if (appState.selectedBusinessId !== 'ALL' && !store.businesses.some(b => b.businessId === appState.selectedBusinessId)) {
-      appState.selectedBusinessId = 'ALL';
-    }
     const bizSelect = document.getElementById('globalBusinessSelect');
     bizSelect.innerHTML = `<option value="ALL">All Businesses (${store.businesses.length})</option>` +
       store.businesses.map(b => `<option value="${esc(b.businessId)}">${esc(b.name)}</option>`).join('');
     bizSelect.value = appState.selectedBusinessId;
 
     const scopedOuts = getScopedOutlets();
-    if (appState.selectedOutletCode !== 'ALL' && !scopedOuts.some(o => o.outletCode === appState.selectedOutletCode)) {
-      appState.selectedOutletCode = 'ALL';
-    }
     const outSelect = document.getElementById('globalOutletSelect');
     outSelect.innerHTML = `<option value="ALL">All Outlets (${scopedOuts.length})</option>` +
       scopedOuts.map(o => `<option value="${esc(o.outletCode)}">${esc(o.name)} (${esc(o.outletCode)})</option>`).join('');
     outSelect.value = appState.selectedOutletCode;
 
-    // Sidebar replenishment badge (urgent reorders + transfer suggestions)
-    const queue = generateUrgencyQueue();
-    const urgentCount = queue.filter(q => q.urgency === 'CRITICAL' || q.urgency === 'WARNING').length;
-    const transfers = generateTransferRecommendations();
+    // Sidebar replenishment badge (urgent reorders, else transfer suggestions), counted by Java
+    const kpi = store.summary.kpi;
+    const urgentCount = kpi.criticalCount + kpi.warningCount;
     const badgeRepl = document.getElementById('badgeReplenishment');
     if (badgeRepl) {
-      badgeRepl.textContent = urgentCount > 0 ? urgentCount : transfers.length;
+      badgeRepl.textContent = urgentCount > 0 ? urgentCount : store.summary.transferRecommendations.length;
       badgeRepl.classList.toggle('urgent', urgentCount > 0);
     }
   }
@@ -1008,19 +699,21 @@
       return;
     }
 
+    // Every total below was calculated by the Java server for this scope
     const queue = generateUrgencyQueue();
-    const criticalItems = queue.filter(q => q.urgency === 'CRITICAL');
-    const warningItems = queue.filter(q => q.urgency === 'WARNING');
-    const totalUnits = prods.reduce((s, p) => s + p.stock, 0);
-    const total14dUnits = prods.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0), 0);
-    const totalTodaysSales = prods.reduce((s, p) => s + (p.todaysSales || 0), 0);
-    const totalInventoryVal = prods.reduce((s, p) => s + (p.stock * p.price), 0);
+    const kpi = store.summary.kpi;
+    const criticalCount = kpi.criticalCount;
+    const warningCount = kpi.warningCount;
+    const totalUnits = kpi.totalUnits;
+    const total14dUnits = kpi.units14;
+    const totalTodaysSales = kpi.todaysSales;
+    const totalInventoryVal = kpi.inventoryValue;
 
-    const bannerCls = criticalItems.length > 0 ? 'is-critical' : (warningItems.length > 0 ? 'is-warning' : '');
-    const bannerMsg = criticalItems.length > 0
-      ? `${criticalItems.length} product(s) are CRITICAL (≤ 2 days left) and ${warningItems.length} are in WARNING range.`
-      : (warningItems.length > 0
-        ? `${warningItems.length} product(s) are approaching Reorder Level within 3–5 days.`
+    const bannerCls = criticalCount > 0 ? 'is-critical' : (warningCount > 0 ? 'is-warning' : '');
+    const bannerMsg = criticalCount > 0
+      ? `${criticalCount} product(s) are CRITICAL (≤ 2 days left) and ${warningCount} are in WARNING range.`
+      : (warningCount > 0
+        ? `${warningCount} product(s) are approaching Reorder Level within 3–5 days.`
         : 'All scoped outlets hold healthy stock above Reorder Level.');
 
     const topUrgentRows = queue.slice(0, 6).map(item => `
@@ -1062,7 +755,7 @@
       <div class="bento-grid">
         <div class="scope-alert-banner ${bannerCls}">
           <div class="scope-alert-left">
-            <svg class="ico" aria-hidden="true"><use href="#${criticalItems.length ? 'ico-alert' : 'ico-check'}"/></svg>
+            <svg class="ico" aria-hidden="true"><use href="#${criticalCount ? 'ico-alert' : 'ico-check'}"/></svg>
             <span>${esc(bannerMsg)}</span>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" data-jump-view="reorder">View Restock &amp; Transfers</button>
@@ -1082,8 +775,8 @@
               <span class="kpi-lbl">Critical Alerts (&le;2d)</span>
               <span class="kpi-icon-pill terracotta"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-alert"/></svg></span>
             </div>
-            <span class="kpi-val tabular" style="color:var(--terracotta-deep);">${criticalItems.length}</span>
-            <span class="kpi-note">${warningItems.length} warning products (3–5 days)</span>
+            <span class="kpi-val tabular" style="color:var(--terracotta-deep);">${criticalCount}</span>
+            <span class="kpi-note">${warningCount} warning products (3–5 days)</span>
           </div>
           <div class="kpi-tile accent-blue">
             <div class="kpi-header-row">
@@ -1127,7 +820,7 @@
             </div>
             <span class="status-pill neutral">Daily Total</span>
           </div>
-          <div id="overviewTrendSvgWrap">${buildAggregateTrendSvg(prods)}</div>
+          <div id="overviewTrendSvgWrap">${buildAggregateTrendSvg(store.summary.dailyTotals, prods.length > 0)}</div>
         </div>
 
         <div class="bento-card span-6">
@@ -1155,17 +848,9 @@
     `;
   }
 
-  function buildAggregateTrendSvg(prods) {
-    if (!prods.length) return `<div class="empty-state"><p>No sales history to plot.</p></div>`;
-    const daily = new Array(14).fill(0);
-    for (const p of prods) {
-      const h = p.history || [];
-      const offset = 14 - h.length;
-      for (let i = 0; i < h.length; i++) {
-        const idx = offset + i;
-        if (idx >= 0 && idx < 14) daily[idx] += Number(h[i] || 0);
-      }
-    }
+  // daily = 14 daily sales totals for the scope, added up by Java (index 13 = yesterday)
+  function buildAggregateTrendSvg(daily, hasProducts) {
+    if (!hasProducts) return `<div class="empty-state"><p>No sales history to plot.</p></div>`;
     const maxV = Math.max(10, ...daily);
     const w = 440, h = 210, padL = 36, padR = 14, padT = 18, padB = 28;
     const plotW = w - padL - padR;
@@ -1244,15 +929,7 @@
 
   function buildOutletComparisonSvg(outs) {
     if (!outs.length) return `<div class="empty-state"><p>No outlets found in this scope.</p></div>`;
-    const store = activeStore();
-    const rows = outs.slice(0, 6).map(o => {
-      const ps = store.products.filter(p => p.outletCode === o.outletCode);
-      return {
-        label: o.outletCode,
-        stock: ps.reduce((s, p) => s + p.stock, 0),
-        sales: ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0), 0)
-      };
-    });
+    const rows = outs.slice(0, 6).map(o => ({ label: o.outletCode, stock: o.stock, sales: o.sold14 }));
     const maxV = Math.max(20, ...rows.flatMap(r => [r.stock, r.sales]));
     const w = 480, h = 220, padL = 42, padR = 14, padT = 24, padB = 34;
     const plotW = w - padL - padR;
@@ -1312,10 +989,7 @@
     let bodyHtml = '';
     if (!isOutletsTab) {
       const cards = store.businesses.map(biz => {
-        const outs = store.outlets.filter(o => o.businessId === biz.businessId);
-        const prods = store.products.filter(p => outs.some(o => o.outletCode === p.outletCode));
-        const units = prods.reduce((s, p) => s + p.stock, 0);
-        const health = getBusinessHealth(biz.businessId);
+        const health = biz.health;
 
         const theme = getBusinessTheme(biz.businessType);
 
@@ -1335,9 +1009,9 @@
                 ${statusPillHtml(health)}
               </div>
               <div class="biz-stat-row">
-                <div><div class="biz-stat-val tabular">${outs.length}</div><div class="biz-stat-lbl">Outlets</div></div>
-                <div><div class="biz-stat-val tabular">${prods.length}</div><div class="biz-stat-lbl">Products</div></div>
-                <div><div class="biz-stat-val tabular">${units.toLocaleString()}</div><div class="biz-stat-lbl">Units</div></div>
+                <div><div class="biz-stat-val tabular">${biz.outletCount}</div><div class="biz-stat-lbl">Outlets</div></div>
+                <div><div class="biz-stat-val tabular">${biz.productCount}</div><div class="biz-stat-lbl">Products</div></div>
+                <div><div class="biz-stat-val tabular">${biz.totalUnits.toLocaleString()}</div><div class="biz-stat-lbl">Units</div></div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
                 <button type="button" class="btn btn-primary btn-sm" data-scope-biz="${esc(biz.businessId)}" data-target-view="outlets">Manage Outlets</button>
@@ -1360,10 +1034,7 @@
         const nodesHtml = outs.length === 0
           ? `<div class="empty-state"><p>No outlets created under ${esc(biz.name)} yet.</p><button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Add First Outlet</button></div>`
           : `<div class="outlet-nodes-grid">${outs.map(o => {
-              const ps = store.products.filter(p => p.outletCode === o.outletCode);
-              const stock = ps.reduce((s, p) => s + p.stock, 0);
-              const today = ps.reduce((s, p) => s + (p.todaysSales || 0), 0);
-              const h = getOutletHealth(o.outletCode);
+              const h = o.health;
               const cls = h === 'CRITICAL' ? 'is-critical' : (h === 'WARNING' ? 'is-warning' : '');
               return `
                 <div class="outlet-node-card ${cls}">
@@ -1376,9 +1047,9 @@
                     ${statusPillHtml(h)}
                   </div>
                   <div style="display:flex;gap:14px;font-size:12px;color:var(--ink-secondary);">
-                    <span><strong class="tabular">${ps.length}</strong> Products</span>
-                    <span><strong class="tabular">${stock}</strong> units</span>
-                    <span><strong class="tabular">${today}</strong> sold today</span>
+                    <span><strong class="tabular">${o.productCount}</strong> Products</span>
+                    <span><strong class="tabular">${o.stock}</strong> units</span>
+                    <span><strong class="tabular">${o.todaysSales}</strong> sold today</span>
                   </div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" data-scope-outlet="${esc(o.outletCode)}" data-scope-biz="${esc(biz.businessId)}" data-target-view="inventory">Open Inventory</button>
@@ -1401,7 +1072,7 @@
                 </div>
               </div>
               <div style="display:flex;gap:8px;align-items:center;">
-                ${statusPillHtml(getBusinessHealth(biz.businessId))}
+                ${statusPillHtml(biz.health)}
                 <button type="button" class="btn btn-primary btn-sm" data-add-outlet-for="${esc(biz.businessId)}">+ Add Outlet</button>
               </div>
             </div>
@@ -1465,20 +1136,15 @@
       }
       if (appState.inventoryCategory !== 'ALL' && p.category !== appState.inventoryCategory) return false;
       if (appState.inventoryType !== 'ALL' && p.productType !== appState.inventoryType) return false;
-      if (appState.inventoryUrgency !== 'ALL') {
-        const u = determineUrgency(estimateDaysUntilStockout(p));
-        if (u !== appState.inventoryUrgency) return false;
-      }
+      if (appState.inventoryUrgency !== 'ALL' && p.forecast.urgency !== appState.inventoryUrgency) return false;
       return true;
     });
 
     filtered.sort((a, b) => {
       if (appState.inventorySort === 'stockAsc') return a.stock - b.stock;
       if (appState.inventorySort === 'nameAsc') return a.name.localeCompare(b.name);
-      if (appState.inventorySort === 'adsDesc') return calculateAverageDailySales(b) - calculateAverageDailySales(a);
-      const da = estimateDaysUntilStockout(a);
-      const db = estimateDaysUntilStockout(b);
-      return da - db;
+      if (appState.inventorySort === 'adsDesc') return b.forecast.ads - a.forecast.ads;
+      return a.forecast.daysLeft - b.forecast.daysLeft;
     });
     return filtered;
   }
@@ -1566,7 +1232,7 @@
     let actionsHtml = '';
 
     if (!isSalesTab) {
-      const categories = Array.from(new Set(scoped.map(p => p.category))).sort();
+      const categories = store.summary.categories;
       const filtered = getFilteredInventory(scoped);
       actionsHtml = `
         <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddProduct">
@@ -1627,9 +1293,9 @@
       }).join('');
 
       actionsHtml = `
-        <button type="button" class="btn btn-secondary btn-sm" id="btnSalesUndo" ${store.undoStack.length === 0 ? 'disabled' : ''}>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnSalesUndo" ${store.undoCount === 0 ? 'disabled' : ''}>
           <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"/></svg>
-          <span>Undo Last Sale (${store.undoStack.length})</span>
+          <span>Undo Last Sale (${store.undoCount})</span>
         </button>
         <button type="button" class="btn btn-primary btn-sm" id="btnSalesCloseDay">
           <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
@@ -1691,7 +1357,7 @@
           <span class="eyebrow">Stock &amp; Sales</span>
           <h2 id="hInventory">Inventory &amp; Sales</h2>
           <p>${isSalesTab
-            ? `Record customer sales, revert recent mistakes with Undo (${store.undoStack.length}/20), or close the day.`
+            ? `Record customer sales, revert recent mistakes with Undo (${store.undoCount}/20), or close the day.`
             : 'Search products across outlets, filter by urgency tier, update stock, or add new items.'}</p>
         </div>
         <div class="view-head-actions">${actionsHtml}</div>
@@ -1741,7 +1407,7 @@
 
     const prod = scoped.find(p => p.id === appState.predictorProductId);
     const ev = evaluateReorder(prod);
-    const baseAds = ev.recordedDays > 0 ? ev.totalHist / ev.recordedDays : 0;
+    const baseAds = ev.baseAds;
     const scenarioOptions = [
       { mult: 0.75, label: 'Quiet Weekday', meta: '0.75x demand' },
       { mult: 1.0, label: 'Normal Baseline', meta: '1.00x demand' },
@@ -1825,7 +1491,8 @@
               <div class="calc-step-line"><span>3. Delivery Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
               <div class="calc-step-line"><span>4. Safety Stock</span><strong class="tabular" style="color:var(--pastel-blue-deep);">${ev.safetyStock} ${esc(prod.unit)}</strong></div>
               <div class="calc-step-line"><span>5. Reorder Level (Avg Sales &times; Delivery + Safety)</span><strong class="tabular" style="color:var(--warm-yellow-deep);">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong></div>
-              <div class="calc-step-line"><span>6. Restock Quantity (ceil(Reorder Level &minus; Stock))</span><strong class="tabular" style="color:var(--terracotta-deep);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>6. Target Stock (Reorder Level + ${COVER_DAYS} days of sales)</span><strong class="tabular">${ev.targetStock.toFixed(1)} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>7. Restock Quantity (ceil(Target &minus; Stock), if below Reorder Level or &le; 5 days left)</span><strong class="tabular" style="color:var(--terracotta-deep);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
             </div>
 
             ${ev.suggestedQty > 0
@@ -1873,16 +1540,10 @@
   }
 
   function buildDepletionProjectionSvg(prod, ev) {
+    // Projected stock for days 0..14, calculated by Java (DemandPredictor.projectStock)
     const days = 14;
-    const pts = [];
-    let bal = prod.stock;
-    let firstZeroDay = null;
-    for (let d = 0; d <= days; d++) {
-      const clamped = Math.max(0, bal);
-      pts.push({ d, bal: clamped });
-      if (clamped <= 0.01 && firstZeroDay === null && d > 0) firstZeroDay = d;
-      bal -= ev.ads;
-    }
+    const pts = ev.projection.map((bal, d) => ({ d, bal }));
+    const firstZeroDay = ev.firstZeroDay > 0 ? ev.firstZeroDay : null;
     const maxY = Math.max(20, prod.stock * 1.14, ev.rop * 1.28);
     const w = 680, h = 250, padL = 48, padR = 26, padT = 22, padB = 34;
     const plotW = w - padL - padR;
@@ -2002,8 +1663,8 @@
 
     const isTransfersTab = appState.replenishmentTab === 'transfers';
     const queue = generateUrgencyQueue();
-    const urgentCount = queue.filter(q => q.urgency === 'CRITICAL' || q.urgency === 'WARNING').length;
-    const urgentTotalUnits = queue.reduce((s, q) => s + q.suggestedQty, 0);
+    const urgentCount = store.summary.kpi.criticalCount + store.summary.kpi.warningCount;
+    const urgentTotalUnits = store.summary.kpi.restockTotal;
     const recs = generateTransferRecommendations();
 
     let actionsHtml = '';
@@ -2071,9 +1732,7 @@
     } else {
       if (appState.selectedTransferIndex >= recs.length) appState.selectedTransferIndex = 0;
       const featured = recs[appState.selectedTransferIndex] || null;
-      const multiOutletBusinesses = store.businesses.filter(
-        b => store.outlets.filter(o => o.businessId === b.businessId).length >= 2
-      );
+      const multiOutletBusinesses = store.businesses.filter(b => b.outletCount >= 2);
 
       bodyHtml = `
         <div class="bento-grid">
@@ -2111,7 +1770,7 @@
                       <div class="route-endpoint">
                         <span style="font-size:11px;font-weight:700;color:var(--safe-text);">SOURCE (+${r.srcExcess} excess)</span>
                         <strong>${esc(r.sourceOutlet.name)}</strong>
-                        <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.sourceProduct.stock} &rarr; ${r.sourceProduct.stock - r.recommendedQty} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d &rarr; ${r.srcDaysAfter}d)</span>
+                        <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.srcStockBefore} &rarr; ${r.srcStockAfter} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d &rarr; ${r.srcDaysAfter}d)</span>
                       </div>
                       <div class="route-conduit">
                         <span style="font-size:11px;font-weight:700;color:var(--forest);">+${r.recommendedQty} ${esc(r.destProduct.unit)}</span>
@@ -2123,7 +1782,7 @@
                       <div class="route-endpoint dest">
                         <span style="font-size:11px;font-weight:700;color:var(--crit-text);">DESTINATION (Needs ${r.destNeeded})</span>
                         <strong>${esc(r.destOutlet.name)}</strong>
-                        <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.destProduct.stock} &rarr; ${r.destProduct.stock + r.recommendedQty} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d &rarr; ${r.destDaysAfter}d)</span>
+                        <span class="tabular" style="font-size:12px;color:var(--ink-secondary);">${r.destStockBefore} &rarr; ${r.destStockAfter} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d &rarr; ${r.destDaysAfter}d)</span>
                       </div>
                     </div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -2145,7 +1804,7 @@
               </div>
               ${multiOutletBusinesses.length === 0
                 ? `<p style="font-size:13px;color:var(--ink-muted);">Create at least 2 outlets under one business with shared items to enable transfers.</p>`
-                : buildCustomTransferForm(multiOutletBusinesses)}
+                : buildCustomTransferForm()}
             </div>
 
             <div>
@@ -2204,8 +1863,8 @@
   }
 
   function buildFeaturedTransferSvg(r) {
-    const srcAfter = r.sourceProduct.stock - r.recommendedQty;
-    const dstAfter = r.destProduct.stock + r.recommendedQty;
+    const srcAfter = r.srcStockAfter;
+    const dstAfter = r.destStockAfter;
     return `
       <svg class="chart-svg" viewBox="0 0 820 170" role="img" aria-label="Animated transfer path from ${esc(r.sourceOutlet.name)} to ${esc(r.destOutlet.name)}">
         <rect width="820" height="170" rx="14" fill="#F5F3EC" stroke="rgba(41,72,61,0.14)"/>
@@ -2213,7 +1872,7 @@
         <rect x="24" y="24" width="236" height="122" rx="12" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
         <text x="40" y="48" font-size="10.5" font-weight="700" fill="#225C43">FROM OUTLET · EXTRA STOCK</text>
         <text x="40" y="70" font-family="Manrope,sans-serif" font-size="16" font-weight="800" fill="#1D342C">${esc(r.sourceOutlet.name)}</text>
-        <text x="40" y="92" font-size="12" fill="#485952">Before: ${r.sourceProduct.stock} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d)</text>
+        <text x="40" y="92" font-size="12" fill="#485952">Before: ${r.srcStockBefore} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d)</text>
         <text x="40" y="112" font-size="12.5" font-weight="700" fill="#29483D">After: ${srcAfter} ${esc(r.sourceProduct.unit)} (${r.srcDaysAfter}d)</text>
         <text x="40" y="132" font-size="10.5" fill="#6C7D76">Keeps Reorder Level: ${r.srcSafeFloor}</text>
 
@@ -2230,36 +1889,18 @@
         <rect x="560" y="24" width="236" height="122" rx="12" fill="#FAF9F5" stroke="#A8382B" stroke-width="1.5"/>
         <text x="576" y="48" font-size="10.5" font-weight="700" fill="#A8382B">TO OUTLET · LOW STOCK</text>
         <text x="576" y="70" font-family="Manrope,sans-serif" font-size="16" font-weight="800" fill="#1D342C">${esc(r.destOutlet.name)}</text>
-        <text x="576" y="92" font-size="12" fill="#485952">Before: ${r.destProduct.stock} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d)</text>
+        <text x="576" y="92" font-size="12" fill="#485952">Before: ${r.destStockBefore} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d)</text>
         <text x="576" y="112" font-size="12.5" font-weight="700" fill="#225C43">After: ${dstAfter} ${esc(r.destProduct.unit)} (${r.destDaysAfter}d)</text>
-        <text x="576" y="132" font-size="10.5" fill="#6C7D76">Total Stock Conserved: ${r.sourceProduct.stock + r.destProduct.stock}</text>
+        <text x="576" y="132" font-size="10.5" fill="#6C7D76">Total Stock Conserved: ${r.totalStock}</text>
       </svg>
     `;
   }
 
-  function buildCustomTransferForm(multiBusinesses) {
-    const store = activeStore();
-    const pairs = [];
-    for (const biz of multiBusinesses) {
-      const outs = store.outlets.filter(o => o.businessId === biz.businessId);
-      const prods = store.products.filter(p => outs.some(o => o.outletCode === p.outletCode));
-      const bySku = {};
-      for (const p of prods) {
-        bySku[p.sku] = bySku[p.sku] || [];
-        bySku[p.sku].push(p);
-      }
-      for (const sku of Object.keys(bySku)) {
-        if (bySku[sku].length >= 2) {
-          for (const src of bySku[sku]) {
-            for (const dst of bySku[sku]) {
-              if (src.id !== dst.id) {
-                pairs.push({ src, dst, biz });
-              }
-            }
-          }
-        }
-      }
-    }
+  function buildCustomTransferForm() {
+    // Pairs found by Java: the same Product ID stocked at two outlets of one business
+    const pairs = activeStore().summary.transferPairs
+      .map(pr => ({ src: findProduct(pr.sourceProductId), dst: findProduct(pr.destProductId) }))
+      .filter(pr => pr.src && pr.dst);
     if (pairs.length === 0) {
       return `<p style="font-size:13px;color:var(--ink-muted);">No matching Product IDs appear across two outlets of the same business yet.</p>`;
     }
@@ -2293,9 +1934,8 @@
     const rows = outs.map(o => {
       const biz = store.businesses.find(b => b.businessId === o.businessId);
       const theme = getBusinessTheme(biz ? biz.businessType : 'Custom');
-      const ps = store.products.filter(p => p.outletCode === o.outletCode);
-      const units = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0), 0);
-      const rev = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0) * p.price, 0);
+      const units = o.sold14;      // 14-day units, added up by Java
+      const rev = o.revenue14;     // 14-day revenue, added up by Java
       return {
         label: o.name.length > 22 ? o.name.slice(0, 21) + '…' : o.name,
         code: o.outletCode,
@@ -2341,28 +1981,25 @@
 
     const matrixRows = outs.map(o => {
       const biz = store.businesses.find(b => b.businessId === o.businessId);
-      const ps = store.products.filter(p => p.outletCode === o.outletCode);
-      const stock = ps.reduce((s, p) => s + p.stock, 0);
-      const sold14 = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0), 0);
-      const rev14 = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0) * p.price, 0);
+      const stock = o.stock;
+      const sold14 = o.sold14;
+      const rev14 = o.revenue14;
       return `
         <tr>
           <td><strong>${esc(o.name)}</strong><div class="prod-meta">${esc(o.outletCode)} · ${esc(o.location)}</div></td>
           <td>${esc(biz ? biz.name : '')}</td>
-          <td class="tabular">${ps.length}</td>
+          <td class="tabular">${o.productCount}</td>
           <td class="tabular">${stock}</td>
           <td class="tabular">${sold14}</td>
           <td class="tabular">${formatINR(rev14)}</td>
-          <td>${statusPillHtml(getOutletHealth(o.outletCode))}</td>
+          <td>${statusPillHtml(o.health)}</td>
         </tr>
       `;
     }).join('');
 
-    const topSellers = [...prods]
-      .sort((a, b) => b.history.reduce((x, y) => x + y, 0) - a.history.reduce((x, y) => x + y, 0))
-      .slice(0, 8);
-
-    const deadSlow = prods.filter(p => calculateAverageDailySales(p) <= 0.2 || p.history.reduce((x, y) => x + y, 0) === 0);
+    // Report lists ranked by Java (Stream API in InventoryManager)
+    const topSellers = store.summary.topSellers.map(findProduct).filter(Boolean);
+    const deadSlow = store.summary.slowMovers.map(findProduct).filter(Boolean);
 
     container.innerHTML = `
       <div class="view-head">
@@ -2422,8 +2059,8 @@
                   <tr>
                     <td><strong>${esc(p.name)}</strong></td>
                     <td class="nowrap"><span class="status-pill neutral">${esc(p.outletCode)}</span></td>
-                    <td class="tabular nowrap">${p.history.reduce((a, b) => a + b, 0)}</td>
-                    <td class="tabular nowrap">${calculateAverageDailySales(p).toFixed(1)}/d</td>
+                    <td class="tabular nowrap">${p.sold14}</td>
+                    <td class="tabular nowrap">${p.forecast.ads.toFixed(1)}/d</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2446,7 +2083,7 @@
                         <td><strong>${esc(p.name)}</strong></td>
                         <td class="nowrap"><span class="status-pill neutral">${esc(p.outletCode)}</span></td>
                         <td class="tabular nowrap">${p.stock} ${esc(p.unit)}</td>
-                        <td class="tabular nowrap">${formatINR(p.stock * p.price)}</td>
+                        <td class="tabular nowrap">${formatINR(p.stockValue)}</td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -2495,9 +2132,9 @@
             <label>Active Dataset Store</label>
             <div style="display:flex;gap:8px;">
               <button type="button" class="btn btn-sm ${appState.datasetMode === 'demo' ? 'btn-primary' : 'btn-secondary'}" data-switch-dataset="demo">Live Demo Data</button>
-              <button type="button" class="btn btn-sm ${appState.datasetMode === 'custom' ? 'btn-primary' : 'btn-secondary'}" data-switch-dataset="custom">My Businesses (${stores.custom.businesses.length})</button>
+              <button type="button" class="btn btn-sm ${appState.datasetMode === 'custom' ? 'btn-primary' : 'btn-secondary'}" data-switch-dataset="custom">My Businesses (${store.datasetSizes.custom.businesses})</button>
             </div>
-            <span class="field-hint">Demo and user-created businesses are stored in separate browser keys.</span>
+            <span class="field-hint">Both datasets are stored in MySQL by the Java server, side by side.</span>
           </div>
 
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
@@ -2519,16 +2156,16 @@
         </div>
 
         <div class="bento-card span-6" style="display:flex;flex-direction:column;gap:12px;">
-          <h3>Browser Demo &amp; Java Desktop App</h3>
+          <h3>Java Server &amp; MySQL Database</h3>
           <p style="font-size:13.5px;color:var(--ink-secondary);line-height:1.6;">
-            This browser version runs locally using your browser's saved storage so you can test multi-business onboarding, forecasting, and stock transfers without setup.
+            This website talks to the StockHome Java server through a REST API. Every sale, restock, transfer and edit is calculated in Java and saved in MySQL through JDBC.
           </p>
           <div style="background:var(--ivory);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:12.5px;display:flex;flex-direction:column;gap:6px;">
-            <strong>Local Java Desktop &amp; MySQL App</strong>
-            <span><code>run.bat</code> &rarr; Launches the desktop interface</span>
-            <span><code>run.bat --console</code> &rarr; Launches the terminal menu</span>
-            <span><code>java -cp bin com.mall.util.SelfCheck</code> &rarr; Runs 14 verification checks</span>
-            <span><code>schema.sql</code> &rarr; Optional MySQL database schema</span>
+            <strong>Running the project</strong>
+            <span><code>run.bat</code> &rarr; Compiles and starts the server at http://localhost:8085</span>
+            <span><code>run.bat --check</code> &rarr; Runs the 14 SelfCheck verification tests</span>
+            <span><code>db.properties</code> &rarr; Your local MySQL username and password</span>
+            <span><code>schema.sql</code> &rarr; Tables, created automatically on first start</span>
           </div>
           <div style="font-size:12px;color:var(--ink-muted);">
             Current Saved Data: ${store.businesses.length} business(es), ${store.outlets.length} outlet(s), ${store.products.length} product(s), Day ${store.currentDay}.
@@ -2693,104 +2330,35 @@
     }
   }
 
-  function finishOnboarding() {
+  /**
+   * Sends the wizard to POST /api/onboarding. Java creates the business, its outlets and
+   * (optionally) starter products in "My Businesses", saves them in MySQL, and returns the new ID.
+   */
+  async function finishOnboarding() {
     const ob = appState.onboarding;
-    const store = stores.custom;
-    const rawId = ob.businessId || ('BIZ-' + ob.businessName.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() + Math.floor(10 + Math.random() * 89));
-    const bizId = store.businesses.some(b => b.businessId === rawId) ? rawId + '-' + Math.floor(Math.random() * 99) : rawId;
-
-    store.businesses.push({
-      businessId: bizId,
-      name: ob.businessName,
+    const fields = {
+      dataset: 'custom',
+      businessName: ob.businessName,
       businessType: ob.businessType,
-      ownerName: ob.ownerName || 'Business Owner'
-    });
-
-    const createdCodes = [];
+      ownerName: ob.ownerName || 'Business Owner',
+      businessId: ob.businessId || '',
+      includeStarterSkus: ob.includeStarterSkus ? 'true' : 'false',
+      outletCount: ob.outlets.length
+    };
     ob.outlets.forEach((o, idx) => {
-      let code = (o.code || `${bizId.slice(0, 3)}-${idx + 1}`).toUpperCase();
-      while (store.outlets.some(ex => ex.outletCode === code)) {
-        code = `${code}-${Math.floor(10 + Math.random() * 89)}`;
-      }
-      store.outlets.push({
-        outletCode: code,
-        businessId: bizId,
-        name: o.name || `${ob.businessName} Branch ${idx + 1}`,
-        location: o.location || 'Main District'
-      });
-      createdCodes.push(code);
+      fields['outletCode' + idx] = o.code || '';
+      fields['outletName' + idx] = o.name || '';
+      fields['outletLocation' + idx] = o.location || '';
     });
-
-    if (ob.includeStarterSkus && createdCodes.length > 0) {
-      seedStarterSkusForBusiness(store, ob.businessType, createdCodes);
-    }
 
     appState.datasetMode = 'custom';
-    appState.selectedBusinessId = bizId;
+    appState.selectedBusinessId = 'ALL';
     appState.selectedOutletCode = 'ALL';
     persistPrefs();
-    persistActiveStore();
+    const data = await apiPost('/api/onboarding', fields, { noRender: true });
+    if (!data) return;
     closeModal('onboardingModal');
-    showToast(`${ob.businessName} created with ${createdCodes.length} outlet(s)!`, 'success');
-    enterWorkspace('overview', bizId, 'ALL');
-  }
-
-  function seedStarterSkusForBusiness(store, type, outletCodes) {
-    const templates = {
-      Grocery: [
-        { sku: 'MILK-1L', name: 'Organic Farm Milk 1L', cat: 'Dairy', unit: 'pack', pt: 'PERISHABLE', price: 80, hist: [12, 14, 13, 15, 16, 15, 17, 16, 18, 17, 19, 18, 20, 21] },
-        { sku: 'GRAIN-5K', name: 'Wholegrain Basmati 5kg', cat: 'Staples', unit: 'bag', pt: 'NON_PERISHABLE', price: 520, hist: [4, 5, 4, 5, 6, 5, 6, 5, 6, 7, 6, 6, 7, 6] }
-      ],
-      Clothing: [
-        { sku: 'TEE-ORG', name: 'Combed Cotton Crew Tee', cat: 'Essentials', unit: 'pcs', pt: 'NON_PERISHABLE', price: 799, hist: [6, 7, 8, 7, 9, 8, 10, 9, 10, 11, 10, 12, 11, 12] },
-        { sku: 'SHIRT-LN', name: 'Tailored Linen Shirt', cat: 'Outerwear', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1899, hist: [4, 5, 4, 6, 5, 6, 7, 6, 7, 8, 7, 8, 9, 8] }
-      ],
-      Electronics: [
-        { sku: 'AUDIO-X1', name: 'Wireless Studio Earbuds', cat: 'Audio', unit: 'pcs', pt: 'NON_PERISHABLE', price: 2999, hist: [6, 7, 8, 7, 9, 10, 9, 11, 10, 12, 11, 13, 12, 14] },
-        { sku: 'HUB-USB', name: 'Aluminum USB-C Dock', cat: 'Accessories', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1499, hist: [3, 4, 3, 4, 5, 4, 5, 4, 5, 6, 5, 5, 6, 5] }
-      ],
-      Pharmacy: [
-        { sku: 'VITD-60', name: 'Vitamin D3 + K2 Softgels', cat: 'Wellness', unit: 'box', pt: 'PERISHABLE', price: 540, hist: [8, 9, 8, 10, 9, 11, 10, 11, 12, 10, 12, 13, 12, 13] },
-        { sku: 'THERM-IR', name: 'Digital Infrared Thermometer', cat: 'Devices', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1250, hist: [2, 3, 2, 3, 4, 3, 3, 4, 3, 4, 5, 4, 4, 5] }
-      ],
-      Bakery: [
-        { sku: 'LOAF-SD', name: 'Country Walnut Sourdough', cat: 'Bread', unit: 'loaf', pt: 'PERISHABLE', price: 185, hist: [14, 16, 15, 17, 18, 17, 19, 18, 20, 19, 21, 20, 22, 21] },
-        { sku: 'COFF-RST', name: 'Estate Roast Beans 250g', cat: 'Coffee', unit: 'pack', pt: 'NON_PERISHABLE', price: 420, hist: [4, 5, 5, 6, 5, 6, 7, 6, 7, 8, 7, 8, 8, 9] }
-      ],
-      Cosmetics: [
-        { sku: 'SERUM-C', name: 'Botanical Vitamin C Serum', cat: 'Skincare', unit: 'bottle', pt: 'PERISHABLE', price: 890, hist: [6, 7, 7, 8, 9, 8, 10, 9, 11, 10, 11, 12, 11, 12] },
-        { sku: 'BALM-SH', name: 'Mineral Satin Lip Tint', cat: 'Essentials', unit: 'pcs', pt: 'NON_PERISHABLE', price: 540, hist: [5, 6, 5, 7, 6, 7, 8, 7, 8, 9, 8, 9, 9, 10] }
-      ],
-      Stationery: [
-        { sku: 'NOTE-A5', name: 'Dotted Brass-Bound Journal', cat: 'Notebooks', unit: 'pcs', pt: 'NON_PERISHABLE', price: 460, hist: [7, 8, 9, 8, 10, 9, 11, 10, 12, 11, 12, 13, 12, 13] },
-        { sku: 'PEN-FIN', name: 'Architectural Fineliner Set', cat: 'Writing', unit: 'set', pt: 'NON_PERISHABLE', price: 320, hist: [5, 6, 5, 6, 7, 6, 8, 7, 8, 9, 8, 9, 10, 9] }
-      ],
-      Furniture: [
-        { sku: 'CHAIR-LN', name: 'Oak & Linen Study Chair', cat: 'Seating', unit: 'pcs', pt: 'NON_PERISHABLE', price: 7800, hist: [1, 2, 1, 2, 2, 1, 2, 3, 2, 2, 3, 2, 3, 2] },
-        { sku: 'LAMP-BS', name: 'Brushed Brass Desk Lamp', cat: 'Lighting', unit: 'pcs', pt: 'NON_PERISHABLE', price: 2450, hist: [3, 2, 3, 4, 3, 4, 3, 5, 4, 4, 5, 4, 5, 5] }
-      ]
-    };
-    const list = templates[type] || templates.Clothing;
-    outletCodes.forEach((code, oIdx) => {
-      list.forEach((tpl, pIdx) => {
-        const stock = oIdx === 0 && pIdx === 0 ? 18 : 95; // Deliberately make first outlet urgent so user sees live alerts + transfers
-        store.products.push({
-          id: `${code}-${tpl.sku}`,
-          sku: tpl.sku,
-          outletCode: code,
-          name: tpl.name,
-          productType: tpl.pt,
-          category: tpl.cat,
-          unit: tpl.unit,
-          attributeNote: 'Starter Template',
-          price: tpl.price,
-          stock,
-          todaysSales: 0,
-          extraParam: tpl.pt === 'PERISHABLE' ? 4 : 12,
-          history: [...tpl.hist]
-        });
-      });
-    });
+    enterWorkspace('overview', data.createdId, 'ALL');
   }
 
   // =========================================================================
@@ -2921,10 +2489,10 @@
   // =========================================================================
 
   function updateLandingHeroMetrics() {
-    const demo = stores.demo;
-    document.getElementById('heroBizCount').textContent = `${demo.businesses.length} Businesses`;
-    document.getElementById('heroOutletCount').textContent = `${demo.outlets.length} Outlets`;
-    document.getElementById('heroSkuCount').textContent = `${demo.products.length} Products`;
+    const demo = activeStore().datasetSizes.demo;   // dataset sizes reported by the server
+    document.getElementById('heroBizCount').textContent = `${demo.businesses} Businesses`;
+    document.getElementById('heroOutletCount').textContent = `${demo.outlets} Outlets`;
+    document.getElementById('heroSkuCount').textContent = `${demo.products} Products`;
   }
 
   function setupLandingInteractions() {
@@ -3029,20 +2597,20 @@
     });
 
     // Dataset Switcher
-    document.getElementById('btnModeDemo').addEventListener('click', () => {
+    document.getElementById('btnModeDemo').addEventListener('click', async () => {
       appState.datasetMode = 'demo';
       appState.selectedBusinessId = 'ALL';
       appState.selectedOutletCode = 'ALL';
       persistPrefs();
-      refreshWorkspace();
+      await reloadAndRender();
       showToast('Switched to Live Demo dataset.', 'info');
     });
-    document.getElementById('btnModeCustom').addEventListener('click', () => {
+    document.getElementById('btnModeCustom').addEventListener('click', async () => {
       appState.datasetMode = 'custom';
       appState.selectedBusinessId = 'ALL';
       appState.selectedOutletCode = 'ALL';
       persistPrefs();
-      refreshWorkspace();
+      await reloadAndRender();
       showToast('Switched to My Businesses workspace.', 'info');
     });
 
@@ -3050,11 +2618,11 @@
     document.getElementById('globalBusinessSelect').addEventListener('change', e => {
       appState.selectedBusinessId = e.target.value;
       appState.selectedOutletCode = 'ALL';
-      refreshWorkspace();
+      reloadAndRender();
     });
     document.getElementById('globalOutletSelect').addEventListener('change', e => {
       appState.selectedOutletCode = e.target.value;
-      refreshWorkspace();
+      reloadAndRender();
     });
 
     document.getElementById('btnGlobalNextDay').addEventListener('click', advanceNextDay);
@@ -3091,51 +2659,29 @@
         appState.selectedBusinessId = 'ALL';
         appState.selectedOutletCode = 'ALL';
         persistPrefs();
-        return refreshWorkspace();
+        return reloadAndRender();
       }
       if (t.dataset.scopeBiz) {
         appState.selectedBusinessId = t.dataset.scopeBiz;
         appState.selectedOutletCode = t.dataset.scopeOutlet || 'ALL';
-        syncGlobalTopbar();
-        return switchView(t.dataset.targetView || 'overview');
+        appState.activeView = normalizeViewAndTab(t.dataset.targetView || 'overview');
+        return reloadAndRender();
       }
       if (t.dataset.addOutletFor) return openOutletModal(t.dataset.addOutletFor);
       if (t.dataset.editOutlet) return openOutletModal(null, t.dataset.editOutlet);
       if (t.dataset.delOutlet) {
         const code = t.dataset.delOutlet;
-        return openConfirmDialog('Delete Outlet', `Remove outlet ${code} and all its products?`, () => {
-          const store = activeStore();
-          store.outlets = store.outlets.filter(o => o.outletCode !== code);
-          store.products = store.products.filter(p => p.outletCode !== code);
-          persistActiveStore();
-          showToast(`Deleted outlet ${code}.`, 'info');
-          refreshWorkspace();
-        });
+        return openConfirmDialog('Delete Outlet', `Remove outlet ${code} and all its products?`, () => deleteOutlet(code));
       }
       if (t.dataset.delBiz) {
         const bizId = t.dataset.delBiz;
-        return openConfirmDialog('Remove Business', `Remove business ${bizId}, its outlets, and its products from this workspace?`, () => {
-          const store = activeStore();
-          const outCodes = new Set(store.outlets.filter(o => o.businessId === bizId).map(o => o.outletCode));
-          store.businesses = store.businesses.filter(b => b.businessId !== bizId);
-          store.outlets = store.outlets.filter(o => o.businessId !== bizId);
-          store.products = store.products.filter(p => !outCodes.has(p.outletCode));
-          persistActiveStore();
-          showToast(`Removed business ${bizId}.`, 'info');
-          refreshWorkspace();
-        });
+        return openConfirmDialog('Remove Business', `Remove business ${bizId}, its outlets, and its products from this workspace?`, () => deleteBusiness(bizId));
       }
       if (t.id === 'btnOpenAddProduct') return openProductModal(null);
       if (t.dataset.editProduct) return openProductModal(t.dataset.editProduct);
       if (t.dataset.delProduct) {
         const pid = t.dataset.delProduct;
-        return openConfirmDialog('Delete Product', `Delete product ${pid}?`, () => {
-          const store = activeStore();
-          store.products = store.products.filter(p => p.id !== pid);
-          persistActiveStore();
-          showToast(`Deleted product ${pid}.`, 'info');
-          refreshWorkspace();
-        });
+        return openConfirmDialog('Delete Product', `Delete product ${pid}?`, () => deleteProduct(pid));
       }
       if (t.dataset.quickSale) return openStockActionModal('sale', t.dataset.quickSale, 1);
       if (t.dataset.quickRestock) return openStockActionModal('restock', t.dataset.quickRestock, parseInt(t.dataset.suggest || '10', 10));
@@ -3145,37 +2691,12 @@
       }
       if (t.id === 'btnSalesUndo') return undoLastSale();
       if (t.id === 'btnSalesCloseDay') return advanceNextDay();
-      if (t.dataset.setMult) {
-        activeStore().demandMultiplier = parseFloat(t.dataset.setMult);
-        persistActiveStore();
-        return refreshWorkspace();
-      }
+      if (t.dataset.setMult) return setDemandMultiplier(parseFloat(t.dataset.setMult));
       if (t.dataset.reorderFilter) {
         appState.reorderFilter = t.dataset.reorderFilter;
         return renderReorder();
       }
-      if (t.id === 'btnRestockAllUrgent') {
-        const queue = generateUrgencyQueue().filter(q => q.suggestedQty > 0);
-        queue.forEach(q => {
-          q.product.stock += q.suggestedQty;
-          activeStore().transactions.unshift({
-            id: activeStore().txCounter++,
-            productId: q.product.id,
-            outletCode: q.outletCode,
-            sku: q.product.sku,
-            name: q.product.name,
-            actionType: 'RESTOCK',
-            quantity: q.suggestedQty,
-            amount: 0,
-            note: 'Batch Urgent Reorder',
-            timestamp: `Day ${activeStore().currentDay}`
-          });
-        });
-        persistActiveStore();
-        playChime(659);
-        showToast(`Restocked ${queue.length} urgent product(s).`, 'success');
-        return refreshWorkspace();
-      }
+      if (t.id === 'btnRestockAllUrgent') return restockAllUrgent();
       if (t.dataset.previewTransfer !== undefined) {
         appState.selectedTransferIndex = parseInt(t.dataset.previewTransfer, 10);
         return renderTransfers();
@@ -3222,14 +2743,7 @@
         return openConfirmDialog(
           isDemo ? 'Reset Live Demo' : 'Clear My Businesses',
           isDemo ? 'Restore FreshMart, UrbanWear & TechHub back to Day 1 defaults?' : 'Delete all custom businesses, outlets, and products in My Businesses?',
-          () => {
-            stores[appState.datasetMode] = isDemo ? createDemoSeed() : createEmptyCustomStore();
-            appState.selectedBusinessId = 'ALL';
-            appState.selectedOutletCode = 'ALL';
-            persistActiveStore();
-            showToast(isDemo ? 'Live Demo restored.' : 'Custom workspace cleared.', 'info');
-            refreshWorkspace();
-          }
+          () => resetActiveDataset()
         );
       }
     });
@@ -3242,11 +2756,8 @@
         updateInventoryTableOnly();
       }
       if (e.target.id === 'predictorMultSlider') {
-        const m = parseInt(e.target.value, 10) / 100;
-        activeStore().demandMultiplier = m;
-        persistActiveStore();
-        renderPredictor();
-        syncGlobalTopbar();
+        const label = document.getElementById('predictorMultLabel');
+        if (label) label.textContent = (parseInt(e.target.value, 10) / 100).toFixed(2) + 'x';
       }
     });
 
@@ -3256,6 +2767,7 @@
       if (e.target.id === 'invUrgencyFilter') { appState.inventoryUrgency = e.target.value; renderInventory(); }
       if (e.target.id === 'invSortSelect') { appState.inventorySort = e.target.value; renderInventory(); }
       if (e.target.id === 'predictorProdSelect') { appState.predictorProductId = e.target.value; renderPredictor(); }
+      if (e.target.id === 'predictorMultSlider') setDemandMultiplier(parseInt(e.target.value, 10) / 100);
       if (e.target.id === 'chkSettingSound') {
         prefs.soundEnabled = e.target.checked;
         persistPrefs();
@@ -3337,83 +2849,54 @@
       }
     });
 
-    // Outlet Form Submit
-    document.getElementById('outletForm').addEventListener('submit', e => {
+    // Outlet Form Submit -> POST /api/outlet (create, or edit when editCode is set)
+    document.getElementById('outletForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const store = activeStore();
       const editCode = document.getElementById('omEditCode').value;
-      const name = document.getElementById('omName').value.trim();
-      const loc = document.getElementById('omLocation').value.trim() || 'Main Branch';
-
+      const fields = {
+        name: document.getElementById('omName').value.trim(),
+        location: document.getElementById('omLocation').value.trim() || 'Main Branch'
+      };
       if (editCode) {
-        const existing = store.outlets.find(o => o.outletCode === editCode);
-        if (existing) {
-          existing.name = name;
-          existing.location = loc;
-          showToast(`Updated outlet ${editCode}.`, 'success');
-        }
+        fields.editCode = editCode;
       } else {
-        const bizId = document.getElementById('omBizSelect').value;
-        const code = document.getElementById('omCode').value.trim().toUpperCase();
-        if (!code || store.outlets.some(o => o.outletCode === code)) {
-          showToast('Outlet code must be unique and non-empty.', 'error');
-          return;
-        }
-        store.outlets.push({ outletCode: code, businessId: bizId, name, location: loc });
-        showToast(`Created outlet ${name} (${code}).`, 'success');
+        fields.businessId = document.getElementById('omBizSelect').value;
+        fields.outletCode = document.getElementById('omCode').value.trim().toUpperCase();
       }
-      persistActiveStore();
-      closeModal('outletModal');
-      refreshWorkspace();
+      if (await apiPost('/api/outlet', fields)) closeModal('outletModal');
     });
 
-    // Product Form Submit
-    document.getElementById('productForm').addEventListener('submit', e => {
+    // Product Form Submit -> POST /api/product (create, or edit when editId is set)
+    document.getElementById('productForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const store = activeStore();
       const editId = document.getElementById('pmEditId').value;
-      const outletCode = document.getElementById('pmOutlet').value;
-      const sku = document.getElementById('pmSku').value.trim().toUpperCase();
-      const name = document.getElementById('pmName').value.trim();
-      const productType = document.getElementById('pmType').value;
-      const category = document.getElementById('pmCategory').value.trim();
-      const unit = document.getElementById('pmUnit').value.trim() || 'pcs';
-      const price = parseFloat(document.getElementById('pmPrice').value);
-      const stock = parseInt(document.getElementById('pmStock').value, 10);
-      const attributeNote = document.getElementById('pmNote').value.trim();
-
+      const fields = {
+        outletCode: document.getElementById('pmOutlet').value,
+        sku: document.getElementById('pmSku').value.trim().toUpperCase(),
+        name: document.getElementById('pmName').value.trim(),
+        productType: document.getElementById('pmType').value,
+        category: document.getElementById('pmCategory').value.trim(),
+        unit: document.getElementById('pmUnit').value.trim() || 'pcs',
+        price: document.getElementById('pmPrice').value,
+        stock: document.getElementById('pmStock').value,
+        attributeNote: document.getElementById('pmNote').value.trim()
+      };
       if (editId) {
-        const p = store.products.find(x => x.id === editId);
-        if (p) {
-          Object.assign(p, { sku, name, productType, category, unit, price, stock, attributeNote });
-          showToast(`Updated ${name}.`, 'success');
-        }
+        fields.editId = editId;
       } else {
-        let id = `${outletCode}-${sku}`;
-        if (store.products.some(x => x.id === id)) {
-          id = `${id}-${Math.floor(10 + Math.random() * 89)}`;
-        }
-        const seedAvg = Math.max(0, parseInt(document.getElementById('pmSeedAvg')?.value || '0', 10));
-        const history = seedAvg > 0 ? Array.from({ length: 14 }, (_, i) => Math.max(0, seedAvg + ((i % 3) - 1))) : [];
-        store.products.push({
-          id, sku, outletCode, name, productType, category, unit, attributeNote,
-          price, stock, todaysSales: 0, extraParam: productType === 'PERISHABLE' ? 5 : 12, history
-        });
-        showToast(`Added ${name} (${id}) to ${outletCode}.`, 'success');
+        fields.seedAvg = document.getElementById('pmSeedAvg')?.value || '0';
       }
-      persistActiveStore();
-      closeModal('productModal');
-      refreshWorkspace();
+      if (await apiPost('/api/product', fields)) closeModal('productModal');
     });
 
-    // Quick Stock Action Form
-    document.getElementById('stockActionForm').addEventListener('submit', e => {
+    // Quick Stock Action Form -> sale or restock
+    document.getElementById('stockActionForm').addEventListener('submit', async e => {
       e.preventDefault();
       const mode = document.getElementById('saMode').value;
       const pid = document.getElementById('saProdId').value;
       const qty = document.getElementById('saQty').value;
       const note = document.getElementById('saNote').value;
-      const ok = mode === 'sale' ? recordSale(pid, qty, note) : restockProduct(pid, qty, note);
+      const ok = mode === 'sale' ? await recordSale(pid, qty, note) : await restockProduct(pid, qty, note);
       if (ok) closeModal('stockActionModal');
     });
 
@@ -3430,11 +2913,12 @@
   // 20. INITIALIZATION
   // =========================================================================
 
-  function init() {
+  async function init() {
     if (prefs.compactDensity) document.body.classList.add('density-compact');
-    updateLandingHeroMetrics();
     setupLandingInteractions();
     bindGlobalEvents();
+    await loadState();   // first data from the Java server (shows a message if it is not running)
+    updateLandingHeroMetrics();
     syncGlobalTopbar();
   }
 

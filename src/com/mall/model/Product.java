@@ -226,6 +226,25 @@ public abstract class Product implements Predictable, Comparable<Product> {
         this.todaysSales = Math.max(0, this.todaysSales - units);
     }
 
+    /** Units sold over the recorded history (up to the last 14 days), not counting today. */
+    public int getHistoryTotal() {
+        int total = 0;
+        for (Integer sale : salesHistory) {
+            total += sale.intValue();
+        }
+        return total;
+    }
+
+    /** Estimated revenue over the recorded history: units sold x price. */
+    public double getHistoryRevenue() {
+        return getHistoryTotal() * price;
+    }
+
+    /** Value of the stock currently held: stock x price. */
+    public double getStockValue() {
+        return getStock() * price;
+    }
+
     /**
      * Sum of all past units sold across recorded history plus today's sales.
      */

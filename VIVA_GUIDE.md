@@ -37,7 +37,10 @@ A clear, beginner-friendly guide to explaining **StockHome** (Multi-Business and
      - **Non-Perishable (`NonPerishableProduct`):** `deliveryDays = 5` days, `safetyStock = ceil(Avg Daily Sales * 3.0)` (larger buffer for slower supplier delivery).
    - Formula:
      $$\text{Reorder Level} = (\text{Average Daily Sales} \times \text{Delivery Time}) + \text{Safety Stock}$$
-     $$\text{Suggested Restock} = \max(0, \lceil \text{Reorder Level} - \text{Current Stock} \rceil)$$
+     $$\text{Target Stock} = \text{Reorder Level} + (\text{Average Daily Sales} \times 7)$$
+     $$\text{Suggested Restock} = \max(0, \lceil \text{Target Stock} - \text{Current Stock} \rceil)$$
+   - A restock is suggested when stock is below the Reorder Level **or** only 5 days or fewer are left (WARNING/CRITICAL), so urgency and restock never disagree.
+   - The extra 7 days of sales (`DemandPredictor.COVER_DAYS`) mean a restocked item lands back at SAFE instead of sitting on the Reorder Level and triggering again after the next sale.
 
 5. **Urgency Ranking**
    - `UrgencyLevel` classifies items into three tiers:
