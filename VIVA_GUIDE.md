@@ -1,0 +1,101 @@
+# StockHome — Viva & Walkthrough Guide
+
+A clear, beginner-friendly guide to explaining **StockHome** (Multi-Business and Multi-Outlet Smart Inventory Demand Predictor) during project demonstrations and viva exams.
+
+---
+
+## 1. Elevator Pitch (30-Second Overview)
+
+> "StockHome is a multi-business and multi-outlet smart inventory demand predictor. A single owner can manage multiple retail businesses (such as **FreshMart Grocery**, **UrbanWear Clothing**, and **TechHub Electronics**) across multiple physical outlets. Instead of waiting until shelves go empty, StockHome calculates each product's Average Daily Sales, estimates how many days of stock remain, ranks urgent reorders in a min-heap `PriorityQueue`, and recommends **Smart Stock Transfers** between outlets of the same business before buying new stock from suppliers."
+
+---
+
+## 2. How the 5 Mandatory Project Requirements Work
+
+1. **Stock and Sales Records**
+   - Each `Outlet` maintains its own `Map<String, Product>` so the same SKU (e.g., `MILK1L`) can have different stock levels and demand rates at `FM-NORTH` vs. `FM-CENT`.
+   - Daily sales during an active shift accumulate in `product.todaysSales` while `stock` is deducted immediately.
+   - Calling **Next Day (`closeDay()`)** appends `todaysSales` into the rolling 14-day `salesHistory` list (trimming oldest days past 14) and resets `todaysSales` to `0`.
+   - Mistakes can be reversed using the **LIFO Undo Stack (`ArrayDeque<SaleTransaction>`)**, capped at 20 operations.
+
+2. **Average Daily Sales (ADS)**
+   - Implemented in `DemandPredictor.calculateAverageDailySales(Product)` and `Product.calculateAverageDailySales()`:
+     $$\text{ADS} = \left(\frac{\sum \text{salesHistory}}{\text{number of recorded days}}\right) \times \text{demandMultiplier}$$
+   - If `salesHistory` is empty (new arrival), ADS safely returns `0.0` instead of dividing by zero.
+   - The `demandMultiplier` (default `1.0x`, adjustable via slider or `--event`) models weekend or festival surges.
+
+3. **Stockout Estimation**
+   - Implemented in `DemandPredictor.estimateDaysUntilStockout(Product)`:
+     $$\text{Days Left} = \left\lfloor \frac{\text{Current Stock}}{\text{ADS}} \right\rfloor$$
+   - Edge cases:
+     - `stock <= 0` returns `0` days (already stocked out).
+     - `ADS <= 0.0001` (zero sales or empty history) returns `999` (no active demand / dead stock).
+
+4. **Reorder Suggestions & Reorder Point (ROP)**
+   - Implemented in `DemandPredictor.evaluateReorder(Product, ...)` using polymorphic parameters from `Product` subclasses:
+     - **Perishable (`PerishableProduct`):** `leadTime = 2` days, `safetyStock = ceil(ADS * 1.5)` (lean buffer to prevent spoilage).
+     - **Non-Perishable (`NonPerishableProduct`):** `leadTime = 5` days, `safetyStock = ceil(ADS * 3.0)` (larger buffer for slower factory delivery).
+   - Formula:
+     $$\text{ROP} = (\text{ADS} \times \text{Lead Time}) + \text{Safety Stock}$$
+     $$\text{Suggested Order} = \max(0, \lceil \text{ROP} - \text{Current Stock} \rceil)$$
+
+5. **Urgency Ranking**
+   - `UrgencyLevel` classifies items into three tiers:
+     - **CRITICAL** (`priorityRank = 1`): `daysLeft <= 2`
+     - **WARNING** (`priorityRank = 2`): `daysLeft <= 5`
+     - **SAFE** (`priorityRank = 3`): `daysLeft > 5`
+   - `InventoryManager.generateUrgencyQueue()` inserts all `ReorderSuggestion` objects into a `PriorityQueue<ReorderSuggestion>` whose `compareTo` sorts by urgency rank first, then fewest `daysUntilStockout`, then highest `suggestedQuantity`.
+
+---
+
+## 3. Distinctive Multi-Outlet Feature: Smart Stock Transfers
+
+Before placing a supplier order, `InventoryManager.generateTransferRecommendations(...)` inspects outlets belonging to the **same business** carrying the **same SKU and compatible unit**:
+- If Destination Outlet is below ROP (or `<= 5` days left) and Source Outlet holds stock above `max(5, ceil(sourceROP))`, it computes:
+  $$\text{recommendedQty} = \min(\text{sourceExcess}, \text{destNeeded})$$
+- Executing `executeStockTransfer(...)` validates:
+  1. Source and destination outlets are different and belong to the **same `businessId`**.
+  2. Both SKUs and units match (`MILK1L` / `pack`).
+  3. Deducting the transfer leaves the source outlet at or above its ROP safety floor.
+  4. Total inventory across both outlets is strictly conserved (`sourceBefore + destBefore == sourceAfter + destAfter`).
+
+---
+
+## 4. Architecture Comparison: Java Backend vs. Browser Studio
+
+| Aspect | Java Application (`src/com/mall/`) | Browser Studio (`webapp/`) |
+| :--- | :--- | :--- |
+| **Runtime** | Local JVM (Java 8+), Swing GUI & Console CLI | Client-side HTML/CSS/ES6 JS in browser |
+| **Persistence** | Optional MySQL 8.0+ via JDBC (`InventoryRepository`) with offline in-memory fallback | Browser `localStorage` with isolated `Live Demo` and `My Businesses` stores |
+| **Simulation** | Background thread (`SimulationService`) using `wait()` / `notifyAll()` | Interactive Demand Surge slider, Next Day rollover & Sales recording |
+| **Shared Core** | Identical ADS, Stockout Days, ROP, Urgency Tiers, Undo & Transfer rules | Mirrors exact Java formulas transparently in UI |
+
+*Note for viva:* The web studio runs standalone in the browser for quick interactive demos and onboarding; it does not connect directly to the local MySQL JDBC database.
+
+---
+
+## 5. Expected Viva Questions & Crisp Answers
+
+**Q1. Why is `Product` an `abstract` class instead of a regular class?**  
+Because every product shares common fields (`id`, `sku`, `stock`, `price`, `salesHistory`), yet **Perishable** and **Non-Perishable** items have different replenishment lead times (`2d` vs `5d`) and safety buffers (`1.5x` vs `3.0x`). Making `calculateLeadTimeDays()`, `calculateSafetyStock()`, and `isReorderNeeded()` abstract enforces that every subclass defines its own domain policy.
+
+**Q2. Why did you use `PriorityQueue` for reorder suggestions instead of sorting an `ArrayList`?**  
+`PriorityQueue` implements a binary min-heap where the most urgent item (lowest `priorityRank` and fewest days remaining) is always accessible at the head (`peek()`/`poll()`) in $O(1)$ / $O(\log n)$ time, matching real-time alert queues.
+
+**Q3. How do you prevent race conditions when the simulation thread and Swing UI update stock at the same time?**  
+Critical state mutations in `Product`, `Outlet`, `Business`, and `InventoryManager` (`recordSale`, `restockProduct`, `undoLastSale`, `executeStockTransfer`) are marked `synchronized`. GUI updates from background threads are marshaled onto Swing's Event Dispatch Thread via `SwingUtilities.invokeLater(...)` inside `GuiMediator`.
+
+**Q4. How does Pause and Resume work in `SimulationService` without wasting CPU cycles?**  
+`SimulationService` uses a `synchronized` block with `while (paused && running) { wait(); }` so the thread suspends cleanly, and `resumeSimulation()` / `stopSimulation()` call `notifyAll()` to wake it immediately.
+
+**Q5. What happens if MySQL is not installed or `mysql-connector-j` is missing from `lib/`?**  
+`DatabaseConnection.isDriverAvailable()` catches `ClassNotFoundException` and `getConnection()` throws a descriptive `SQLException`. `Main` and `GuiMain` catch this gracefully and fall back to `DataSeeder.seedDemoData(inventoryManager)` so the app remains 100% functional offline.
+
+**Q6. How do you ensure a Smart Stock Transfer never creates a stockout at the sending outlet?**  
+`InventoryManager.executeStockTransfer` calculates the source outlet's `srcFloor = ceil(calculateReorderPoint(srcProd))` and rejects the transfer with an `IllegalArgumentException` if `srcProd.getStock() - quantity < srcFloor`.
+
+**Q7. Why are `todaysSales` and `salesHistory` stored separately?**  
+During a business day, multiple customer transactions occur. Keeping `todaysSales` separate prevents incomplete intra-day counts from skewing the 14-day daily average until the manager explicitly closes the day (`closeDay()`).
+
+**Q8. How does the redesigned web frontend separate user-created businesses from demo data?**  
+`webapp/app.js` maintains two separate `localStorage` keys: `stockhome_demo_store_v3` (Live Demo with FreshMart, UrbanWear, and TechHub) and `stockhome_custom_store_v3` (My Businesses created via the onboarding wizard). Switching modes in the topbar never mixes the two datasets.
