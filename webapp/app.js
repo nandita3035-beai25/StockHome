@@ -2282,7 +2282,7 @@
             <strong>Java 8+ Desktop &amp; Console Engine (Local)</strong>
             <span><code>run.bat</code> &rarr; Launches Swing GUI (<code>com.mall.ui.gui.GuiMain</code>)</span>
             <span><code>run.bat --console</code> &rarr; Launches ANSI Terminal Interface</span>
-            <span><code>java -cp bin com.mall.util.SelfCheck</code> &rarr; Runs 12 automated verification checks</span>
+            <span><code>java -cp bin com.mall.util.SelfCheck</code> &rarr; Runs 14 automated verification checks</span>
             <span><code>schema.sql</code> &rarr; Optional MySQL 8.0+ JDBC persistence schema</span>
           </div>
           <div style="font-size:12px;color:var(--ink-muted);">
