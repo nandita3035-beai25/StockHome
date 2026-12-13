@@ -11,23 +11,23 @@ A complete retail inventory management and demand forecasting system built for *
 - **Global Business & Outlet Scoping:** Filter dashboards, catalogs, reorder queues, transfers, and reports dynamically by Business or specific Outlet.
 
 ### 2. Demand Forecasting & Urgency Ranking
-- **Simple Average Daily Sales (ADS):**
-  $$\text{ADS} = \left(\frac{\sum \text{salesHistory}}{\text{recordedDays}}\right) \times \text{demandMultiplier}$$
-- **Stockout Estimation:** `floor(Stock / ADS)` (handles `0` stock as `0` days and `0` demand / empty history safely as `999` days).
-- **Polymorphic Lead Time & Safety Buffer:**
-  - `PerishableProduct`: `2` days lead time, `ceil(ADS * 1.5)` safety stock.
-  - `NonPerishableProduct`: `5` days lead time, `ceil(ADS * 3.0)` safety stock.
-- **Reorder Point (ROP) & Suggested Order:** `ROP = (ADS * LeadTime) + SafetyStock`, `Order = max(0, ceil(ROP - Stock))`.
+- **Simple Average Daily Sales:**
+  $$\text{Average Daily Sales} = \left(\frac{\sum \text{salesHistory}}{\text{recordedDays}}\right) \times \text{demandMultiplier}$$
+- **Stockout Estimation:** `floor(Stock / Average Daily Sales)` (handles `0` stock as `0` days and `0` sales / empty history safely as `999` days).
+- **Polymorphic Delivery Time & Safety Buffer:**
+  - `PerishableProduct`: `2` days delivery time, `ceil(Avg Daily Sales * 1.5)` safety stock.
+  - `NonPerishableProduct`: `5` days delivery time, `ceil(Avg Daily Sales * 3.0)` safety stock.
+- **Reorder Level & Suggested Restock:** `Reorder Level = (Average Daily Sales * Delivery Time) + Safety Stock`, `Restock Qty = max(0, ceil(Reorder Level - Stock))`.
 - **PriorityQueue Urgency Ranking:** Min-heap sorting items into **CRITICAL** (`<= 2d`), **WARNING** (`<= 5d`), and **SAFE** (`> 5d`).
 
 ### 3. Smart Inter-Outlet Stock Transfers
-- Automatically detects sibling outlets of the **same business** carrying the **same SKU & unit** where one outlet holds excess stock above its ROP safety floor and another is low/critical.
-- Validates compatibility, protects the sender's ROP safety floor, and conserves total stock across outlets.
+- Automatically detects sibling outlets of the **same business** carrying the **same Product ID & unit** where one outlet holds extra stock above its Reorder Level and another is low/critical.
+- Validates compatibility, protects the sender's Reorder Level buffer, and preserves total stock across outlets.
 
 ### 4. Redesigned Phase 3 Web Studio (`webapp/`)
 - **Architectural Homepage:** 3D-inspired isometric inventory ecosystem SVG with interactive outlet cards, pathways, moving inventory packages, and scroll animations (`#29483D`, `#829D89`, `#C9AA75`, `#C26B4D`, `#6F9AB8`, `#8E7FA8`, `#D9A74A`, `#F5F3EC`, `Manrope` & `Inter`).
-- **4-Step Business Onboarding:** Create custom businesses across 9 supported types (`Grocery`, `Clothing`, `Electronics`, `Pharmacy`, `Bakery`, `Cosmetics`, `Stationery`, `Furniture`, `Custom`) with multiple outlets and starter SKU templates, stored separately from **Live Demo** data in `localStorage`.
-- **7 Workspace Sections:** `Overview`, `Businesses & Outlets` (tabbed Businesses + Outlets), `Inventory & Sales` (tabbed SKU CRUD + POS Sales & LIFO Undo + Next Day), `Demand Predictor` (standalone page with multi-band depletion curve, historical velocity bars & demand surge presets), `Stock Replenishment` (tabbed Urgency Reorder Queue + Smart Stock Transfers with animated route simulation), `Reports & Analytics` (revenue bar chart, top sellers, dead stock & CSV export), and `Settings`.
+- **4-Step Business Onboarding:** Create custom businesses across 9 supported types (`Grocery`, `Clothing`, `Electronics`, `Pharmacy`, `Bakery`, `Cosmetics`, `Stationery`, `Furniture`, `Custom`) with multiple outlets and starter product templates, stored separately from **Live Demo** data in `localStorage`.
+- **7 Workspace Sections:** `Overview`, `Businesses & Outlets` (tabbed Businesses + Outlets), `Inventory & Sales` (tabbed Product CRUD + POS Sales & LIFO Undo + Next Day), `Demand Predictor` (standalone page with 14-day stock forecast, daily sales bars & demand surge presets), `Restock & Transfers` (tabbed Priority Queue + Smart Stock Transfers with animated route simulation), `Reports & Analytics` (revenue bar chart, top sellers, slow/zero-sales products & CSV export), and `Settings`.
 
 > **Important Distinction & Architecture:** The browser application in `webapp/` runs 100% client-side in your browser using isolated `localStorage` stores (`Live Demo` vs. `My Businesses`). The Java Swing/Console application in `src/com/mall/` runs locally on the JVM (`run.bat`) with `PriorityQueue`, Stream API reports, `SimulationService` multithreading (`wait()`/`notifyAll()`), and optional MySQL 8.0+ persistence via JDBC (`DatabaseConnection`, `InventoryRepository`, `schema.sql`).
 
@@ -81,7 +81,7 @@ run.bat --check
 # Or directly:
 # java -cp "bin;lib\*" com.mall.util.SelfCheck
 ```
-Runs 14 checks covering business/outlet CRUD, ADS + multiplier, stockout edge cases, ROP calculation, `PriorityQueue` urgency ranking, smart stock transfers & guardrails, LIFO undo stack, 14-day history rollover, Java 8 Streams, `SimulationService` `wait()`/`notifyAll()`, CSV File I/O, polymorphism/exceptions, and live JDBC save/load round-trip (gracefully falling back when unconfigured).
+Runs 14 checks covering business/outlet CRUD, Average Daily Sales + multiplier, stockout edge cases, Reorder Level calculation, `PriorityQueue` urgency ranking, smart stock transfers & guardrails, LIFO undo stack, 14-day history rollover, Java 8 Streams, `SimulationService` `wait()`/`notifyAll()`, CSV File I/O, polymorphism/exceptions, and live JDBC save/load round-trip (gracefully falling back when unconfigured).
 
 ### 3. Launch Desktop Swing GUI or Console CLI
 ```powershell
