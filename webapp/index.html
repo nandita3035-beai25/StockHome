@@ -537,6 +537,153 @@
   </div>
 
   <!-- ========================================================================
+       EXPERIENCE B: FULL 10-VIEW APPLICATION WORKSPACE
+       ======================================================================== -->
+  <div id="workspaceShell" class="workspace-shell is-hidden">
+    <div class="sidebar-scrim" id="sidebarScrim" aria-hidden="true"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="ws-sidebar" id="wsSidebar" aria-label="Workspace Navigation">
+      <div class="ws-sidebar-top">
+        <button type="button" class="brand-lockup" id="wsBrandHomeBtn" title="Return to Homepage">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 44 44" fill="none">
+              <path d="M8 20L22 9L36 20V35H8V20Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="14" y="24" width="4" height="8" rx="1" fill="#DDE6DB"/>
+              <rect x="20" y="20" width="4" height="12" rx="1" fill="#C9AA75"/>
+              <rect x="26" y="16" width="4" height="16" rx="1" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="brand-text-wrap">
+            <span class="brand-name">Stock<span>Home</span></span>
+            <span class="brand-tag">Operations Studio</span>
+          </div>
+        </button>
+
+        <nav aria-label="10 Workspace Views">
+          <div class="ws-nav-group">
+            <span class="ws-nav-label">Portfolio</span>
+            <button type="button" class="ws-nav-btn active" data-view="overview" aria-current="page">
+              <svg class="ico" aria-hidden="true"><use href="#ico-overview"/></svg>
+              <span>Overview</span>
+            </button>
+            <button type="button" class="ws-nav-btn" data-view="businesses">
+              <svg class="ico" aria-hidden="true"><use href="#ico-business"/></svg>
+              <span>My Businesses</span>
+            </button>
+            <button type="button" class="ws-nav-btn" data-view="outlets">
+              <svg class="ico" aria-hidden="true"><use href="#ico-outlet"/></svg>
+              <span>Outlets</span>
+            </button>
+          </div>
+
+          <div class="ws-nav-group">
+            <span class="ws-nav-label">Catalog &amp; Flow</span>
+            <button type="button" class="ws-nav-btn" data-view="inventory">
+              <svg class="ico" aria-hidden="true"><use href="#ico-inventory"/></svg>
+              <span>Inventory</span>
+            </button>
+            <button type="button" class="ws-nav-btn" data-view="sales">
+              <svg class="ico" aria-hidden="true"><use href="#ico-sales"/></svg>
+              <span>Sales &amp; Transactions</span>
+            </button>
+          </div>
+
+          <div class="ws-nav-group">
+            <span class="ws-nav-label">Intelligence</span>
+            <button type="button" class="ws-nav-btn" data-view="predictor">
+              <svg class="ico" aria-hidden="true"><use href="#ico-predictor"/></svg>
+              <span>Demand Predictor</span>
+            </button>
+            <button type="button" class="ws-nav-btn" data-view="reorder">
+              <svg class="ico" aria-hidden="true"><use href="#ico-reorder"/></svg>
+              <span>Reorder Centre</span>
+              <span class="nav-badge urgent" id="badgeReorder">0</span>
+            </button>
+            <button type="button" class="ws-nav-btn" data-view="transfers">
+              <svg class="ico" aria-hidden="true"><use href="#ico-transfer"/></svg>
+              <span>Smart Stock Transfers</span>
+              <span class="nav-badge" id="badgeTransfers">0</span>
+            </button>
+          </div>
+
+          <div class="ws-nav-group">
+            <span class="ws-nav-label">System</span>
+            <button type="button" class="ws-nav-btn" data-view="reports">
+              <svg class="ico" aria-hidden="true"><use href="#ico-reports"/></svg>
+              <span>Reports &amp; Analytics</span>
+            </button>
+            <button type="button" class="ws-nav-btn" data-view="settings">
+              <svg class="ico" aria-hidden="true"><use href="#ico-settings"/></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="ws-sidebar-footer">
+        <button type="button" class="ws-home-btn" id="btnBackToLanding">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-home"/></svg>
+          <span>Architectural Home</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT COLUMN -->
+    <div class="ws-main">
+      <!-- GLOBAL TOPBAR WITH DATASET MODE & BUSINESS/OUTLET SELECTORS -->
+      <header class="ws-topbar">
+        <div class="ws-topbar-left">
+          <button type="button" class="btn btn-secondary btn-icon mobile-menu-btn" id="btnMobileMenu" aria-label="Open Navigation Menu">
+            <svg class="ico" aria-hidden="true"><use href="#ico-menu"/></svg>
+          </button>
+
+          <div class="dataset-switch" role="group" aria-label="Workspace Dataset Mode">
+            <button type="button" class="dataset-tab active" data-dataset="demo" id="btnModeDemo">Live Demo</button>
+            <button type="button" class="dataset-tab" data-dataset="custom" id="btnModeCustom">My Businesses</button>
+          </div>
+
+          <div class="scope-selectors">
+            <div class="scope-select-wrap">
+              <label for="globalBusinessSelect">Business</label>
+              <select id="globalBusinessSelect" class="scope-select" aria-label="Filter by Business"></select>
+            </div>
+            <div class="scope-select-wrap">
+              <label for="globalOutletSelect">Outlet</label>
+              <select id="globalOutletSelect" class="scope-select" aria-label="Filter by Outlet"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ws-topbar-right">
+          <span class="day-pill tabular" id="wsDayBadge">Day 1</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnGlobalNextDay" title="Close today's sales and advance 14-day rolling history">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
+            <span>Next Day</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnGlobalAddBusiness">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-plus"/></svg>
+            <span>Add Business</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 10 VIEWS VIEWPORT -->
+      <main id="mainWorkspace" class="ws-viewport" tabindex="-1">
+        <section id="view-overview" class="ws-view active" aria-labelledby="hOverview"></section>
+        <section id="view-businesses" class="ws-view" aria-labelledby="hBusinesses"></section>
+        <section id="view-outlets" class="ws-view" aria-labelledby="hOutlets"></section>
+        <section id="view-inventory" class="ws-view" aria-labelledby="hInventory"></section>
+        <section id="view-sales" class="ws-view" aria-labelledby="hSales"></section>
+        <section id="view-predictor" class="ws-view" aria-labelledby="hPredictor"></section>
+        <section id="view-reorder" class="ws-view" aria-labelledby="hReorder"></section>
+        <section id="view-transfers" class="ws-view" aria-labelledby="hTransfers"></section>
+        <section id="view-reports" class="ws-view" aria-labelledby="hReports"></section>
+        <section id="view-settings" class="ws-view" aria-labelledby="hSettings"></section>
+      </main>
+    </div>
+  </div>
+
   <!-- ========================================================================
        MODALS: ONBOARDING WIZARD, OUTLET, PRODUCT, QUICK STOCK ACTION, CONFIRM
        ======================================================================== -->
@@ -555,6 +702,25 @@
       </div>
       <div class="modal-body" id="onboardingBody"></div>
       <div class="modal-footer" id="onboardingFooter"></div>
+    </div>
+  </div>
+
+  <!-- Outlet Add/Edit Modal -->
+  <div id="outletModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="outletModalTitle">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="outletModalTitle">Add New Outlet</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="outletModal" aria-label="Close Outlet Dialog">
+          <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
+        </button>
+      </div>
+      <form id="outletForm">
+        <div class="modal-body" id="outletModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="outletModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="outletSubmitBtn">Save Outlet</button>
+        </div>
+      </form>
     </div>
   </div>
 
