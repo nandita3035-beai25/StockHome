@@ -621,6 +621,223 @@
   }
 
   // =========================================================================
+  // 17. MULTI-STEP BUSINESS ONBOARDING WIZARD
+  // =========================================================================
+
+  function openOnboardingWizard() {
+    appState.onboarding = {
+      step: 1,
+      businessName: '',
+      ownerName: 'Business Owner',
+      businessId: '',
+      businessType: 'Grocery',
+      includeStarterSkus: true,
+      outlets: [{ code: 'OUT-1', name: 'Main Flagship', location: 'City Center' }]
+    };
+    renderOnboardingStep();
+    openModal('onboardingModal');
+  }
+
+  function renderOnboardingStep() {
+    const ob = appState.onboarding;
+    const body = document.getElementById('onboardingBody');
+    const footer = document.getElementById('onboardingFooter');
+
+    const stepLabels = ['1. Details', '2. Type', '3. Outlets', '4. Launch'];
+    const stepperHtml = `
+      <div class="wizard-steps">
+        ${stepLabels.map((lbl, idx) => {
+          const n = idx + 1;
+          const cls = n === ob.step ? 'active' : (n < ob.step ? 'done' : '');
+          return `<div class="wizard-step-pill ${cls}">${lbl}</div>`;
+        }).join('')}
+      </div>
+    `;
+
+    let contentHtml = '';
+    if (ob.step === 1) {
+      contentHtml = `
+        <div class="field">
+          <label for="obBizName">Business Name *</label>
+          <input type="text" id="obBizName" class="input" placeholder="e.g., GreenLeaf Organics" value="${esc(ob.businessName)}" required>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field">
+            <label for="obOwnerName">Owner / Operations Lead</label>
+            <input type="text" id="obOwnerName" class="input" value="${esc(ob.ownerName)}">
+          </div>
+          <div class="field">
+            <label for="obBizId">Business Code (auto-generated if blank)</label>
+            <input type="text" id="obBizId" class="input" placeholder="e.g., BIZ-GREEN" value="${esc(ob.businessId)}">
+          </div>
+        </div>
+      `;
+    } else if (ob.step === 2) {
+      contentHtml = `
+        <p style="font-size:13px;color:var(--ink-secondary);">Choose the retail domain that best matches this business:</p>
+        <div class="biz-type-grid">
+          ${BUSINESS_TYPES.map(bt => `
+            <button type="button" class="biz-type-card ${ob.businessType === bt.id ? 'selected' : ''}" data-ob-type="${bt.id}">
+              ${businessIllustrationSvg(bt.id)}
+              <strong>${esc(bt.label)}</strong>
+              <span>${esc(bt.desc)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    } else if (ob.step === 3) {
+      contentHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <p style="font-size:13px;color:var(--ink-secondary);">Create one or multiple outlets for <strong>${esc(ob.businessName || 'your business')}</strong>:</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnObAddOutlet">+ Add Outlet</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;" id="obOutletsList">
+          ${ob.outlets.map((o, i) => `
+            <div class="outlet-draft-row">
+              <input type="text" class="input ob-out-code" data-idx="${i}" placeholder="Code (OUT-1)" value="${esc(o.code)}">
+              <input type="text" class="input ob-out-name" data-idx="${i}" placeholder="Outlet Name" value="${esc(o.name)}">
+              <input type="text" class="input ob-out-loc" data-idx="${i}" placeholder="Location / Sector" value="${esc(o.location)}">
+              <button type="button" class="btn btn-ghost btn-icon" data-ob-rem-outlet="${i}" ${ob.outlets.length <= 1 ? 'disabled' : ''} aria-label="Remove outlet">
+                <svg class="ico ico-sm"><use href="#ico-trash"/></svg>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:6px;">
+          <input type="checkbox" id="chkObStarter" ${ob.includeStarterSkus ? 'checked' : ''}>
+          <span>Seed starter ${esc(ob.businessType)} SKUs with 14-day sample history across outlets</span>
+        </label>
+      `;
+    } else {
+      contentHtml = `
+        <div style="background:var(--ivory);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;display:flex;align-items:center;gap:16px;">
+          ${businessIllustrationSvg(ob.businessType)}
+          <div>
+            <span class="status-pill safe">Ready to Launch</span>
+            <h4 style="font-size:18px;margin-top:4px;">${esc(ob.businessName)}</h4>
+            <p style="font-size:13px;color:var(--ink-secondary);">${esc(ob.businessType)} · ${ob.outlets.length} outlet(s) · Stored in <strong>My Businesses</strong> (Live Demo remains untouched)</p>
+          </div>
+        </div>
+        <div style="font-size:13px;color:var(--ink-secondary);">
+          <strong>Outlets to create:</strong> ${ob.outlets.map(o => `${esc(o.name)} (${esc(o.code)})`).join(', ')}
+        </div>
+      `;
+    }
+
+    body.innerHTML = stepperHtml + contentHtml;
+
+    footer.innerHTML = `
+      <div>
+        ${ob.step > 1 ? `<button type="button" class="btn btn-secondary" id="btnObPrev">Back</button>` : `<span class="field-hint">No login required</span>`}
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="onboardingModal">Cancel</button>
+        ${ob.step < 4
+          ? `<button type="button" class="btn btn-primary" id="btnObNext">Continue</button>`
+          : `<button type="button" class="btn btn-primary" id="btnObFinish">Create Business &amp; Open Workspace</button>`}
+      </div>
+    `;
+  }
+
+  function syncOnboardingInputs() {
+    const ob = appState.onboarding;
+    if (ob.step === 1) {
+      const n = document.getElementById('obBizName');
+      const ow = document.getElementById('obOwnerName');
+      const id = document.getElementById('obBizId');
+      if (n) ob.businessName = n.value.trim();
+      if (ow) ob.ownerName = ow.value.trim() || 'Business Owner';
+      if (id) ob.businessId = id.value.trim().toUpperCase();
+    } else if (ob.step === 3) {
+      document.querySelectorAll('.ob-out-code').forEach(el => { ob.outlets[el.dataset.idx].code = el.value.trim().toUpperCase(); });
+      document.querySelectorAll('.ob-out-name').forEach(el => { ob.outlets[el.dataset.idx].name = el.value.trim(); });
+      document.querySelectorAll('.ob-out-loc').forEach(el => { ob.outlets[el.dataset.idx].location = el.value.trim(); });
+      const chk = document.getElementById('chkObStarter');
+      if (chk) ob.includeStarterSkus = chk.checked;
+    }
+  }
+
+  function finishOnboarding() {
+    const ob = appState.onboarding;
+    const store = stores.custom;
+    const rawId = ob.businessId || ('BIZ-' + ob.businessName.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() + Math.floor(10 + Math.random() * 89));
+    const bizId = store.businesses.some(b => b.businessId === rawId) ? rawId + '-' + Math.floor(Math.random() * 99) : rawId;
+
+    store.businesses.push({
+      businessId: bizId,
+      name: ob.businessName,
+      businessType: ob.businessType,
+      ownerName: ob.ownerName || 'Business Owner'
+    });
+
+    const createdCodes = [];
+    ob.outlets.forEach((o, idx) => {
+      let code = (o.code || `${bizId.slice(0, 3)}-${idx + 1}`).toUpperCase();
+      while (store.outlets.some(ex => ex.outletCode === code)) {
+        code = `${code}-${Math.floor(10 + Math.random() * 89)}`;
+      }
+      store.outlets.push({
+        outletCode: code,
+        businessId: bizId,
+        name: o.name || `${ob.businessName} Branch ${idx + 1}`,
+        location: o.location || 'Main District'
+      });
+      createdCodes.push(code);
+    });
+
+    if (ob.includeStarterSkus && createdCodes.length > 0) {
+      seedStarterSkusForBusiness(store, ob.businessType, createdCodes);
+    }
+
+    appState.datasetMode = 'custom';
+    appState.selectedBusinessId = bizId;
+    appState.selectedOutletCode = 'ALL';
+    persistPrefs();
+    persistActiveStore();
+    closeModal('onboardingModal');
+    showToast(`${ob.businessName} created with ${createdCodes.length} outlet(s)!`, 'success');
+    enterWorkspace('overview', bizId, 'ALL');
+  }
+
+  function seedStarterSkusForBusiness(store, type, outletCodes) {
+    const templates = {
+      Grocery: [
+        { sku: 'MILK-1L', name: 'Organic Farm Milk 1L', cat: 'Dairy', unit: 'pack', pt: 'PERISHABLE', price: 80, hist: [12, 14, 13, 15, 16, 15, 17, 16, 18, 17, 19, 18, 20, 21] },
+        { sku: 'GRAIN-5K', name: 'Wholegrain Basmati 5kg', cat: 'Staples', unit: 'bag', pt: 'NON_PERISHABLE', price: 520, hist: [4, 5, 4, 5, 6, 5, 6, 5, 6, 7, 6, 6, 7, 6] }
+      ],
+      Clothing: [
+        { sku: 'TEE-ORG', name: 'Combed Cotton Crew Tee', cat: 'Essentials', unit: 'pcs', pt: 'NON_PERISHABLE', price: 799, hist: [6, 7, 8, 7, 9, 8, 10, 9, 10, 11, 10, 12, 11, 12] },
+        { sku: 'SHIRT-LN', name: 'Tailored Linen Shirt', cat: 'Outerwear', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1899, hist: [4, 5, 4, 6, 5, 6, 7, 6, 7, 8, 7, 8, 9, 8] }
+      ],
+      Electronics: [
+        { sku: 'AUDIO-X1', name: 'Wireless Studio Earbuds', cat: 'Audio', unit: 'pcs', pt: 'NON_PERISHABLE', price: 2999, hist: [6, 7, 8, 7, 9, 10, 9, 11, 10, 12, 11, 13, 12, 14] },
+        { sku: 'HUB-USB', name: 'Aluminum USB-C Dock', cat: 'Accessories', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1499, hist: [3, 4, 3, 4, 5, 4, 5, 4, 5, 6, 5, 5, 6, 5] }
+      ]
+    };
+    const list = templates[type] || templates.Clothing;
+    outletCodes.forEach((code, oIdx) => {
+      list.forEach((tpl, pIdx) => {
+        const stock = oIdx === 0 && pIdx === 0 ? 18 : 95; // Deliberately make first outlet urgent so user sees live alerts + transfers
+        store.products.push({
+          id: `${code}-${tpl.sku}`,
+          sku: tpl.sku,
+          outletCode: code,
+          name: tpl.name,
+          productType: tpl.pt,
+          category: tpl.cat,
+          unit: tpl.unit,
+          attributeNote: 'Starter Template',
+          price: tpl.price,
+          stock,
+          todaysSales: 0,
+          extraParam: tpl.pt === 'PERISHABLE' ? 4 : 12,
+          history: [...tpl.hist]
+        });
+      });
+    });
+  }
+
+  // =========================================================================
   // 19. LANDING ECOSYSTEM PARALLAX, REVEAL & EVENT WIRING
   // =========================================================================
 

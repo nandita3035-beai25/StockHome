@@ -537,6 +537,46 @@
   </div>
 
   <!-- ========================================================================
+  <!-- ========================================================================
+       MODALS: ONBOARDING WIZARD, OUTLET, PRODUCT, QUICK STOCK ACTION, CONFIRM
+       ======================================================================== -->
+
+  <!-- Multi-Step Business Onboarding Modal -->
+  <div id="onboardingModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="onboardTitle">Set Up Your Business</h3>
+          <p class="panel-sub">Create a custom business &amp; outlet portfolio (stored separately from Live Demo)</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="onboardingModal" aria-label="Close Onboarding">
+          <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="onboardingBody"></div>
+      <div class="modal-footer" id="onboardingFooter"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="confirmModal" aria-label="Close Confirmation">
+          <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size:14px;color:var(--ink-secondary);"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
 
   <script src="app.js"></script>

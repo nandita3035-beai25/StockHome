@@ -911,3 +911,207 @@ a { color: inherit; }
 }
 
 /* ==========================================================================
+   MODALS, ONBOARDING WIZARD & TOASTS
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(20, 35, 30, 0.56);
+  backdrop-filter: blur(5px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.open {
+  display: flex;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 680px;
+  max-height: 92vh;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-dialog.modal-sm {
+  max-width: 480px;
+}
+.modal-dialog.modal-lg {
+  max-width: 780px;
+}
+
+.modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ivory-pure);
+}
+.modal-header h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--forest-deep);
+}
+.modal-body {
+  padding: 22px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.modal-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--ivory-pure);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Onboarding Stepper & Type Cards */
+.wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wizard-step-pill {
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--ivory);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wizard-step-pill.active {
+  background: var(--forest);
+  color: var(--ivory-pure);
+  border-color: var(--forest);
+}
+.wizard-step-pill.done {
+  background: var(--mist-soft);
+  color: var(--forest);
+  border-color: var(--sage);
+}
+
+.biz-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.biz-type-card {
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 14px 12px;
+  background: var(--ivory-pure);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+.biz-type-card:hover {
+  border-color: var(--forest);
+  transform: translateY(-2px);
+}
+.biz-type-card.selected {
+  border-color: var(--forest);
+  background: var(--mist-soft);
+  box-shadow: 0 0 0 2px rgba(41, 72, 61, 0.16);
+}
+.biz-type-card strong {
+  font-size: 13px;
+  color: var(--forest-deep);
+}
+.biz-type-card span {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.outlet-draft-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 1fr 36px;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Empty State */
+.empty-state {
+  padding: 36px 20px;
+  text-align: center;
+  background: var(--ivory);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.empty-state h4 {
+  font-size: 16px;
+  color: var(--forest-deep);
+}
+.empty-state p {
+  font-size: 13px;
+  color: var(--ink-muted);
+  max-width: 400px;
+}
+
+/* Toast Stack */
+.toast-stack {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+}
+.toast {
+  background: var(--forest-deep);
+  color: var(--ivory-pure);
+  border: 1px solid rgba(201, 170, 117, 0.35);
+  border-radius: var(--radius-sm);
+  padding: 12px 15px;
+  box-shadow: var(--shadow-float);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  animation: slideUp 0.22s var(--ease-out);
+}
+.toast.is-error {
+  background: #6D2118;
+  border-color: rgba(255, 200, 190, 0.35);
+}
+.toast.is-warning {
+  background: #61410A;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
