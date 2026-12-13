@@ -341,12 +341,12 @@
     if (recordedDays === 0) {
       rationale = 'No sales history recorded yet; awaiting daily records.';
     } else if (ads <= 0.0001) {
-      rationale = 'Zero historical demand recorded; no reorder suggested.';
+      rationale = 'Zero historical sales recorded; no restock needed.';
     } else if (product.stock < rop) {
       suggestedQty = Math.max(0, Math.ceil(rop - product.stock));
-      rationale = `Stock (${product.stock}) is below ROP (${rop.toFixed(1)}). Order ${suggestedQty} ${product.unit} to restore safety buffer.`;
+      rationale = `Stock (${product.stock}) is below Reorder Level (${rop.toFixed(1)}). Restock ${suggestedQty} ${product.unit} to stay safe.`;
     } else {
-      rationale = `Stock (${product.stock}) meets ROP (${rop.toFixed(1)}). Healthy buffer.`;
+      rationale = `Stock (${product.stock}) meets Reorder Level (${rop.toFixed(1)}). Healthy stock.`;
     }
 
     const outlet = store.outlets.find(o => o.outletCode === product.outletCode);
@@ -479,7 +479,7 @@
               srcDaysAfter,
               destDaysBefore,
               destDaysAfter,
-              reason: `${destOutlet.name} is ${determineUrgency(destDaysBefore)} (${destDaysBefore}d left, ${destProd.stock} ${destProd.unit}); ${srcOutlet.name} holds +${srcExcess} excess above its ROP (${srcSafeFloor}).`
+              reason: `${destOutlet.name} is ${determineUrgency(destDaysBefore)} (${destDaysBefore}d left, ${destProd.stock} ${destProd.unit}); ${srcOutlet.name} has +${srcExcess} extra above its Reorder Level (${srcSafeFloor}).`
             });
           }
         }
@@ -570,7 +570,7 @@
     return true;
   }
 
-  function restockProduct(productId, quantity, note = 'Supplier replenishment') {
+  function restockProduct(productId, quantity, note = 'Supplier restock') {
     const store = activeStore();
     const qty = parseInt(quantity, 10);
     if (!Number.isFinite(qty) || qty <= 0) {
@@ -626,7 +626,7 @@
     const src = store.products.find(p => p.id === srcProdId);
     const dst = store.products.find(p => p.id === dstProdId);
     if (!src || !dst) {
-      showToast('Source or destination SKU not found.', 'error');
+      showToast('Source or destination product not found.', 'error');
       return false;
     }
     if (src.outletCode === dst.outletCode) {
@@ -640,12 +640,12 @@
       return false;
     }
     if (src.sku.toUpperCase() !== dst.sku.toUpperCase() || src.unit.toLowerCase() !== dst.unit.toLowerCase()) {
-      showToast('SKU and unit must match across both outlets.', 'error');
+      showToast('Product ID and unit must match across both outlets.', 'error');
       return false;
     }
     const srcFloor = Math.ceil(calculateReorderPoint(src));
     if (src.stock - qty < srcFloor) {
-      showToast(`Transfer rejected: ${srcOutlet.name} must retain at least ${srcFloor} ${src.unit} (ROP safety floor).`, 'error');
+      showToast(`Transfer rejected: ${srcOutlet.name} must keep at least ${srcFloor} ${src.unit} (Reorder Level).`, 'error');
       return false;
     }
 
@@ -1018,10 +1018,10 @@
 
     const bannerCls = criticalItems.length > 0 ? 'is-critical' : (warningItems.length > 0 ? 'is-warning' : '');
     const bannerMsg = criticalItems.length > 0
-      ? `${criticalItems.length} SKU(s) are CRITICAL (≤ 2 days of stock left) and ${warningItems.length} are in WARNING range.`
+      ? `${criticalItems.length} product(s) are CRITICAL (≤ 2 days left) and ${warningItems.length} are in WARNING range.`
       : (warningItems.length > 0
-        ? `${warningItems.length} SKU(s) are approaching Reorder Point within 3–5 days.`
-        : 'All scoped outlets hold healthy stock buffers above Reorder Point.');
+        ? `${warningItems.length} product(s) are approaching Reorder Level within 3–5 days.`
+        : 'All scoped outlets hold healthy stock above Reorder Level.');
 
     const topUrgentRows = queue.slice(0, 6).map(item => `
       <tr>
@@ -1065,25 +1065,25 @@
             <svg class="ico" aria-hidden="true"><use href="#${criticalItems.length ? 'ico-alert' : 'ico-check'}"/></svg>
             <span>${esc(bannerMsg)}</span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-jump-view="reorder">View Stock Replenishment</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-jump-view="reorder">View Restock &amp; Transfers</button>
         </div>
 
         <div class="bento-kpi-row">
           <div class="kpi-tile forest">
             <div class="kpi-header-row">
-              <span class="kpi-lbl">Scoped Stock On Hand</span>
+              <span class="kpi-lbl">Stock On Hand</span>
               <span class="kpi-icon-pill gold"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-inventory"/></svg></span>
             </div>
             <span class="kpi-val tabular">${totalUnits.toLocaleString()}</span>
-            <span class="kpi-note">${prods.length} active SKUs across ${outs.length} outlet(s) · ${formatINR(totalInventoryVal)}</span>
+            <span class="kpi-note">${prods.length} active products across ${outs.length} outlet(s) · ${formatINR(totalInventoryVal)}</span>
           </div>
           <div class="kpi-tile accent-terracotta">
             <div class="kpi-header-row">
-              <span class="kpi-lbl">Critical Stockouts (&le;2d)</span>
+              <span class="kpi-lbl">Critical Alerts (&le;2d)</span>
               <span class="kpi-icon-pill terracotta"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-alert"/></svg></span>
             </div>
             <span class="kpi-val tabular" style="color:var(--terracotta-deep);">${criticalItems.length}</span>
-            <span class="kpi-note">${warningItems.length} warning SKUs (3–5 days)</span>
+            <span class="kpi-note">${warningItems.length} warning products (3–5 days)</span>
           </div>
           <div class="kpi-tile accent-blue">
             <div class="kpi-header-row">
@@ -1114,7 +1114,7 @@
           ${prods.length === 0
             ? `<div class="empty-state"><h4>No products in this scope</h4><p>Add a product in Inventory &amp; Sales to start forecasting.</p></div>`
             : `<div class="table-wrap"><table class="data-table compact">
-                <thead><tr><th>Product &amp; Outlet</th><th>Stock</th><th>ADS</th><th>Left</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>Product &amp; Outlet</th><th>Stock</th><th>Avg/Day</th><th>Left</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>${topUrgentRows}</tbody>
               </table></div>`}
         </div>
@@ -1133,8 +1133,8 @@
         <div class="bento-card span-6">
           <div class="panel-head">
             <div>
-              <h3>Stockout Horizon by SKU</h3>
-              <p class="panel-sub">Estimated days remaining before shelf exhaustion</p>
+              <h3>Days Left by Product</h3>
+              <p class="panel-sub">Estimated days remaining before stock runs out</p>
             </div>
             <span class="status-pill neutral">Days Left</span>
           </div>
@@ -1144,7 +1144,7 @@
         <div class="bento-card span-6">
           <div class="panel-head">
             <div>
-              <h3>Outlet Stock vs. 14d Velocity</h3>
+              <h3>Outlet Stock vs. 14-Day Sales</h3>
               <p class="panel-sub">On-hand units compared against 14-day sales volume</p>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-jump-view="transfers">Smart Transfers &rarr;</button>
@@ -1485,7 +1485,7 @@
 
   function buildInventoryTableHtml(filtered) {
     if (filtered.length === 0) {
-      return `<div class="empty-state"><h4>No matching products</h4><p>Adjust your search filters or add a new SKU to the selected outlet.</p></div>`;
+      return `<div class="empty-state"><h4>No matching products</h4><p>Adjust your search filters or add a new product to this outlet.</p></div>`;
     }
     const rowsHtml = filtered.map(p => {
       const ev = evaluateReorder(p);
@@ -1529,7 +1529,7 @@
     return `<div class="table-wrap">
       <table class="data-table compact">
         <thead>
-          <tr><th>Product</th><th>Outlet</th><th>Type</th><th>Price</th><th>Stock vs ROP</th><th>ADS</th><th>Left</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>Product</th><th>Outlet</th><th>Type</th><th>Price</th><th>Stock vs Reorder</th><th>Avg/Day</th><th>Left</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
@@ -1542,7 +1542,7 @@
     const wrap = document.getElementById('inventoryTableSection');
     const badge = document.getElementById('inventoryCountBadge');
     if (wrap) wrap.innerHTML = buildInventoryTableHtml(filtered);
-    if (badge) badge.textContent = `${filtered.length} of ${scoped.length} SKUs`;
+    if (badge) badge.textContent = `${filtered.length} of ${scoped.length} Products`;
   }
 
   // =========================================================================
@@ -1580,7 +1580,7 @@
             <div class="toolbar-left">
               <div class="search-box">
                 <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-search"/></svg>
-                <input type="search" id="invSearchInput" class="input" placeholder="Search name, SKU, ID, outlet..." value="${esc(appState.inventorySearch)}" aria-label="Search inventory">
+                <input type="search" id="invSearchInput" class="input" placeholder="Search name, Product ID, outlet..." value="${esc(appState.inventorySearch)}" aria-label="Search inventory">
               </div>
               <select id="invCategoryFilter" class="select" style="width:auto;min-width:140px;" aria-label="Filter by category">
                 <option value="ALL">All Categories</option>
@@ -1752,9 +1752,9 @@
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Flagship Demand Intelligence</span>
+          <span class="eyebrow">Demand Forecast</span>
           <h2 id="hPredictor">Demand Predictor</h2>
-          <p>Simulate demand changes, visualize projected stock depletion to exact stockout dates, and inspect every transparent formula step.</p>
+          <p>Test demand changes, see projected stock levels over 14 days, and view each step of the calculation.</p>
         </div>
         <div class="view-head-actions">
           ${statusPillHtml(ev.urgency)}
@@ -1763,24 +1763,24 @@
 
       <div class="predictor-kpi-strip">
         <div class="predictor-kpi-pill tone-blue">
-          <span class="kpi-lbl">On-Hand Inventory</span>
+          <span class="kpi-lbl">Current Stock</span>
           <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:var(--pastel-blue-deep);">${prod.stock} ${esc(prod.unit)}</strong>
           <span style="font-size:11.5px;color:var(--ink-muted);">${esc(prod.outletCode)} · ${esc(prod.category)}</span>
         </div>
         <div class="predictor-kpi-pill tone-lavender">
-          <span class="kpi-lbl">Active Daily Demand</span>
+          <span class="kpi-lbl">Average Daily Sales</span>
           <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:var(--lavender-deep);">${ev.ads.toFixed(2)} / day</strong>
-          <span style="font-size:11.5px;color:var(--ink-muted);">Base ${baseAds.toFixed(2)} &times; ${store.demandMultiplier.toFixed(2)}x surge</span>
+          <span style="font-size:11.5px;color:var(--ink-muted);">Base ${baseAds.toFixed(2)} &times; ${store.demandMultiplier.toFixed(2)}x rush</span>
         </div>
         <div class="predictor-kpi-pill tone-yellow">
-          <span class="kpi-lbl">Reorder Point (ROP)</span>
+          <span class="kpi-lbl">Reorder Level</span>
           <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:var(--warm-yellow-deep);">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong>
-          <span style="font-size:11.5px;color:var(--ink-muted);">${ev.leadTime}d lead + ${ev.safetyStock} safety buffer</span>
+          <span style="font-size:11.5px;color:var(--ink-muted);">${ev.leadTime}d delivery + ${ev.safetyStock} safety stock</span>
         </div>
         <div class="predictor-kpi-pill ${ev.suggestedQty > 0 ? 'tone-terracotta' : 'tone-forest'}">
-          <span class="kpi-lbl">Recommended Order</span>
+          <span class="kpi-lbl">Suggested Restock</span>
           <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:${ev.suggestedQty > 0 ? 'var(--terracotta-deep)' : 'var(--forest-deep)'};">${ev.suggestedQty > 0 ? '+' + ev.suggestedQty + ' ' + esc(prod.unit) : 'Sufficient'}</strong>
-          <span style="font-size:11.5px;color:var(--ink-muted);">${ev.daysLeft >= 999 ? 'Zero historical demand' : ev.daysLeft + ' days until stockout'}</span>
+          <span style="font-size:11.5px;color:var(--ink-muted);">${ev.daysLeft >= 999 ? 'Zero sales history' : ev.daysLeft + ' days until stockout'}</span>
         </div>
       </div>
 
@@ -1789,7 +1789,7 @@
         <div style="display:flex;flex-direction:column;gap:16px;">
           <div class="panel-card" style="display:flex;flex-direction:column;gap:14px;">
             <div class="field">
-              <label for="predictorProdSelect">Inspect Product SKU</label>
+              <label for="predictorProdSelect">Select Product</label>
               <select id="predictorProdSelect" class="select">
                 ${scoped.map(p => `<option value="${esc(p.id)}" ${p.id === prod.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.outletCode)})</option>`).join('')}
               </select>
@@ -1821,15 +1821,15 @@
             <div class="calc-steps-box">
               <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--forest);">How This Forecast Was Calculated</strong>
               <div class="calc-step-line"><span>1. Base Average (${ev.totalHist} units / ${ev.recordedDays || 0} days)</span><strong class="tabular">${baseAds.toFixed(2)}/d</strong></div>
-              <div class="calc-step-line"><span>2. Scenario Demand (&times; ${store.demandMultiplier.toFixed(2)}x)</span><strong class="tabular" style="color:var(--lavender-deep);">${ev.ads.toFixed(2)}/d</strong></div>
-              <div class="calc-step-line"><span>3. Supplier Lead Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
-              <div class="calc-step-line"><span>4. Safety Stock Buffer</span><strong class="tabular" style="color:var(--pastel-blue-deep);">${ev.safetyStock} ${esc(prod.unit)}</strong></div>
-              <div class="calc-step-line"><span>5. Reorder Point (ADS &times; Lead + Safety)</span><strong class="tabular" style="color:var(--warm-yellow-deep);">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong></div>
-              <div class="calc-step-line"><span>6. Order Quantity (ceil(ROP &minus; Stock))</span><strong class="tabular" style="color:var(--terracotta-deep);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>2. Average Daily Sales (&times; ${store.demandMultiplier.toFixed(2)}x)</span><strong class="tabular" style="color:var(--lavender-deep);">${ev.ads.toFixed(2)}/d</strong></div>
+              <div class="calc-step-line"><span>3. Delivery Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
+              <div class="calc-step-line"><span>4. Safety Stock</span><strong class="tabular" style="color:var(--pastel-blue-deep);">${ev.safetyStock} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>5. Reorder Level (Avg Sales &times; Delivery + Safety)</span><strong class="tabular" style="color:var(--warm-yellow-deep);">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>6. Restock Quantity (ceil(Reorder Level &minus; Stock))</span><strong class="tabular" style="color:var(--terracotta-deep);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
             </div>
 
             ${ev.suggestedQty > 0
-              ? `<button type="button" class="btn btn-primary" data-quick-restock="${esc(prod.id)}" data-suggest="${ev.suggestedQty}">Order Suggested +${ev.suggestedQty} ${esc(prod.unit)}</button>`
+              ? `<button type="button" class="btn btn-primary" data-quick-restock="${esc(prod.id)}" data-suggest="${ev.suggestedQty}">Restock +${ev.suggestedQty} ${esc(prod.unit)}</button>`
               : ''}
           </div>
         </div>
@@ -1839,24 +1839,24 @@
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3>Projected Stock Depletion Trajectory</h3>
-                <p class="panel-sub">Simulated shelf balance over the next 14 days with Safety Stock &amp; Reorder Point bands</p>
+                <h3>14-Day Stock Level Forecast</h3>
+                <p class="panel-sub">Expected stock over the next 14 days with Safety Stock &amp; Reorder Level</p>
               </div>
               <span class="status-pill neutral tabular">Current: ${prod.stock} ${esc(prod.unit)}</span>
             </div>
             <div>${buildDepletionProjectionSvg(prod, ev)}</div>
             <div class="predictor-chart-legend">
-              <span class="legend-item"><span class="legend-swatch" style="background:#466D8A;"></span>Projected Shelf Balance</span>
-              <span class="legend-item"><span class="legend-swatch" style="background:#D9A74A;"></span>Reorder Point (${ev.rop.toFixed(0)} ${esc(prod.unit)})</span>
-              <span class="legend-item"><span class="legend-swatch" style="background:#C26B4D;"></span>Safety Buffer (${ev.safetyStock} ${esc(prod.unit)})</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#466D8A;"></span>Projected Stock</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#D9A74A;"></span>Reorder Level (${ev.rop.toFixed(0)} ${esc(prod.unit)})</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#C26B4D;"></span>Safety Stock (${ev.safetyStock} ${esc(prod.unit)})</span>
             </div>
           </div>
 
           <div class="panel-card">
             <div class="panel-head">
               <div>
-                <h3>14-Day Historical Sales Velocity</h3>
-                <p class="panel-sub">Daily sales compared against Active ADS (${ev.ads.toFixed(2)}/day) — peak and above-average days highlighted</p>
+                <h3>14-Day Daily Sales History</h3>
+                <p class="panel-sub">Recorded daily sales compared to Average Daily Sales (${ev.ads.toFixed(2)}/day)</p>
               </div>
               <span class="status-pill neutral tabular">${ev.recordedDays} Recorded Days</span>
             </div>
@@ -1919,7 +1919,7 @@
         <line x1="${padL}" y1="${ropY.toFixed(1)}" x2="${w - padR}" y2="${ropY.toFixed(1)}" stroke="#D9A74A" stroke-width="2" stroke-dasharray="6 4"/>
         <line x1="${padL}" y1="${safetyY.toFixed(1)}" x2="${w - padR}" y2="${safetyY.toFixed(1)}" stroke="#C26B4D" stroke-width="1.6" stroke-dasharray="4 4"/>
         <rect x="${w - padR - 144}" y="${Math.max(4, ropY - 22)}" width="140" height="18" rx="6" fill="#FAF9F5" fill-opacity="0.94" stroke="#D9A74A" stroke-opacity="0.6"/>
-        <text x="${w - padR - 8}" y="${Math.max(16, ropY - 9)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#9D7120">ROP Target (${ev.rop.toFixed(0)})</text>
+        <text x="${w - padR - 8}" y="${Math.max(16, ropY - 9)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#9D7120">Reorder Level (${ev.rop.toFixed(0)})</text>
 
         ${firstZeroDay !== null ? `
           <line x1="${toX(firstZeroDay).toFixed(1)}" y1="${padT}" x2="${toX(firstZeroDay).toFixed(1)}" y2="${bottomY}" stroke="#C26B4D" stroke-width="1.4" stroke-dasharray="3 3"/>
@@ -1958,7 +1958,7 @@
         <g>
           <rect x="${w - padR - 172}" y="4" width="168" height="20" rx="6" fill="#FAF9F5" stroke="#D9A74A" stroke-opacity="0.7"/>
           <line x1="${w - padR - 162}" y1="14" x2="${w - padR - 144}" y2="14" stroke="#D9A74A" stroke-width="2.2" stroke-dasharray="4 2"/>
-          <text x="${w - padR - 10}" y="18" text-anchor="end" font-size="10.5" font-weight="700" fill="#9D7120">Active ADS: ${ev.ads.toFixed(2)}/d</text>
+          <text x="${w - padR - 10}" y="18" text-anchor="end" font-size="10.5" font-weight="700" fill="#9D7120">Avg Daily Sales: ${ev.ads.toFixed(2)}/d</text>
         </g>
         ${[0, 0.5, 1].map(r => {
           const y = padT + plotH * (1 - r);
@@ -2063,7 +2063,7 @@
           ${filtered.length === 0
             ? `<div class="empty-state"><h4>No items match this filter</h4><p>Try switching to All Ranked to view the complete queue.</p></div>`
             : `<div class="table-wrap"><table class="data-table">
-                <thead><tr><th>Rank</th><th>Product &amp; Outlet</th><th>Urgency</th><th>Stock</th><th>ROP</th><th>Left</th><th>Reason</th><th>Restock</th></tr></thead>
+                <thead><tr><th>Rank</th><th>Product &amp; Outlet</th><th>Urgency</th><th>Stock</th><th>Reorder Level</th><th>Left</th><th>Reason</th><th>Restock</th></tr></thead>
                 <tbody>${rows}</tbody>
               </table></div>`}
         </div>
@@ -2140,7 +2140,7 @@
               <div class="panel-head">
                 <div>
                   <h3>Custom Inter-Outlet Transfer</h3>
-                  <p class="panel-sub">Checks matching SKU, unit &amp; sender safety buffer</p>
+                  <p class="panel-sub">Checks matching Product ID, unit &amp; extra stock</p>
                 </div>
               </div>
               ${multiOutletBusinesses.length === 0
@@ -2169,8 +2169,8 @@
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Urgency Ranking &amp; Rebalancing</span>
-          <h2 id="hReplenishment">Stock Replenishment</h2>
+          <span class="eyebrow">Priority Queue &amp; Transfers</span>
+          <h2 id="hReplenishment">Restock &amp; Transfers</h2>
           <p>${isTransfersTab
             ? 'Move excess inventory between outlets of the same business before buying more from suppliers.'
             : 'Priority-ranked purchase suggestions sorting Critical (&le;2d), Warning (3–5d), and Safe items.'}</p>
@@ -2211,11 +2211,11 @@
         <rect width="820" height="170" rx="14" fill="#F5F3EC" stroke="rgba(41,72,61,0.14)"/>
         <!-- Source Node -->
         <rect x="24" y="24" width="236" height="122" rx="12" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
-        <text x="40" y="48" font-size="10.5" font-weight="700" fill="#225C43">SOURCE OUTLET · SURPLUS</text>
+        <text x="40" y="48" font-size="10.5" font-weight="700" fill="#225C43">FROM OUTLET · EXTRA STOCK</text>
         <text x="40" y="70" font-family="Manrope,sans-serif" font-size="16" font-weight="800" fill="#1D342C">${esc(r.sourceOutlet.name)}</text>
         <text x="40" y="92" font-size="12" fill="#485952">Before: ${r.sourceProduct.stock} ${esc(r.sourceProduct.unit)} (${r.srcDaysBefore}d)</text>
         <text x="40" y="112" font-size="12.5" font-weight="700" fill="#29483D">After: ${srcAfter} ${esc(r.sourceProduct.unit)} (${r.srcDaysAfter}d)</text>
-        <text x="40" y="132" font-size="10.5" fill="#6C7D76">Retains ROP Floor: ${r.srcSafeFloor}</text>
+        <text x="40" y="132" font-size="10.5" fill="#6C7D76">Keeps Reorder Level: ${r.srcSafeFloor}</text>
 
         <!-- Conduit & Animated Package -->
         <path d="M 260 85 L 560 85" stroke="#DDE6DB" stroke-width="10" stroke-linecap="round"/>
@@ -2228,7 +2228,7 @@
 
         <!-- Destination Node -->
         <rect x="560" y="24" width="236" height="122" rx="12" fill="#FAF9F5" stroke="#A8382B" stroke-width="1.5"/>
-        <text x="576" y="48" font-size="10.5" font-weight="700" fill="#A8382B">DESTINATION · RESCUED</text>
+        <text x="576" y="48" font-size="10.5" font-weight="700" fill="#A8382B">TO OUTLET · LOW STOCK</text>
         <text x="576" y="70" font-family="Manrope,sans-serif" font-size="16" font-weight="800" fill="#1D342C">${esc(r.destOutlet.name)}</text>
         <text x="576" y="92" font-size="12" fill="#485952">Before: ${r.destProduct.stock} ${esc(r.destProduct.unit)} (${r.destDaysBefore}d)</text>
         <text x="576" y="112" font-size="12.5" font-weight="700" fill="#225C43">After: ${dstAfter} ${esc(r.destProduct.unit)} (${r.destDaysAfter}d)</text>
@@ -2261,12 +2261,12 @@
       }
     }
     if (pairs.length === 0) {
-      return `<p style="font-size:13px;color:var(--ink-muted);">No matching SKUs appear across two outlets of the same business yet.</p>`;
+      return `<p style="font-size:13px;color:var(--ink-muted);">No matching Product IDs appear across two outlets of the same business yet.</p>`;
     }
     return `
       <form id="customTransferForm" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field">
-          <label for="customTransferPair">Source &rarr; Destination SKU Pair</label>
+          <label for="customTransferPair">From &rarr; To Product Pair</label>
           <select id="customTransferPair" class="select">
             ${pairs.map(pr => `<option value="${esc(pr.src.id)}|${esc(pr.dst.id)}">${esc(pr.src.sku)}: ${esc(pr.src.outletCode)} (${pr.src.stock}) &rarr; ${esc(pr.dst.outletCode)} (${pr.dst.stock})</option>`).join('')}
           </select>
@@ -2404,7 +2404,7 @@
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Outlet</th><th>Business</th><th>SKUs</th><th>Stock Units</th><th>14d Sold</th><th>14d Est. Revenue</th><th>Health</th></tr></thead>
+              <thead><tr><th>Outlet</th><th>Business</th><th>Products</th><th>Stock Units</th><th>14d Sold</th><th>14d Est. Revenue</th><th>Health</th></tr></thead>
               <tbody>${matrixRows}</tbody>
             </table>
           </div>
@@ -2412,11 +2412,11 @@
 
         <div class="bento-card span-6">
           <div class="panel-head">
-            <div><h3>Top Selling SKUs (14-Day Volume)</h3></div>
+            <div><h3>Top Selling Products (14-Day Volume)</h3></div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Product</th><th>Outlet</th><th>14d Units</th><th>ADS</th></tr></thead>
+              <thead><tr><th>Product</th><th>Outlet</th><th>14d Units</th><th>Avg/Day</th></tr></thead>
               <tbody>
                 ${topSellers.map(p => `
                   <tr>
@@ -2433,13 +2433,13 @@
 
         <div class="bento-card span-6">
           <div class="panel-head">
-            <div><h3>Dead Stock &amp; Zero-Demand Watchlist</h3><p class="panel-sub">Items with &le; 0.2 ADS or awaiting initial sales history</p></div>
+            <div><h3>Slow &amp; Zero-Sales Products</h3><p class="panel-sub">Items with &le; 0.2 daily avg sales or no recorded sales yet</p></div>
           </div>
           ${deadSlow.length === 0
-            ? `<div class="empty-state"><p>No dead stock detected in this scope.</p></div>`
+            ? `<div class="empty-state"><p>No slow-moving products in this scope.</p></div>`
             : `<div class="table-wrap">
                 <table class="data-table">
-                  <thead><tr><th>Product</th><th>Outlet</th><th>Stock Held</th><th>Tied Value</th></tr></thead>
+                  <thead><tr><th>Product</th><th>Outlet</th><th>Stock Held</th><th>Stock Value</th></tr></thead>
                   <tbody>
                     ${deadSlow.map(p => `
                       <tr>
@@ -2531,7 +2531,7 @@
             <span><code>schema.sql</code> &rarr; Optional MySQL database schema</span>
           </div>
           <div style="font-size:12px;color:var(--ink-muted);">
-            Current Store Snapshot: ${store.businesses.length} business(es), ${store.outlets.length} outlet(s), ${store.products.length} SKU(s), Day ${store.currentDay}.
+            Current Saved Data: ${store.businesses.length} business(es), ${store.outlets.length} outlet(s), ${store.products.length} product(s), Day ${store.currentDay}.
           </div>
         </div>
       </div>
@@ -2833,7 +2833,7 @@
     const scopedOuts = getScopedOutlets();
     const defaultOut = editing ? editing.outletCode : (appState.selectedOutletCode !== 'ALL' ? appState.selectedOutletCode : (scopedOuts[0]?.outletCode || store.outlets[0]?.outletCode || ''));
 
-    document.getElementById('productModalTitle').textContent = editing ? `Edit ${editing.name}` : 'Add Product SKU';
+    document.getElementById('productModalTitle').textContent = editing ? `Edit ${editing.name}` : 'Add Product';
     document.getElementById('productModalBody').innerHTML = `
       <input type="hidden" id="pmEditId" value="${esc(editing ? editing.id : '')}">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
@@ -2844,7 +2844,7 @@
           </select>
         </div>
         <div class="field">
-          <label for="pmSku">Shared SKU Code *</label>
+          <label for="pmSku">Shared Product ID *</label>
           <input type="text" id="pmSku" class="input" placeholder="e.g., MILK1L" value="${esc(editing ? editing.sku : '')}" required>
         </div>
       </div>
@@ -2856,8 +2856,8 @@
         <div class="field">
           <label for="pmType">Product Type</label>
           <select id="pmType" class="select">
-            <option value="PERISHABLE" ${editing?.productType === 'PERISHABLE' ? 'selected' : ''}>Perishable (2d lead)</option>
-            <option value="NON_PERISHABLE" ${!editing || editing.productType === 'NON_PERISHABLE' ? 'selected' : ''}>Non-Perishable (5d lead)</option>
+            <option value="PERISHABLE" ${editing?.productType === 'PERISHABLE' ? 'selected' : ''}>Perishable (2d delivery)</option>
+            <option value="NON_PERISHABLE" ${!editing || editing.productType === 'NON_PERISHABLE' ? 'selected' : ''}>Non-Perishable (5d delivery)</option>
           </select>
         </div>
         <div class="field">
@@ -2910,7 +2910,7 @@
       </div>
       <div class="field">
         <label for="saNote">Note</label>
-        <input type="text" id="saNote" class="input" value="${mode === 'sale' ? 'Quick counter sale' : 'Reorder replenishment'}">
+        <input type="text" id="saNote" class="input" value="${mode === 'sale' ? 'Quick counter sale' : 'Manual restock'}">
       </div>
     `;
     openModal('stockActionModal');
@@ -2924,7 +2924,7 @@
     const demo = stores.demo;
     document.getElementById('heroBizCount').textContent = `${demo.businesses.length} Businesses`;
     document.getElementById('heroOutletCount').textContent = `${demo.outlets.length} Outlets`;
-    document.getElementById('heroSkuCount').textContent = `${demo.products.length} SKUs`;
+    document.getElementById('heroSkuCount').textContent = `${demo.products.length} Products`;
   }
 
   function setupLandingInteractions() {
@@ -3103,7 +3103,7 @@
       if (t.dataset.editOutlet) return openOutletModal(null, t.dataset.editOutlet);
       if (t.dataset.delOutlet) {
         const code = t.dataset.delOutlet;
-        return openConfirmDialog('Delete Outlet', `Remove outlet ${code} and all its SKUs?`, () => {
+        return openConfirmDialog('Delete Outlet', `Remove outlet ${code} and all its products?`, () => {
           const store = activeStore();
           store.outlets = store.outlets.filter(o => o.outletCode !== code);
           store.products = store.products.filter(p => p.outletCode !== code);
@@ -3129,11 +3129,11 @@
       if (t.dataset.editProduct) return openProductModal(t.dataset.editProduct);
       if (t.dataset.delProduct) {
         const pid = t.dataset.delProduct;
-        return openConfirmDialog('Delete Product', `Delete SKU ${pid}?`, () => {
+        return openConfirmDialog('Delete Product', `Delete product ${pid}?`, () => {
           const store = activeStore();
           store.products = store.products.filter(p => p.id !== pid);
           persistActiveStore();
-          showToast(`Deleted SKU ${pid}.`, 'info');
+          showToast(`Deleted product ${pid}.`, 'info');
           refreshWorkspace();
         });
       }
@@ -3173,7 +3173,7 @@
         });
         persistActiveStore();
         playChime(659);
-        showToast(`Restocked ${queue.length} urgent SKU(s).`, 'success');
+        showToast(`Restocked ${queue.length} urgent product(s).`, 'success');
         return refreshWorkspace();
       }
       if (t.dataset.previewTransfer !== undefined) {
@@ -3191,7 +3191,7 @@
       if (t.id === 'btnExportInventoryCsv') {
         const prods = getScopedProducts();
         return downloadCsv('stockhome_inventory.csv',
-          ['ID', 'SKU', 'Outlet', 'Name', 'Type', 'Category', 'Price', 'Stock', 'Unit', 'ADS', 'DaysLeft', 'Urgency'],
+          ['ID', 'ProductCode', 'Outlet', 'Name', 'Type', 'Category', 'Price', 'Stock', 'Unit', 'AvgDailySales', 'DaysLeft', 'Urgency'],
           prods.map(p => {
             const ev = evaluateReorder(p);
             return [p.id, p.sku, p.outletCode, p.name, p.productType, p.category, p.price, p.stock, p.unit, ev.ads.toFixed(2), ev.daysLeft, ev.urgency];
@@ -3200,8 +3200,8 @@
       }
       if (t.id === 'btnExportReorderCsv') {
         const q = generateUrgencyQueue();
-        return downloadCsv('stockhome_reorder_queue.csv',
-          ['Rank', 'Outlet', 'SKU', 'Name', 'Urgency', 'Stock', 'ADS', 'DaysLeft', 'ROP', 'SuggestedOrder', 'Rationale'],
+        return downloadCsv('stockhome_restock_queue.csv',
+          ['Rank', 'Outlet', 'ProductCode', 'Name', 'Urgency', 'Stock', 'AvgDailySales', 'DaysLeft', 'ReorderLevel', 'SuggestedRestock', 'Reason'],
           q.map((item, idx) => [idx + 1, item.outletCode, item.product.sku, item.product.name, item.urgency, item.currentStock, item.ads.toFixed(2), item.daysLeft, item.rop.toFixed(1), item.suggestedQty, item.rationale])
         );
       }
@@ -3221,7 +3221,7 @@
         const isDemo = appState.datasetMode === 'demo';
         return openConfirmDialog(
           isDemo ? 'Reset Live Demo' : 'Clear My Businesses',
-          isDemo ? 'Restore FreshMart, UrbanWear & TechHub back to Day 1 defaults?' : 'Delete all custom businesses, outlets, and SKUs in My Businesses?',
+          isDemo ? 'Restore FreshMart, UrbanWear & TechHub back to Day 1 defaults?' : 'Delete all custom businesses, outlets, and products in My Businesses?',
           () => {
             stores[appState.datasetMode] = isDemo ? createDemoSeed() : createEmptyCustomStore();
             appState.selectedBusinessId = 'ALL';
