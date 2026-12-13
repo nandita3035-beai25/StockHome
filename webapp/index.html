@@ -62,14 +62,13 @@
           </div>
           <div class="brand-text-wrap">
             <span class="brand-name">Stock<span>Home</span></span>
-            <span class="brand-tag">Demand Architecture</span>
+            <span class="brand-tag">Inventory Predictor</span>
           </div>
         </button>
 
         <nav class="landing-links" aria-label="Homepage Sections">
-          <a href="#ecosystemStage">3D Ecosystem</a>
-          <a href="#capabilitiesSection">Capabilities</a>
-          <a href="#architectureSection">System Engine</a>
+          <a href="#ecosystemStage">Live Network</a>
+          <a href="#capabilitiesSection">Core Features</a>
         </nav>
 
         <div class="landing-nav-cta">
@@ -93,7 +92,7 @@
           <span class="accent-line">Predict what runs out.</span>
         </h1>
         <p class="hero-lead">
-          An architectural inventory intelligence workspace built for multi-outlet retail portfolios. Track daily velocity across Grocery, Clothing, and Electronics outlets, rank reorder urgency automatically, and rebalance surplus stock before a shelf ever goes empty.
+          Manage multiple businesses and outlets in one place. Track daily sales across Grocery, Clothing, and Electronics stores, predict stockouts early, and balance excess stock between outlets.
         </p>
 
         <div class="hero-actions">
@@ -128,7 +127,7 @@
         <div class="ecosystem-stage-header">
           <div class="ecosystem-badge">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <span>Interactive Architectural Ecosystem</span>
+            <span>Live Multi-Outlet Network</span>
           </div>
           <span class="status-pill neutral" id="ecoActiveFocusLabel">Click any outlet pavilion to inspect</span>
         </div>
@@ -372,9 +371,9 @@
     <!-- 4 CAPABILITIES EDITORIAL SECTION -->
     <section class="capabilities-section" id="capabilitiesSection">
       <div class="section-intro reveal">
-        <span class="eyebrow">Operational Architecture</span>
-        <h2>Four connected engines designed for real multi-outlet retail</h2>
-        <p>Every forecast, reorder threshold, and inter-outlet transfer directly mirrors the mathematical model of StockHome's Java core.</p>
+        <span class="eyebrow">Core Features</span>
+        <h2>Everything needed for multi-business inventory</h2>
+        <p>Every forecast, reorder alert, and inter-outlet stock transfer uses the same transparent rules across the browser demo and Java backend.</p>
       </div>
 
       <div class="arch-feature-grid">
@@ -383,8 +382,8 @@
           <div>
             <div class="arch-panel-head">
               <div>
-                <h3>Multi-Business &amp; Multi-Outlet Hierarchy</h3>
-                <p>Run Grocery chains, Clothing ateliers, and Electronics showrooms under one roof while keeping each outlet's stock ledger, sales history, and urgency health completely independent.</p>
+                <h3>Multi-Business &amp; Multi-Outlet Tracking</h3>
+                <p>Run Grocery stores, Clothing branches, and Electronics outlets in one workspace while keeping each outlet's stock levels, sales history, and forecasts separate.</p>
               </div>
               <span class="arch-num">01</span>
             </div>
@@ -408,9 +407,9 @@
 
               <path d="M 365 24 L 415 24 M 365 60 L 415 60 M 365 96 L 415 96" stroke="#C9AA75" stroke-width="1.8"/>
               <rect x="415" y="10" width="136" height="100" rx="10" fill="#DDE6DB"/>
-              <text x="483" y="48" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" font-weight="800" fill="#1D342C">Scoped Ledgers</text>
-              <text x="483" y="66" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#355B4D">Isolated SKUs &amp;</text>
-              <text x="483" y="81" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#355B4D">Global Filters</text>
+              <text x="483" y="48" text-anchor="middle" font-family="Manrope,sans-serif" font-size="12" font-weight="800" fill="#1D342C">Outlet Ledgers</text>
+              <text x="483" y="66" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#355B4D">Separate Stock &amp;</text>
+              <text x="483" y="81" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#355B4D">Business Filters</text>
             </svg>
           </div>
         </article>
@@ -420,8 +419,8 @@
           <div>
             <div class="arch-panel-head">
               <div>
-                <h3>Transparent Demand Forecasting</h3>
-                <p>No black-box guesswork. Every stockout date is computed from your 14-day sales history, seasonal surge multiplier, and polymorphic product lead times.</p>
+                <h3>Clear Demand Forecasting</h3>
+                <p>No black-box guesswork. Every stockout estimate is calculated directly from your 14-day sales history, seasonal multiplier, and product lead time.</p>
               </div>
               <span class="arch-num">02</span>
             </div>
@@ -439,7 +438,7 @@
             <div class="arch-panel-head">
               <div>
                 <h3>Urgency-Ranked Reorder Queue</h3>
-                <p>Items are prioritized like a min-heap priority queue: Critical (&le;2 days) surfaces first, followed by Warning (3–5 days) and Safe buffers, with exact restock counts.</p>
+                <p>Products are automatically ranked by stockout urgency: Critical (&le;2 days) appears first, followed by Warning (3–5 days) and Safe items, with exact order quantities.</p>
               </div>
               <span class="arch-num">03</span>
             </div>
@@ -497,47 +496,16 @@
       </div>
     </section>
 
-    <!-- SYSTEM ARCHITECTURE & JAVA DISTINCTION -->
-    <section class="architecture-band reveal" id="architectureSection">
-      <div class="architecture-card">
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <span class="eyebrow">Clean Separation of Modes</span>
-          <h3 style="font-size:22px;font-weight:800;color:var(--forest-deep);">Browser Interactive Studio &amp; Java Desktop Engine</h3>
-          <p style="font-size:13.5px;color:var(--ink-secondary);line-height:1.6;">
-            This web application runs 100% locally in your browser using isolated <code>localStorage</code> stores for <strong>Live Demo</strong> and <strong>My Business</strong> workspaces. The companion Java 8+ Swing Desktop, Console CLI, and MySQL JDBC engine lives in <code>src/com/mall/</code> and runs natively via <code>run.bat</code>.
-          </p>
-        </div>
-        <div class="arch-mode-list">
-          <div class="arch-mode-item">
-            <h4>Live Demo Mode</h4>
-            <p>Pre-seeded with FreshMart, UrbanWear &amp; TechHub across 6 outlets for instant exploration.</p>
-          </div>
-          <div class="arch-mode-item">
-            <h4>My Business Mode</h4>
-            <p>Your custom businesses, outlets, and SKUs stored separately without altering demo presets.</p>
-          </div>
-          <div class="arch-mode-item">
-            <h4>Java Swing + JDBC</h4>
-            <p>Local desktop app with MySQL persistence, PriorityQueue, Streams &amp; multithreaded simulation.</p>
-          </div>
-          <div class="arch-mode-item">
-            <h4>Zero Auth Friction</h4>
-            <p>Jump directly into onboarding or demo analytics without login walls.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <footer class="landing-footer">
       <div class="landing-footer-inner">
         <span><strong>StockHome</strong> — Multi-Business &amp; Multi-Outlet Smart Inventory Demand Predictor</span>
-        <span>Browser Interactive Studio · Mirrors Java 8+ DemandPredictor &amp; InventoryManager formulas</span>
+        <span>Interactive browser demo (saved locally in this browser) · Local Java &amp; MySQL app available in <code>src/</code></span>
       </div>
     </footer>
   </div>
 
   <!-- ========================================================================
-       EXPERIENCE B: FULL 10-VIEW APPLICATION WORKSPACE
+       EXPERIENCE B: 7-SECTION INVENTORY MANAGEMENT WORKSPACE
        ======================================================================== -->
   <div id="workspaceShell" class="workspace-shell is-hidden">
     <div class="sidebar-scrim" id="sidebarScrim" aria-hidden="true"></div>
@@ -556,59 +524,42 @@
           </div>
           <div class="brand-text-wrap">
             <span class="brand-name">Stock<span>Home</span></span>
-            <span class="brand-tag">Operations Studio</span>
+            <span class="brand-tag">Inventory Management</span>
           </div>
         </button>
 
-        <nav aria-label="10 Workspace Views">
+        <nav aria-label="Workspace Views">
           <div class="ws-nav-group">
-            <span class="ws-nav-label">Portfolio</span>
+            <span class="ws-nav-label">Workspace</span>
             <button type="button" class="ws-nav-btn active" data-view="overview" aria-current="page">
               <svg class="ico" aria-hidden="true"><use href="#ico-overview"/></svg>
               <span>Overview</span>
             </button>
             <button type="button" class="ws-nav-btn" data-view="businesses">
               <svg class="ico" aria-hidden="true"><use href="#ico-business"/></svg>
-              <span>My Businesses</span>
+              <span>Businesses &amp; Outlets</span>
             </button>
-            <button type="button" class="ws-nav-btn" data-view="outlets">
-              <svg class="ico" aria-hidden="true"><use href="#ico-outlet"/></svg>
-              <span>Outlets</span>
-            </button>
-          </div>
-
-          <div class="ws-nav-group">
-            <span class="ws-nav-label">Catalog &amp; Flow</span>
             <button type="button" class="ws-nav-btn" data-view="inventory">
               <svg class="ico" aria-hidden="true"><use href="#ico-inventory"/></svg>
-              <span>Inventory</span>
-            </button>
-            <button type="button" class="ws-nav-btn" data-view="sales">
-              <svg class="ico" aria-hidden="true"><use href="#ico-sales"/></svg>
-              <span>Sales &amp; Transactions</span>
+              <span>Inventory &amp; Sales</span>
             </button>
           </div>
 
           <div class="ws-nav-group">
-            <span class="ws-nav-label">Intelligence</span>
+            <span class="ws-nav-label">Forecasting</span>
             <button type="button" class="ws-nav-btn" data-view="predictor">
               <svg class="ico" aria-hidden="true"><use href="#ico-predictor"/></svg>
               <span>Demand Predictor</span>
             </button>
-            <button type="button" class="ws-nav-btn" data-view="reorder">
+            <button type="button" class="ws-nav-btn" data-view="replenishment">
               <svg class="ico" aria-hidden="true"><use href="#ico-reorder"/></svg>
-              <span>Reorder Centre</span>
-              <span class="nav-badge urgent" id="badgeReorder">0</span>
-            </button>
-            <button type="button" class="ws-nav-btn" data-view="transfers">
-              <svg class="ico" aria-hidden="true"><use href="#ico-transfer"/></svg>
-              <span>Smart Stock Transfers</span>
-              <span class="nav-badge" id="badgeTransfers">0</span>
+              <span>Stock Replenishment</span>
+              <span class="nav-badge urgent" id="badgeReplenishment">0</span>
             </button>
           </div>
 
           <div class="ws-nav-group">
-            <span class="ws-nav-label">System</span>
+            <span class="ws-nav-label">Insights</span>
             <button type="button" class="ws-nav-btn" data-view="reports">
               <svg class="ico" aria-hidden="true"><use href="#ico-reports"/></svg>
               <span>Reports &amp; Analytics</span>
@@ -624,7 +575,7 @@
       <div class="ws-sidebar-footer">
         <button type="button" class="ws-home-btn" id="btnBackToLanding">
           <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-home"/></svg>
-          <span>Architectural Home</span>
+          <span>Back to Home</span>
         </button>
       </div>
     </aside>
@@ -657,7 +608,7 @@
 
         <div class="ws-topbar-right">
           <span class="day-pill tabular" id="wsDayBadge">Day 1</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnGlobalNextDay" title="Close today's sales and advance 14-day rolling history">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnGlobalNextDay" title="Close today's sales and update 14-day sales history">
             <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
             <span>Next Day</span>
           </button>
@@ -668,16 +619,13 @@
         </div>
       </header>
 
-      <!-- 10 VIEWS VIEWPORT -->
+      <!-- WORKSPACE VIEWS VIEWPORT -->
       <main id="mainWorkspace" class="ws-viewport" tabindex="-1">
         <section id="view-overview" class="ws-view active" aria-labelledby="hOverview"></section>
         <section id="view-businesses" class="ws-view" aria-labelledby="hBusinesses"></section>
-        <section id="view-outlets" class="ws-view" aria-labelledby="hOutlets"></section>
         <section id="view-inventory" class="ws-view" aria-labelledby="hInventory"></section>
-        <section id="view-sales" class="ws-view" aria-labelledby="hSales"></section>
         <section id="view-predictor" class="ws-view" aria-labelledby="hPredictor"></section>
-        <section id="view-reorder" class="ws-view" aria-labelledby="hReorder"></section>
-        <section id="view-transfers" class="ws-view" aria-labelledby="hTransfers"></section>
+        <section id="view-replenishment" class="ws-view" aria-labelledby="hReplenishment"></section>
         <section id="view-reports" class="ws-view" aria-labelledby="hReports"></section>
         <section id="view-settings" class="ws-view" aria-labelledby="hSettings"></section>
       </main>

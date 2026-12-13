@@ -225,6 +225,9 @@
   const appState = {
     surface: 'landing', // 'landing' | 'workspace'
     activeView: 'overview',
+    businessesTab: 'businesses', // 'businesses' | 'outlets'
+    inventoryTab: 'inventory', // 'inventory' | 'sales'
+    replenishmentTab: 'reorder', // 'reorder' | 'transfers'
     datasetMode: prefs.datasetMode === 'custom' ? 'custom' : 'demo',
     selectedBusinessId: 'ALL',
     selectedOutletCode: 'ALL',
@@ -835,17 +838,38 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function normalizeViewAndTab(viewName) {
+    if (viewName === 'outlets') {
+      appState.businessesTab = 'outlets';
+      return 'businesses';
+    }
+    if (viewName === 'sales') {
+      appState.inventoryTab = 'sales';
+      return 'inventory';
+    }
+    if (viewName === 'reorder') {
+      appState.replenishmentTab = 'reorder';
+      return 'replenishment';
+    }
+    if (viewName === 'transfers') {
+      appState.replenishmentTab = 'transfers';
+      return 'replenishment';
+    }
+    return viewName || 'overview';
+  }
+
   function switchView(viewName) {
-    const viewChanged = appState.activeView !== viewName;
-    appState.activeView = viewName;
+    const resolved = normalizeViewAndTab(viewName);
+    const viewChanged = appState.activeView !== resolved;
+    appState.activeView = resolved;
     document.querySelectorAll('.ws-nav-btn').forEach(btn => {
-      const isMatch = btn.dataset.view === viewName;
+      const isMatch = btn.dataset.view === resolved;
       btn.classList.toggle('active', isMatch);
       if (isMatch) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
     });
     document.querySelectorAll('.ws-view').forEach(sec => {
-      sec.classList.toggle('active', sec.id === `view-${viewName}`);
+      sec.classList.toggle('active', sec.id === `view-${resolved}`);
     });
     closeMobileSidebar();
     renderActiveView();
@@ -906,15 +930,15 @@
       scopedOuts.map(o => `<option value="${esc(o.outletCode)}">${esc(o.name)} (${esc(o.outletCode)})</option>`).join('');
     outSelect.value = appState.selectedOutletCode;
 
-    // Sidebar badges
+    // Sidebar replenishment badge (urgent reorders + transfer suggestions)
     const queue = generateUrgencyQueue();
     const urgentCount = queue.filter(q => q.urgency === 'CRITICAL' || q.urgency === 'WARNING').length;
-    const badgeReorder = document.getElementById('badgeReorder');
-    badgeReorder.textContent = urgentCount;
-    badgeReorder.classList.toggle('urgent', urgentCount > 0);
-
     const transfers = generateTransferRecommendations();
-    document.getElementById('badgeTransfers').textContent = transfers.length;
+    const badgeRepl = document.getElementById('badgeReplenishment');
+    if (badgeRepl) {
+      badgeRepl.textContent = urgentCount > 0 ? urgentCount : transfers.length;
+      badgeRepl.classList.toggle('urgent', urgentCount > 0);
+    }
   }
 
   function refreshWorkspace() {
@@ -978,9 +1002,9 @@
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Executive Bento Workspace</span>
+          <span class="eyebrow">Portfolio Summary</span>
           <h2 id="hOverview">Inventory Overview</h2>
-          <p>Live stock health, 14-day demand momentum, and immediate stockout risks across your active scope.</p>
+          <p>Live stock health, 14-day demand trends, and upcoming stockout risks for your selected scope.</p>
         </div>
         <div class="view-head-actions">
           <button type="button" class="btn btn-secondary btn-sm" data-jump-view="sales">Record Sale</button>
@@ -994,7 +1018,7 @@
             <svg class="ico" aria-hidden="true"><use href="#${criticalItems.length ? 'ico-alert' : 'ico-check'}"/></svg>
             <span>${esc(bannerMsg)}</span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-jump-view="reorder">Inspect Reorder Centre</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-jump-view="reorder">View Stock Replenishment</button>
         </div>
 
         <div class="bento-kpi-row">
@@ -1024,14 +1048,14 @@
           <div class="panel-head">
             <div>
               <h3>Upcoming Stockouts &amp; Urgency Queue</h3>
-              <p class="panel-sub">Sorted by PriorityQueue rules: Critical &rarr; Warning &rarr; Safe</p>
+              <p class="panel-sub">Ranked by urgency: Critical &rarr; Warning &rarr; Safe</p>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-jump-view="reorder">Full Queue &rarr;</button>
           </div>
           ${prods.length === 0
-            ? `<div class="empty-state"><h4>No SKUs in this scope</h4><p>Add a product in Inventory to start forecasting.</p></div>`
+            ? `<div class="empty-state"><h4>No products in this scope</h4><p>Add a product in Inventory &amp; Sales to start forecasting.</p></div>`
             : `<div class="table-wrap"><table class="data-table compact">
-                <thead><tr><th>SKU &amp; Outlet</th><th>Stock</th><th>ADS</th><th>Left</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>Product &amp; Outlet</th><th>Stock</th><th>ADS</th><th>Left</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>${topUrgentRows}</tbody>
               </table></div>`}
         </div>
@@ -1039,10 +1063,10 @@
         <div class="bento-card span-5">
           <div class="panel-head">
             <div>
-              <h3>14-Day Network Sales Trend</h3>
-              <p class="panel-sub">Combined daily units sold across scoped SKUs</p>
+              <h3>14-Day Sales Trend</h3>
+              <p class="panel-sub">Combined daily units sold across selected outlets</p>
             </div>
-            <span class="status-pill neutral">Matrix Sum</span>
+            <span class="status-pill neutral">Daily Total</span>
           </div>
           <div id="overviewTrendSvgWrap">${buildAggregateTrendSvg(prods)}</div>
         </div>
