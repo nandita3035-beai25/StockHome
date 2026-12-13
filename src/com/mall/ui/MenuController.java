@@ -264,7 +264,7 @@ public class MenuController {
 
         DemandPredictor predictor = manager.getDemandPredictor();
         for (Product p : manager.getAlphabeticalCatalog().values()) {
-            double baseAvg = p.unweightedDailySales();
+            double baseAvg = p.calculateBaselineDailySales();
             double adjAvg = predictor.calculateAverageDailySales(p);
             int daysLeft = predictor.estimateDaysUntilStockout(p);
             UrgencyLevel lvl = predictor.determineUrgency(daysLeft);

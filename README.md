@@ -46,9 +46,9 @@ StockHome/
 │   ├── service/                      # InventoryManager, DemandPredictor, SimulationService,
 │   │                                 # DatabaseConnection, InventoryRepository
 │   ├── ui/                           # MenuController, OutletNetworkRenderer, ConsoleColors, ConsoleAnimation
-│   │   └── gui/                      # Swing GUI (GuiMain, MainFrame, GuiMediator, DashboardPanel,
+│   │   └── gui/                      # Basic Swing GUI (GuiMain, MainFrame, SidebarPanel, DashboardPanel,
 │   │                                 # BusinessNetworkPanel, ProductsPanel, ReorderPanel, ReportsPanel,
-│   │                                 # SimulationPanel, ImportExportPanel, InventoryDialogs, Theme, etc.)
+│   │                                 # SimulationPanel, ImportExportPanel, HelpPanel, InventoryDialogs, Theme)
 │   └── util/                         # DataSeeder, SelfCheck (14 automated verification checks)
 ├── lib/
 │   └── mysql-connector-j-8.0.33.jar    # Bundled MySQL 8.0 JDBC driver

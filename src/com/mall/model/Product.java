@@ -133,9 +133,9 @@ public abstract class Product implements Predictable, Comparable<Product> {
     }
 
     /**
-     * Baseline arithmetic mean of historical daily sales (unweighted).
+     * Baseline arithmetic mean of historical daily sales before surge multiplier.
      */
-    public double unweightedDailySales() {
+    public double calculateBaselineDailySales() {
         if (salesHistory == null || salesHistory.isEmpty()) {
             return 0.0;
         }

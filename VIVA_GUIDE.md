@@ -83,7 +83,7 @@ Because every product shares common fields (`id`, `sku`, `stock`, `price`, `sale
 `PriorityQueue` implements a binary min-heap where the most urgent item (lowest `priorityRank` and fewest days remaining) is always accessible at the head (`peek()`/`poll()`) in $O(1)$ / $O(\log n)$ time, matching real-time alert queues.
 
 **Q3. How do you prevent race conditions when the simulation thread and Swing UI update stock at the same time?**  
-Critical state mutations in `Product`, `Outlet`, `Business`, and `InventoryManager` (`recordSale`, `restockProduct`, `undoLastSale`, `executeStockTransfer`) are marked `synchronized`. GUI updates from background threads are marshaled onto Swing's Event Dispatch Thread via `SwingUtilities.invokeLater(...)` inside `GuiMediator`.
+Critical state mutations in `Product`, `Outlet`, `Business`, and `InventoryManager` (`recordSale`, `restockProduct`, `undoLastSale`, `executeStockTransfer`) are marked `synchronized`. GUI updates triggered by the background `SimulationService` thread (`onTick` `Runnable`) are safely dispatched onto Swing's Event Dispatch Thread via `SwingUtilities.invokeLater(...)` inside `MainFrame.refreshAllPanels()`.
 
 **Q4. How does Pause and Resume work in `SimulationService` without wasting CPU cycles?**  
 `SimulationService` uses a `synchronized` block with `while (paused && running) { wait(); }` so the thread suspends cleanly, and `resumeSimulation()` / `stopSimulation()` call `notifyAll()` to wake it immediately.
