@@ -323,11 +323,32 @@ public class SelfCheck {
     }
 
     private static void testDatabaseConnectionSafeFallback() {
+        boolean driverLoaded = DatabaseConnection.isDriverAvailable();
         boolean alive = DatabaseConnection.testConnection();
         String msg = DatabaseConnection.getLastStatusMessage();
-        boolean ok = (msg != null && !msg.isEmpty());
-        printResult("JDBC DatabaseConnection Graceful Fallback", ok,
-                "connected=" + alive + " (" + msg + ")");
+        if (!alive) {
+            boolean ok = (msg != null && !msg.isEmpty());
+            printResult("JDBC Driver & Database Offline Fallback", ok,
+                    "driverLoaded=" + driverLoaded + ", connected=false (" + msg + ")");
+            return;
+        }
+        try {
+            InventoryManager writer = new InventoryManager();
+            DataSeeder.seedDemoData(writer);
+            int expectedProducts = writer.getTotalProductCount();
+            writer.saveToDatabase();
+
+            // Simulate application restart into a fresh InventoryManager
+            InventoryManager reader = new InventoryManager();
+            boolean loaded = reader.loadFromDatabase();
+            boolean ok = loaded && reader.getTotalProductCount() == expectedProducts
+                    && reader.getBusinesses().size() == writer.getBusinesses().size();
+            printResult("JDBC Live MySQL Persistence Across Restart", ok,
+                    String.format("driverLoaded=%s, businesses=%d, products=%d",
+                            driverLoaded, reader.getBusinesses().size(), reader.getTotalProductCount()));
+        } catch (Exception e) {
+            printResult("JDBC Live MySQL Persistence Across Restart", false, e.getMessage());
+        }
     }
 
     private static void testTransferGuardrailsCrossBusinessAndSafetyFloor() {

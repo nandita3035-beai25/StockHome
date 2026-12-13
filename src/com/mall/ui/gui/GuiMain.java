@@ -37,6 +37,12 @@ public class GuiMain {
         }
         if (!loadedFromDb) {
             DataSeeder.seedDemoData(manager);
+            try {
+                if (com.mall.service.DatabaseConnection.testConnection()) {
+                    manager.saveToDatabase();
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         // Launch on Event Dispatch Thread (EDT)

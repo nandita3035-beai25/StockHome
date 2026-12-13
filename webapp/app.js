@@ -25,11 +25,14 @@
   };
 
   const BUSINESS_TYPES = [
-    { id: 'Grocery', label: 'Grocery & Fresh', desc: 'Dairy, produce, bakery & pantry staples', defaultUnit: 'pack' },
+    { id: 'Grocery', label: 'Grocery & Fresh', desc: 'Dairy, produce, staples & chillers', defaultUnit: 'pack' },
     { id: 'Clothing', label: 'Clothing & Apparel', desc: 'Garments, seasonal knitwear & accessories', defaultUnit: 'pcs' },
     { id: 'Electronics', label: 'Electronics & Tech', desc: 'Audio, wearables, keyboards & devices', defaultUnit: 'pcs' },
     { id: 'Pharmacy', label: 'Pharmacy & Wellness', desc: 'OTC packs, supplements & medical care', defaultUnit: 'box' },
     { id: 'Bakery', label: 'Artisan Bakery', desc: 'Daily loaves, pastries & specialty coffee', defaultUnit: 'loaf' },
+    { id: 'Cosmetics', label: 'Cosmetics & Care', desc: 'Skincare serums, fragrances & kits', defaultUnit: 'bottle' },
+    { id: 'Stationery', label: 'Stationery & Print', desc: 'Notebooks, pens, studio & paper goods', defaultUnit: 'set' },
+    { id: 'Furniture', label: 'Furniture & Home', desc: 'Seating, modular desks & home decor', defaultUnit: 'pcs' },
     { id: 'Custom', label: 'Custom Retail', desc: 'Flexible multi-outlet catalog', defaultUnit: 'pcs' }
   ];
 
@@ -705,53 +708,97 @@
     return `<span class="status-pill ${cls}"><svg class="ico ico-sm" aria-hidden="true"><use href="#${ico}"/></svg>${u}</span>`;
   }
 
+  function getBusinessTheme(type) {
+    const t = (type || 'Custom').toLowerCase();
+    if (t.includes('groc')) return { key: 'grocery', primary: '#C26B4D', soft: '#F9EAE4', accent: '#D9A74A', deep: '#964930' };
+    if (t.includes('cloth') || t.includes('fash') || t.includes('apparel')) return { key: 'clothing', primary: '#8E7FA8', soft: '#EFEBF6', accent: '#C9AA75', deep: '#645580' };
+    if (t.includes('elec') || t.includes('tech')) return { key: 'electronics', primary: '#6F9AB8', soft: '#E9F1F6', accent: '#29483D', deep: '#466D8A' };
+    if (t.includes('pharm')) return { key: 'pharmacy', primary: '#5D7965', soft: '#E6F0E8', accent: '#6F9AB8', deep: '#225C43' };
+    if (t.includes('bak')) return { key: 'bakery', primary: '#D9A74A', soft: '#FAF1DB', accent: '#C26B4D', deep: '#9D7120' };
+    if (t.includes('cosm')) return { key: 'cosmetics', primary: '#B97D8E', soft: '#F7E8EC', accent: '#8E7FA8', deep: '#884F60' };
+    if (t.includes('stat')) return { key: 'stationery', primary: '#466D8A', soft: '#E9F1F6', accent: '#D9A74A', deep: '#2C4B63' };
+    if (t.includes('furn')) return { key: 'furniture', primary: '#9A7B45', soft: '#EFE6D4', accent: '#C26B4D', deep: '#6E552B' };
+    return { key: 'custom', primary: '#C9AA75', soft: '#EFE6D4', accent: '#6F9AB8', deep: '#29483D' };
+  }
+
   function businessIllustrationSvg(type) {
     const t = (type || 'Custom').toLowerCase();
     if (t.includes('groc')) {
-      return `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
-        <polygon points="8,24 32,10 56,24 32,38" fill="#DDE6DB" stroke="#29483D" stroke-width="1.5"/>
-        <polygon points="14,22 32,12 50,22 32,32" fill="#29483D"/>
-        <rect x="20" y="25" width="9" height="12" rx="1.5" fill="#829D89"/>
-        <rect x="33" y="27" width="11" height="10" rx="1.5" fill="#C9AA75"/>
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <polygon points="8,24 34,9 60,24 34,39" fill="#FAF1DB" stroke="#C26B4D" stroke-width="1.5"/>
+        <polygon points="14,22 34,11 54,22 34,33" fill="#C26B4D"/>
+        <rect x="20" y="25" width="9" height="12" rx="1.5" fill="#6F9AB8"/>
+        <rect x="31" y="26" width="11" height="11" rx="1.5" fill="#D9A74A"/>
+        <rect x="44" y="28" width="7" height="9" rx="1.5" fill="#5D7965"/>
       </svg>`;
     }
     if (t.includes('cloth') || t.includes('fash') || t.includes('apparel')) {
-      return `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
-        <rect x="10" y="14" width="44" height="28" rx="6" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
-        <path d="M10 18H54" stroke="#29483D" stroke-width="4"/>
-        <line x1="20" y1="26" x2="44" y2="26" stroke="#829D89" stroke-width="2"/>
-        <rect x="22" y="26" width="5" height="11" rx="1" fill="#29483D"/>
-        <rect x="30" y="26" width="5" height="12" rx="1" fill="#C9AA75"/>
-        <rect x="38" y="26" width="5" height="10" rx="1" fill="#829D89"/>
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <rect x="10" y="13" width="48" height="30" rx="7" fill="#FAF9F5" stroke="#8E7FA8" stroke-width="1.5"/>
+        <path d="M10 18H58" stroke="#645580" stroke-width="4.5"/>
+        <line x1="20" y1="26" x2="48" y2="26" stroke="#C9AA75" stroke-width="2"/>
+        <rect x="22" y="26" width="6" height="12" rx="1.5" fill="#8E7FA8"/>
+        <rect x="31" y="26" width="6" height="13" rx="1.5" fill="#C26B4D"/>
+        <rect x="40" y="26" width="6" height="11" rx="1.5" fill="#6F9AB8"/>
       </svg>`;
     }
     if (t.includes('elec') || t.includes('tech')) {
-      return `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
-        <polygon points="12,18 32,8 52,18 52,38 32,46 12,38" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
-        <polygon points="12,18 32,8 52,18 32,26" fill="#29483D"/>
-        <circle cx="25" cy="32" r="4" fill="#C9AA75"/>
-        <rect x="35" y="28" width="10" height="8" rx="1.5" fill="#829D89"/>
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <polygon points="12,18 34,8 56,18 56,39 34,47 12,39" fill="#FAF9F5" stroke="#6F9AB8" stroke-width="1.5"/>
+        <polygon points="12,18 34,8 56,18 34,27" fill="#466D8A"/>
+        <circle cx="26" cy="33" r="4.5" fill="#D9A74A"/>
+        <rect x="36" y="28" width="12" height="9" rx="1.5" fill="#6F9AB8"/>
+        <rect x="39" y="31" width="6" height="3" rx="0.8" fill="#FAF9F5"/>
       </svg>`;
     }
     if (t.includes('pharm')) {
-      return `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
-        <rect x="12" y="12" width="40" height="30" rx="7" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
-        <rect x="29" y="18" width="6" height="18" rx="1.5" fill="#29483D"/>
-        <rect x="23" y="24" width="18" height="6" rx="1.5" fill="#C9AA75"/>
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <rect x="12" y="11" width="44" height="32" rx="8" fill="#FAF9F5" stroke="#5D7965" stroke-width="1.5"/>
+        <rect x="31" y="17" width="6" height="20" rx="1.5" fill="#5D7965"/>
+        <rect x="24" y="24" width="20" height="6" rx="1.5" fill="#6F9AB8"/>
+        <circle cx="48" cy="18" r="3" fill="#D9A74A"/>
       </svg>`;
     }
     if (t.includes('bak')) {
-      return `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
-        <path d="M12 24C12 16 20 12 32 12C44 12 52 16 52 24V40H12V24Z" fill="#FAF9F5" stroke="#29483D" stroke-width="1.5"/>
-        <path d="M12 24H52" stroke="#C9AA75" stroke-width="3"/>
-        <rect x="22" y="29" width="20" height="11" rx="2" fill="#829D89"/>
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <path d="M12 24C12 15 22 11 34 11C46 11 56 15 56 24V41H12V24Z" fill="#FAF9F5" stroke="#D9A74A" stroke-width="1.5"/>
+        <path d="M12 24H56" stroke="#C26B4D" stroke-width="3.5"/>
+        <ellipse cx="27" cy="34" rx="7" ry="4" fill="#D9A74A"/>
+        <ellipse cx="42" cy="34" rx="7" ry="4" fill="#C26B4D"/>
       </svg>`;
     }
-    return `<svg width="64" height="52" viewBox="0 0 64 52" fill="none" aria-hidden="true">
-      <rect x="10" y="14" width="44" height="28" rx="6" fill="#DDE6DB" stroke="#29483D" stroke-width="1.5"/>
-      <rect x="18" y="22" width="8" height="14" rx="1.5" fill="#29483D"/>
-      <rect x="28" y="18" width="8" height="18" rx="1.5" fill="#C9AA75"/>
-      <rect x="38" y="24" width="8" height="12" rx="1.5" fill="#829D89"/>
+    if (t.includes('cosm')) {
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <rect x="12" y="12" width="44" height="30" rx="8" fill="#FAF9F5" stroke="#B97D8E" stroke-width="1.5"/>
+        <rect x="21" y="20" width="9" height="17" rx="2.5" fill="#B97D8E"/>
+        <rect x="23" y="16" width="5" height="4" rx="1" fill="#C9AA75"/>
+        <rect x="35" y="23" width="12" height="14" rx="3" fill="#8E7FA8"/>
+        <rect x="38" y="19" width="6" height="4" rx="1" fill="#D9A74A"/>
+      </svg>`;
+    }
+    if (t.includes('stat')) {
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <rect x="11" y="12" width="46" height="30" rx="7" fill="#FAF9F5" stroke="#6F9AB8" stroke-width="1.5"/>
+        <rect x="19" y="18" width="13" height="18" rx="2" fill="#6F9AB8"/>
+        <rect x="34" y="18" width="13" height="18" rx="2" fill="#D9A74A"/>
+        <rect x="49" y="16" width="4" height="20" rx="1" fill="#C26B4D"/>
+      </svg>`;
+    }
+    if (t.includes('furn')) {
+      return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+        <rect x="11" y="12" width="46" height="30" rx="7" fill="#FAF9F5" stroke="#9A7B45" stroke-width="1.5"/>
+        <rect x="19" y="22" width="30" height="8" rx="2.5" fill="#C9AA75"/>
+        <rect x="17" y="18" width="6" height="16" rx="2" fill="#9A7B45"/>
+        <rect x="45" y="18" width="6" height="16" rx="2" fill="#9A7B45"/>
+        <line x1="21" y1="30" x2="21" y2="37" stroke="#29483D" stroke-width="2.2"/>
+        <line x1="47" y1="30" x2="47" y2="37" stroke="#29483D" stroke-width="2.2"/>
+      </svg>`;
+    }
+    return `<svg width="68" height="54" viewBox="0 0 68 54" fill="none" aria-hidden="true">
+      <rect x="10" y="13" width="48" height="30" rx="7" fill="#FAF9F5" stroke="#C9AA75" stroke-width="1.5"/>
+      <rect x="18" y="21" width="9" height="15" rx="2" fill="#6F9AB8"/>
+      <rect x="30" y="17" width="9" height="19" rx="2" fill="#C26B4D"/>
+      <rect x="42" y="23" width="9" height="13" rx="2" fill="#D9A74A"/>
     </svg>`;
   }
 
@@ -759,21 +806,21 @@
     const cat = (product.category || '').toLowerCase();
     const isPerish = product.productType === 'PERISHABLE';
     if (cat.includes('dairy') || cat.includes('milk')) {
-      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3h8l1 4v13a1 1 0 01-1 1H8a1 1 0 01-1-1V7l1-4z"/><line x1="7" y1="9" x2="17" y2="9"/></svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#466D8A" stroke-width="1.9"><path d="M8 3h8l1 4v13a1 1 0 01-1 1H8a1 1 0 01-1-1V7l1-4z" fill="#E9F1F6"/><line x1="7" y1="9" x2="17" y2="9"/></svg>`;
     }
     if (cat.includes('bakery') || cat.includes('bread')) {
-      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13a8 8 0 0116 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z"/><line x1="9" y1="10" x2="11" y2="14"/><line x1="14" y1="10" x2="16" y2="14"/></svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9D7120" stroke-width="1.9"><path d="M4 13a8 8 0 0116 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5z" fill="#FAF1DB"/><line x1="9" y1="10" x2="11" y2="14"/><line x1="14" y1="10" x2="16" y2="14"/></svg>`;
     }
     if (cat.includes('audio') || cat.includes('workstation') || cat.includes('wear') || cat.includes('access')) {
-      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="12" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#466D8A" stroke-width="1.9"><rect x="4" y="5" width="16" height="12" rx="2" fill="#E9F1F6"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
     }
     if (cat.includes('outer') || cat.includes('core') || cat.includes('winter')) {
-      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4l4 3 4-3 4 3-2 4h-2v9H8v-9H6L4 7l4-3z"/></svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#645580" stroke-width="1.9"><path d="M8 4l4 3 4-3 4 3-2 4h-2v9H8v-9H6L4 7l4-3z" fill="#EFEBF6"/></svg>`;
     }
     if (isPerish) {
-      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="7"/><path d="M12 6V3"/><path d="M12 6c2-2 5-2 5-2"/></svg>`;
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#964930" stroke-width="1.9"><circle cx="12" cy="13" r="7" fill="#F9EAE4"/><path d="M12 6V3"/><path d="M12 6c2-2 5-2 5-2"/></svg>`;
     }
-    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><line x1="12" y1="21" x2="12" y2="12"/></svg>`;
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#29483D" stroke-width="1.9"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z" fill="#ECF1EA"/><line x1="12" y1="21" x2="12" y2="12"/></svg>`;
   }
 
   let audioCtx = null;
@@ -1023,23 +1070,35 @@
 
         <div class="bento-kpi-row">
           <div class="kpi-tile forest">
-            <span class="kpi-lbl">Scoped Stock On Hand</span>
+            <div class="kpi-header-row">
+              <span class="kpi-lbl">Scoped Stock On Hand</span>
+              <span class="kpi-icon-pill gold"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-inventory"/></svg></span>
+            </div>
             <span class="kpi-val tabular">${totalUnits.toLocaleString()}</span>
             <span class="kpi-note">${prods.length} active SKUs across ${outs.length} outlet(s) · ${formatINR(totalInventoryVal)}</span>
           </div>
-          <div class="kpi-tile">
-            <span class="kpi-lbl">Critical Stockouts (&le;2d)</span>
-            <span class="kpi-val tabular" style="color:var(--crit-text);">${criticalItems.length}</span>
+          <div class="kpi-tile accent-terracotta">
+            <div class="kpi-header-row">
+              <span class="kpi-lbl">Critical Stockouts (&le;2d)</span>
+              <span class="kpi-icon-pill terracotta"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-alert"/></svg></span>
+            </div>
+            <span class="kpi-val tabular" style="color:var(--terracotta-deep);">${criticalItems.length}</span>
             <span class="kpi-note">${warningItems.length} warning SKUs (3–5 days)</span>
           </div>
-          <div class="kpi-tile">
-            <span class="kpi-lbl">14-Day Units Sold</span>
-            <span class="kpi-val tabular">${total14dUnits.toLocaleString()}</span>
+          <div class="kpi-tile accent-blue">
+            <div class="kpi-header-row">
+              <span class="kpi-lbl">14-Day Units Sold</span>
+              <span class="kpi-icon-pill blue"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-predictor"/></svg></span>
+            </div>
+            <span class="kpi-val tabular" style="color:var(--pastel-blue-deep);">${total14dUnits.toLocaleString()}</span>
             <span class="kpi-note">Active surge multiplier: ${store.demandMultiplier.toFixed(2)}x</span>
           </div>
-          <div class="kpi-tile">
-            <span class="kpi-lbl">Today's Recorded Sales</span>
-            <span class="kpi-val tabular">${totalTodaysSales}</span>
+          <div class="kpi-tile accent-yellow">
+            <div class="kpi-header-row">
+              <span class="kpi-lbl">Today's Recorded Sales</span>
+              <span class="kpi-icon-pill yellow"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sales"/></svg></span>
+            </div>
+            <span class="kpi-val tabular" style="color:var(--warm-yellow-deep);">${totalTodaysSales}</span>
             <span class="kpi-note">Day ${store.currentDay} · Rolls into history on Next Day</span>
           </div>
         </div>
@@ -1123,20 +1182,26 @@
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14-day aggregated sales trend chart">
         <defs>
           <linearGradient id="trendAreaFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#29483D" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="#29483D" stop-opacity="0.01"/>
+            <stop offset="0%" stop-color="#6F9AB8" stop-opacity="0.34"/>
+            <stop offset="65%" stop-color="#8E7FA8" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#6F9AB8" stop-opacity="0.01"/>
+          </linearGradient>
+          <linearGradient id="trendStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#466D8A"/>
+            <stop offset="60%" stop-color="#29483D"/>
+            <stop offset="100%" stop-color="#C26B4D"/>
           </linearGradient>
         </defs>
         ${[0, 0.5, 1].map(r => {
           const y = padT + plotH * (1 - r);
           const val = Math.round(maxV * r);
-          return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(41,72,61,0.1)" stroke-dasharray="3 3"/>
+          return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(70,109,138,0.14)" stroke-dasharray="3 3"/>
                   <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#6C7D76">${val}</text>`;
         }).join('')}
         <path d="${areaPath}" fill="url(#trendAreaFill)"/>
-        <path d="${linePath}" fill="none" stroke="#29483D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${linePath}" fill="none" stroke="url(#trendStroke)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
         ${pts.map((p, i) => `
-          <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${i === 13 ? '#C9AA75' : '#29483D'}" stroke="#FAF9F5" stroke-width="1.5">
+          <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === 13 ? 4.8 : 3.5}" fill="${i === 13 ? '#C26B4D' : (i >= 10 ? '#D9A74A' : '#466D8A')}" stroke="#FAF9F5" stroke-width="1.5">
             <title>Day -${14 - i}: ${p[2]} units</title>
           </circle>
           ${i % 3 === 0 || i === 13 ? `<text x="${p[0].toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#6C7D76">D${i + 1}</text>` : ''}
@@ -1147,24 +1212,29 @@
 
   function buildHorizonSvg(items) {
     if (!items.length) return `<div class="empty-state"><p>Add SKUs to view stockout horizons.</p></div>`;
-    const w = 480, rowH = 28, padL = 148, padR = 44, padT = 10;
-    const h = padT + items.length * rowH + 20;
+    const w = 480, rowH = 28, padL = 148, padR = 44, padT = 22;
+    const h = padT + items.length * rowH + 14;
     const plotW = w - padL - padR;
     const cap = 15;
     return `
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Days remaining until stockout bar chart">
-        <rect x="${padL}" y="${padT}" width="${(2 / cap) * plotW}" height="${items.length * rowH}" fill="rgba(168,56,43,0.08)"/>
-        <rect x="${padL + (2 / cap) * plotW}" y="${padT}" width="${(3 / cap) * plotW}" height="${items.length * rowH}" fill="rgba(148,99,18,0.08)"/>
+        <rect x="${padL}" y="${padT}" width="${(2 / cap) * plotW}" height="${items.length * rowH}" fill="rgba(194,107,77,0.13)"/>
+        <rect x="${padL + (2 / cap) * plotW}" y="${padT}" width="${(3 / cap) * plotW}" height="${items.length * rowH}" fill="rgba(217,167,74,0.14)"/>
+        <text x="${padL + (1 / cap) * plotW}" y="14" text-anchor="middle" font-size="9.5" font-weight="700" fill="#964930">≤2d Crit</text>
+        <text x="${padL + (3.5 / cap) * plotW}" y="14" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9D7120">3-5d Warn</text>
+        <text x="${padL + (10 / cap) * plotW}" y="14" text-anchor="middle" font-size="9.5" font-weight="700" fill="#466D8A">Safe Horizon (6–15d+)</text>
         ${items.map((it, idx) => {
           const y = padT + idx * rowH + 6;
           const d = Math.min(cap, it.daysLeft);
-          const barW = Math.max(4, (d / cap) * plotW);
-          const fill = it.urgency === 'CRITICAL' ? '#A8382B' : (it.urgency === 'WARNING' ? '#C9AA75' : '#29483D');
+          const barW = Math.max(5, (d / cap) * plotW);
+          const fill = it.urgency === 'CRITICAL' ? '#C26B4D' : (it.urgency === 'WARNING' ? '#D9A74A' : '#6F9AB8');
           const label = it.product.name.length > 20 ? it.product.name.slice(0, 19) + '…' : it.product.name;
           return `
             <text x="${padL - 8}" y="${y + 12}" text-anchor="end" font-size="11" font-weight="600" fill="#1A2420">${esc(label)}</text>
-            <rect x="${padL}" y="${y}" width="${plotW}" height="15" rx="4" fill="rgba(41,72,61,0.06)"/>
-            <rect x="${padL}" y="${y}" width="${barW}" height="15" rx="4" fill="${fill}"/>
+            <rect x="${padL}" y="${y}" width="${plotW}" height="15" rx="4" fill="rgba(70,109,138,0.08)"/>
+            <rect x="${padL}" y="${y}" width="${barW}" height="15" rx="4" fill="${fill}">
+              <title>${esc(it.product.name)}: ${it.daysLeft >= 999 ? '∞' : it.daysLeft + ' days left'}</title>
+            </rect>
             <text x="${padL + plotW + 6}" y="${y + 12}" font-size="11" font-weight="700" fill="${fill}">${it.daysLeft >= 999 ? '∞' : it.daysLeft + 'd'}</text>
           `;
         }).join('')}
@@ -1184,27 +1254,32 @@
       };
     });
     const maxV = Math.max(20, ...rows.flatMap(r => [r.stock, r.sales]));
-    const w = 480, h = 220, padL = 42, padR = 14, padT = 20, padB = 34;
+    const w = 480, h = 220, padL = 42, padR = 14, padT = 24, padB = 34;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const groupW = plotW / rows.length;
-    const barW = Math.min(22, groupW * 0.28);
+    const barW = Math.min(24, groupW * 0.28);
 
     return `
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Outlet stock versus 14-day sales comparison">
-        <g font-size="10" fill="#6C7D76">
-          <rect x="${padL}" y="4" width="10" height="10" rx="2" fill="#29483D"/><text x="${padL + 14}" y="13">On-Hand Stock</text>
-          <rect x="${padL + 106}" y="4" width="10" height="10" rx="2" fill="#C9AA75"/><text x="${padL + 120}" y="13">14d Sales</text>
+        <g font-size="10" fill="#485952" font-weight="600">
+          <rect x="${padL}" y="4" width="10" height="10" rx="2" fill="#6F9AB8"/><text x="${padL + 15}" y="13">On-Hand Stock</text>
+          <rect x="${padL + 114}" y="4" width="10" height="10" rx="2" fill="#D9A74A"/><text x="${padL + 129}" y="13">14d Sales Volume</text>
         </g>
+        ${[0, 0.5, 1].map(r => {
+          const gy = padT + plotH * (1 - r);
+          return `<line x1="${padL}" y1="${gy}" x2="${w - padR}" y2="${gy}" stroke="rgba(41,72,61,0.08)" stroke-dasharray="3 3"/>
+                  <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="9.5" fill="#6C7D76">${Math.round(maxV * r)}</text>`;
+        }).join('')}
         ${rows.map((r, i) => {
           const cx = padL + i * groupW + groupW / 2;
           const h1 = (r.stock / maxV) * plotH;
           const h2 = (r.sales / maxV) * plotH;
           return `
-            <rect x="${cx - barW - 2}" y="${padT + plotH - h1}" width="${barW}" height="${h1}" rx="3" fill="#29483D">
+            <rect x="${cx - barW - 2}" y="${padT + plotH - h1}" width="${barW}" height="${h1}" rx="3.5" fill="#6F9AB8">
               <title>${r.label} Stock: ${r.stock}</title>
             </rect>
-            <rect x="${cx + 2}" y="${padT + plotH - h2}" width="${barW}" height="${h2}" rx="3" fill="#C9AA75">
+            <rect x="${cx + 2}" y="${padT + plotH - h2}" width="${barW}" height="${h2}" rx="3.5" fill="#D9A74A">
               <title>${r.label} 14d Sales: ${r.sales}</title>
             </rect>
             <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#485952">${esc(r.label)}</text>
@@ -1242,11 +1317,13 @@
         const units = prods.reduce((s, p) => s + p.stock, 0);
         const health = getBusinessHealth(biz.businessId);
 
+        const theme = getBusinessTheme(biz.businessType);
+
         return `
-          <article class="biz-card">
+          <article class="biz-card biz-theme-${theme.key}">
             <div class="biz-card-art">
               <div>
-                <span class="status-pill neutral" style="margin-bottom:6px;">${esc(biz.businessType)}</span>
+                <span class="status-pill" style="margin-bottom:6px;background:${theme.soft};color:${theme.deep};border-color:rgba(0,0,0,0.08);">${esc(biz.businessType)}</span>
                 <h3 style="font-size:18px;font-weight:800;color:var(--forest-deep);">${esc(biz.name)}</h3>
                 <span style="font-size:12px;color:var(--ink-muted);">ID: ${esc(biz.businessId)} · Owner: ${esc(biz.ownerName)}</span>
               </div>
@@ -1312,14 +1389,15 @@
               `;
             }).join('')}</div>`;
 
+        const theme = getBusinessTheme(biz.businessType);
         return `
-          <section class="hierarchy-biz-block">
+          <section class="hierarchy-biz-block" style="border-top:3px solid ${theme.primary};">
             <div class="hierarchy-biz-head">
               <div style="display:flex;align-items:center;gap:12px;">
                 ${businessIllustrationSvg(biz.businessType)}
                 <div>
                   <h3 style="font-size:18px;font-weight:800;color:var(--forest-deep);">${esc(biz.name)}</h3>
-                  <span style="font-size:12.5px;color:var(--ink-muted);">${esc(biz.businessType)} · ${outs.length} outlet(s)</span>
+                  <span style="font-size:12.5px;color:${theme.deep};font-weight:600;">${esc(biz.businessType)} · ${outs.length} outlet(s)</span>
                 </div>
               </div>
               <div style="display:flex;gap:8px;align-items:center;">
@@ -1664,16 +1742,45 @@
     const prod = scoped.find(p => p.id === appState.predictorProductId);
     const ev = evaluateReorder(prod);
     const baseAds = ev.recordedDays > 0 ? ev.totalHist / ev.recordedDays : 0;
+    const scenarioOptions = [
+      { mult: 0.75, label: 'Quiet Weekday', meta: '0.75x demand' },
+      { mult: 1.0, label: 'Normal Baseline', meta: '1.00x demand' },
+      { mult: 1.35, label: 'Weekend Rush', meta: '1.35x demand' },
+      { mult: 1.75, label: 'Festival Surge', meta: '1.75x demand' }
+    ];
 
     container.innerHTML = `
       <div class="view-head">
         <div class="view-head-copy">
-          <span class="eyebrow">Demand Forecast</span>
+          <span class="eyebrow">Flagship Demand Intelligence</span>
           <h2 id="hPredictor">Demand Predictor</h2>
-          <p>Simulate demand spikes, inspect projected stock depletion to exact stockout dates, and review each calculation step.</p>
+          <p>Simulate demand changes, visualize projected stock depletion to exact stockout dates, and inspect every transparent formula step.</p>
         </div>
         <div class="view-head-actions">
           ${statusPillHtml(ev.urgency)}
+        </div>
+      </div>
+
+      <div class="predictor-kpi-strip">
+        <div class="predictor-kpi-pill tone-blue">
+          <span class="kpi-lbl">On-Hand Inventory</span>
+          <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:var(--pastel-blue-deep);">${prod.stock} ${esc(prod.unit)}</strong>
+          <span style="font-size:11.5px;color:var(--ink-muted);">${esc(prod.outletCode)} · ${esc(prod.category)}</span>
+        </div>
+        <div class="predictor-kpi-pill tone-lavender">
+          <span class="kpi-lbl">Active Daily Demand</span>
+          <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:var(--lavender-deep);">${ev.ads.toFixed(2)} / day</strong>
+          <span style="font-size:11.5px;color:var(--ink-muted);">Base ${baseAds.toFixed(2)} &times; ${store.demandMultiplier.toFixed(2)}x surge</span>
+        </div>
+        <div class="predictor-kpi-pill tone-yellow">
+          <span class="kpi-lbl">Reorder Point (ROP)</span>
+          <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:var(--warm-yellow-deep);">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong>
+          <span style="font-size:11.5px;color:var(--ink-muted);">${ev.leadTime}d lead + ${ev.safetyStock} safety buffer</span>
+        </div>
+        <div class="predictor-kpi-pill ${ev.suggestedQty > 0 ? 'tone-terracotta' : 'tone-forest'}">
+          <span class="kpi-lbl">Recommended Order</span>
+          <strong class="tabular" style="font-size:21px;font-family:var(--font-display);color:${ev.suggestedQty > 0 ? 'var(--terracotta-deep)' : 'var(--forest-deep)'};">${ev.suggestedQty > 0 ? '+' + ev.suggestedQty + ' ' + esc(prod.unit) : 'Sufficient'}</strong>
+          <span style="font-size:11.5px;color:var(--ink-muted);">${ev.daysLeft >= 999 ? 'Zero historical demand' : ev.daysLeft + ' days until stockout'}</span>
         </div>
       </div>
 
@@ -1682,39 +1789,43 @@
         <div style="display:flex;flex-direction:column;gap:16px;">
           <div class="panel-card" style="display:flex;flex-direction:column;gap:14px;">
             <div class="field">
-              <label for="predictorProdSelect">Inspect SKU</label>
+              <label for="predictorProdSelect">Inspect Product SKU</label>
               <select id="predictorProdSelect" class="select">
                 ${scoped.map(p => `<option value="${esc(p.id)}" ${p.id === prod.id ? 'selected' : ''}>${esc(p.name)} (${esc(p.outletCode)})</option>`).join('')}
               </select>
             </div>
 
-            <div class="slider-box">
+            <div class="slider-box" style="background:linear-gradient(155deg, var(--pastel-blue-soft) 0%, var(--lavender-soft) 100%);">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <label for="predictorMultSlider" style="font-size:12.5px;font-weight:700;color:var(--forest-deep);">Demand Surge Multiplier</label>
-                <strong class="tabular" id="predictorMultLabel" style="color:var(--forest);font-size:14px;">${store.demandMultiplier.toFixed(2)}x</strong>
+                <label for="predictorMultSlider" style="font-size:12.5px;font-weight:700;color:var(--forest-deep);">Demand Scenario Multiplier</label>
+                <strong class="tabular" id="predictorMultLabel" style="color:var(--pastel-blue-deep);font-size:14px;">${store.demandMultiplier.toFixed(2)}x</strong>
               </div>
               <input type="range" id="predictorMultSlider" class="range-slider" min="50" max="250" step="5" value="${Math.round(store.demandMultiplier * 100)}">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
-                ${[0.75, 1.0, 1.35, 1.75].map(m => `
-                  <button type="button" class="btn btn-secondary btn-sm" data-set-mult="${m}">${m.toFixed(2)}x</button>
-                `).join('')}
+              <div class="scenario-preset-grid">
+                ${scenarioOptions.map(sc => {
+                  const active = Math.abs(store.demandMultiplier - sc.mult) < 0.01;
+                  return `<button type="button" class="scenario-preset-btn ${active ? 'is-active' : ''}" data-set-mult="${sc.mult}">
+                    <span class="scenario-preset-title">${sc.label}</span>
+                    <span class="scenario-preset-meta">${sc.meta}</span>
+                  </button>`;
+                }).join('')}
               </div>
             </div>
 
-            <div style="background:var(--forest);color:var(--ivory-pure);border-radius:var(--radius-sm);padding:16px;">
+            <div style="background:linear-gradient(145deg, var(--forest) 0%, #233E35 100%);color:var(--ivory-pure);border-radius:var(--radius-sm);padding:16px;border-left:4px solid ${ev.urgency === 'CRITICAL' ? '#C26B4D' : (ev.urgency === 'WARNING' ? '#D9A74A' : '#6F9AB8')};">
               <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);font-weight:700;">Estimated Stockout Date</div>
               <div style="font-family:var(--font-display);font-size:22px;font-weight:800;margin:4px 0;">${esc(formatCalendarDate(ev.daysLeft))}</div>
               <div style="font-size:12.5px;color:var(--mist);">${ev.daysLeft >= 999 ? 'Zero historical demand recorded' : `${ev.daysLeft} day(s) remaining at ${ev.ads.toFixed(2)} ${esc(prod.unit)}/day`}</div>
             </div>
 
             <div class="calc-steps-box">
-              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--forest);">Step-by-Step Calculation</strong>
-              <div class="calc-step-line"><span>1. Base Average (${ev.totalHist} / ${ev.recordedDays || 0}d)</span><strong class="tabular">${baseAds.toFixed(2)}/d</strong></div>
-              <div class="calc-step-line"><span>2. Active ADS (&times; ${store.demandMultiplier.toFixed(2)})</span><strong class="tabular">${ev.ads.toFixed(2)}/d</strong></div>
-              <div class="calc-step-line"><span>3. Lead Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
-              <div class="calc-step-line"><span>4. Safety Stock Buffer</span><strong class="tabular">${ev.safetyStock} ${esc(prod.unit)}</strong></div>
-              <div class="calc-step-line"><span>5. Reorder Point (ROP)</span><strong class="tabular">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong></div>
-              <div class="calc-step-line"><span>6. Suggested Restock</span><strong class="tabular" style="color:var(--forest);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
+              <strong style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--forest);">How This Forecast Was Calculated</strong>
+              <div class="calc-step-line"><span>1. Base Average (${ev.totalHist} units / ${ev.recordedDays || 0} days)</span><strong class="tabular">${baseAds.toFixed(2)}/d</strong></div>
+              <div class="calc-step-line"><span>2. Scenario Demand (&times; ${store.demandMultiplier.toFixed(2)}x)</span><strong class="tabular" style="color:var(--lavender-deep);">${ev.ads.toFixed(2)}/d</strong></div>
+              <div class="calc-step-line"><span>3. Supplier Lead Time (${prod.productType === 'PERISHABLE' ? 'Perishable' : 'Non-Perishable'})</span><strong class="tabular">${ev.leadTime} days</strong></div>
+              <div class="calc-step-line"><span>4. Safety Stock Buffer</span><strong class="tabular" style="color:var(--pastel-blue-deep);">${ev.safetyStock} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>5. Reorder Point (ADS &times; Lead + Safety)</span><strong class="tabular" style="color:var(--warm-yellow-deep);">${ev.rop.toFixed(1)} ${esc(prod.unit)}</strong></div>
+              <div class="calc-step-line"><span>6. Order Quantity (ceil(ROP &minus; Stock))</span><strong class="tabular" style="color:var(--terracotta-deep);">+${ev.suggestedQty} ${esc(prod.unit)}</strong></div>
             </div>
 
             ${ev.suggestedQty > 0
@@ -1729,22 +1840,32 @@
             <div class="panel-head">
               <div>
                 <h3>Projected Stock Depletion Trajectory</h3>
-                <p class="panel-sub">Simulated shelf balance over the next 14 days against Reorder Point (${ev.rop.toFixed(1)} ${esc(prod.unit)})</p>
+                <p class="panel-sub">Simulated shelf balance over the next 14 days with Safety Stock &amp; Reorder Point bands</p>
               </div>
               <span class="status-pill neutral tabular">Current: ${prod.stock} ${esc(prod.unit)}</span>
             </div>
             <div>${buildDepletionProjectionSvg(prod, ev)}</div>
+            <div class="predictor-chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#466D8A;"></span>Projected Shelf Balance</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#D9A74A;"></span>Reorder Point (${ev.rop.toFixed(0)} ${esc(prod.unit)})</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#C26B4D;"></span>Safety Buffer (${ev.safetyStock} ${esc(prod.unit)})</span>
+            </div>
           </div>
 
           <div class="panel-card">
             <div class="panel-head">
               <div>
                 <h3>14-Day Historical Sales Velocity</h3>
-                <p class="panel-sub">Recorded daily units sold compared to active ADS (${ev.ads.toFixed(2)}/day)</p>
+                <p class="panel-sub">Daily sales compared against Active ADS (${ev.ads.toFixed(2)}/day) — peak and above-average days highlighted</p>
               </div>
               <span class="status-pill neutral tabular">${ev.recordedDays} Recorded Days</span>
             </div>
             <div>${buildProductHistorySvg(prod, ev)}</div>
+            <div class="predictor-chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#8E7FA8;"></span>Standard Day</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#6F9AB8;"></span>Above Average</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#D9A74A;"></span>Peak Sales Day</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1755,12 +1876,15 @@
     const days = 14;
     const pts = [];
     let bal = prod.stock;
+    let firstZeroDay = null;
     for (let d = 0; d <= days; d++) {
-      pts.push({ d, bal: Math.max(0, bal) });
+      const clamped = Math.max(0, bal);
+      pts.push({ d, bal: clamped });
+      if (clamped <= 0.01 && firstZeroDay === null && d > 0) firstZeroDay = d;
       bal -= ev.ads;
     }
-    const maxY = Math.max(20, prod.stock * 1.12, ev.rop * 1.25);
-    const w = 680, h = 240, padL = 46, padR = 24, padT = 20, padB = 34;
+    const maxY = Math.max(20, prod.stock * 1.14, ev.rop * 1.28);
+    const w = 680, h = 250, padL = 48, padR = 26, padT = 22, padB = 34;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const toX = d => padL + (d / days) * plotW;
@@ -1768,29 +1892,45 @@
 
     const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.d).toFixed(1)} ${toY(p.bal).toFixed(1)}`).join(' ');
     const areaD = `${pathD} L ${toX(days).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${toX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
-    const ropY = toY(ev.rop);
+    const ropY = toY(Math.min(maxY, ev.rop));
+    const safetyY = toY(Math.min(maxY, ev.safetyStock));
+    const bottomY = padT + plotH;
 
     return `
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Projected stock depletion chart">
         <defs>
           <linearGradient id="depleteFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#829D89" stop-opacity="0.28"/>
-            <stop offset="100%" stop-color="#829D89" stop-opacity="0.02"/>
+            <stop offset="0%" stop-color="#6F9AB8" stop-opacity="0.34"/>
+            <stop offset="65%" stop-color="#8E7FA8" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#6F9AB8" stop-opacity="0.02"/>
           </linearGradient>
         </defs>
+        <!-- Shaded Urgency Threshold Bands -->
+        <rect x="${padL}" y="${ropY.toFixed(1)}" width="${plotW}" height="${Math.max(0, safetyY - ropY).toFixed(1)}" fill="rgba(217, 167, 74, 0.11)"/>
+        <rect x="${padL}" y="${safetyY.toFixed(1)}" width="${plotW}" height="${Math.max(0, bottomY - safetyY).toFixed(1)}" fill="rgba(194, 107, 77, 0.11)"/>
+
         ${[0, 0.25, 0.5, 0.75, 1].map(r => {
           const y = padT + plotH * (1 - r);
           return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(41,72,61,0.09)"/>
                   <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="#6C7D76">${Math.round(maxY * r)}</text>`;
         }).join('')}
-        <line x1="${padL}" y1="${ropY.toFixed(1)}" x2="${w - padR}" y2="${ropY.toFixed(1)}" stroke="#C9AA75" stroke-width="2" stroke-dasharray="6 4"/>
-        <rect x="${w - padR - 148}" y="${Math.max(4, ropY - 22)}" width="144" height="18" rx="6" fill="#FAF9F5" fill-opacity="0.92" stroke="#C9AA75" stroke-opacity="0.5"/>
-        <text x="${w - padR - 8}" y="${Math.max(16, ropY - 9)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#9A7B45">ROP Threshold (${ev.rop.toFixed(0)})</text>
+
+        <!-- Benchmark Lines -->
+        <line x1="${padL}" y1="${ropY.toFixed(1)}" x2="${w - padR}" y2="${ropY.toFixed(1)}" stroke="#D9A74A" stroke-width="2" stroke-dasharray="6 4"/>
+        <line x1="${padL}" y1="${safetyY.toFixed(1)}" x2="${w - padR}" y2="${safetyY.toFixed(1)}" stroke="#C26B4D" stroke-width="1.6" stroke-dasharray="4 4"/>
+        <rect x="${w - padR - 144}" y="${Math.max(4, ropY - 22)}" width="140" height="18" rx="6" fill="#FAF9F5" fill-opacity="0.94" stroke="#D9A74A" stroke-opacity="0.6"/>
+        <text x="${w - padR - 8}" y="${Math.max(16, ropY - 9)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#9D7120">ROP Target (${ev.rop.toFixed(0)})</text>
+
+        ${firstZeroDay !== null ? `
+          <line x1="${toX(firstZeroDay).toFixed(1)}" y1="${padT}" x2="${toX(firstZeroDay).toFixed(1)}" y2="${bottomY}" stroke="#C26B4D" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <rect x="${Math.min(w - padR - 92, toX(firstZeroDay) + 6).toFixed(1)}" y="${padT + 4}" width="88" height="18" rx="5" fill="#F9EAE4" stroke="#C26B4D" stroke-opacity="0.5"/>
+          <text x="${Math.min(w - padR - 48, toX(firstZeroDay) + 50).toFixed(1)}" y="${padT + 16}" text-anchor="middle" font-size="10" font-weight="700" fill="#964930">Empty Day +${firstZeroDay}</text>
+        ` : ''}
 
         <path d="${areaD}" fill="url(#depleteFill)"/>
-        <path d="${pathD}" fill="none" stroke="#29483D" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="${pathD}" fill="none" stroke="#466D8A" stroke-width="3" stroke-linecap="round"/>
         ${pts.map(p => `
-          <circle cx="${toX(p.d).toFixed(1)}" cy="${toY(p.bal).toFixed(1)}" r="${p.bal <= 0.01 ? 4.5 : 3}" fill="${p.bal <= 0.01 ? '#A8382B' : '#29483D'}" stroke="#FAF9F5" stroke-width="1.4">
+          <circle cx="${toX(p.d).toFixed(1)}" cy="${toY(p.bal).toFixed(1)}" r="${p.bal <= 0.01 ? 5 : 3.5}" fill="${p.bal <= 0.01 ? '#C26B4D' : (p.bal <= ev.rop ? '#D9A74A' : '#466D8A')}" stroke="#FAF9F5" stroke-width="1.5">
             <title>Day +${p.d}: ${p.bal.toFixed(1)} ${esc(prod.unit)} projected</title>
           </circle>
           ${p.d % 2 === 0 ? `<text x="${toX(p.d).toFixed(1)}" y="${h - 10}" text-anchor="middle" font-size="10.5" fill="#6C7D76">+${p.d}d</text>` : ''}
@@ -1804,8 +1944,9 @@
     if (hist.length === 0) {
       return `<div class="empty-state"><h4>New Arrival — No Historical Sales Yet</h4><p>Record sales and click "Next Day" to build a 14-day sales curve.</p></div>`;
     }
-    const maxY = Math.max(10, ...hist, ev.ads * 1.25);
-    const w = 680, h = 220, padL = 44, padR = 20, padT = 32, padB = 30;
+    const peakVal = Math.max(...hist);
+    const maxY = Math.max(10, peakVal * 1.15, ev.ads * 1.25);
+    const w = 680, h = 228, padL = 44, padR = 20, padT = 32, padB = 30;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const step = plotW / hist.length;
@@ -1815,9 +1956,9 @@
     return `
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14-day historical sales bar chart">
         <g>
-          <rect x="${w - padR - 168}" y="4" width="164" height="20" rx="6" fill="#FAF9F5" stroke="#C9AA75" stroke-opacity="0.6"/>
-          <line x1="${w - padR - 158}" y1="14" x2="${w - padR - 140}" y2="14" stroke="#C9AA75" stroke-width="2" stroke-dasharray="4 2"/>
-          <text x="${w - padR - 10}" y="18" text-anchor="end" font-size="10.5" font-weight="700" fill="#9A7B45">Active ADS: ${ev.ads.toFixed(2)}/d</text>
+          <rect x="${w - padR - 172}" y="4" width="168" height="20" rx="6" fill="#FAF9F5" stroke="#D9A74A" stroke-opacity="0.7"/>
+          <line x1="${w - padR - 162}" y1="14" x2="${w - padR - 144}" y2="14" stroke="#D9A74A" stroke-width="2.2" stroke-dasharray="4 2"/>
+          <text x="${w - padR - 10}" y="18" text-anchor="end" font-size="10.5" font-weight="700" fill="#9D7120">Active ADS: ${ev.ads.toFixed(2)}/d</text>
         </g>
         ${[0, 0.5, 1].map(r => {
           const y = padT + plotH * (1 - r);
@@ -1828,14 +1969,17 @@
           const barH = (val / maxY) * plotH;
           const x = padL + i * step + (step - barW) / 2;
           const y = padT + plotH - barH;
+          const isPeak = val === peakVal && val > 0;
+          const fillColor = isPeak ? '#D9A74A' : (val >= ev.ads ? '#6F9AB8' : '#8E7FA8');
           return `
-            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${i === hist.length - 1 ? '#29483D' : '#829D89'}">
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${fillColor}">
               <title>Day ${i + 1}: ${val} ${esc(prod.unit)} sold</title>
             </rect>
+            ${isPeak ? `<text x="${(x + barW / 2).toFixed(1)}" y="${Math.max(24, y - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9D7120">${val}</text>` : ''}
             <text x="${(x + barW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#6C7D76">D${i + 1}</text>
           `;
         }).join('')}
-        <line x1="${padL}" y1="${adsY.toFixed(1)}" x2="${w - padR}" y2="${adsY.toFixed(1)}" stroke="#C9AA75" stroke-width="2" stroke-dasharray="5 3"/>
+        <line x1="${padL}" y1="${adsY.toFixed(1)}" x2="${w - padR}" y2="${adsY.toFixed(1)}" stroke="#D9A74A" stroke-width="2" stroke-dasharray="5 3"/>
       </svg>
     `;
   }
@@ -2144,6 +2288,46 @@
   // 15. VIEW 9: REPORTS & ANALYTICS (WITH CSV EXPORT)
   // =========================================================================
 
+  function buildBusinessRevenueBarSvg(outs, store) {
+    if (!outs.length) return `<div class="empty-state"><p>No outlets to plot yet.</p></div>`;
+    const rows = outs.map(o => {
+      const biz = store.businesses.find(b => b.businessId === o.businessId);
+      const theme = getBusinessTheme(biz ? biz.businessType : 'Custom');
+      const ps = store.products.filter(p => p.outletCode === o.outletCode);
+      const units = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0), 0);
+      const rev = ps.reduce((s, p) => s + p.history.reduce((a, b) => a + b, 0) * p.price, 0);
+      return {
+        label: o.name.length > 22 ? o.name.slice(0, 21) + '…' : o.name,
+        code: o.outletCode,
+        bizName: biz ? biz.businessType : 'Custom',
+        color: theme.primary,
+        units,
+        rev
+      };
+    });
+    const maxRev = Math.max(1000, ...rows.map(r => r.rev));
+    const w = 720, rowH = 34, padL = 166, padR = 128, padT = 10;
+    const h = padT + rows.length * rowH + 14;
+    const plotW = w - padL - padR;
+
+    return `
+      <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="14-day outlet sales revenue comparison chart">
+        ${rows.map((r, idx) => {
+          const y = padT + idx * rowH + 6;
+          const barW = Math.max(6, (r.rev / maxRev) * plotW);
+          return `
+            <text x="${padL - 10}" y="${y + 14}" text-anchor="end" font-size="11.5" font-weight="600" fill="#1A2420">${esc(r.label)}</text>
+            <rect x="${padL}" y="${y + 2}" width="${plotW}" height="16" rx="5" fill="rgba(41,72,61,0.06)"/>
+            <rect x="${padL}" y="${y + 2}" width="${barW.toFixed(1)}" height="16" rx="5" fill="${r.color}">
+              <title>${esc(r.label)} (${esc(r.bizName)}): ${formatINR(r.rev)} across ${r.units} units</title>
+            </rect>
+            <text x="${padL + plotW + 10}" y="${y + 14}" font-size="11" font-weight="700" fill="#485952">${formatINR(r.rev)} · ${r.units}u</text>
+          `;
+        }).join('')}
+      </svg>
+    `;
+  }
+
   function renderReports() {
     const container = document.getElementById('view-reports');
     const store = activeStore();
@@ -2200,6 +2384,17 @@
       </div>
 
       <div class="bento-grid">
+        <div class="bento-card span-12">
+          <div class="panel-head">
+            <div>
+              <h3>14-Day Sales Revenue by Outlet</h3>
+              <p class="panel-sub">Color-coded by business type across all outlets in the current view</p>
+            </div>
+            <span class="status-pill neutral">Visual Summary</span>
+          </div>
+          <div>${buildBusinessRevenueBarSvg(outs, store)}</div>
+        </div>
+
         <div class="bento-card span-12">
           <div class="panel-head">
             <div>
@@ -2413,13 +2608,17 @@
       contentHtml = `
         <p style="font-size:13px;color:var(--ink-secondary);">Choose the retail domain that best matches this business:</p>
         <div class="biz-type-grid">
-          ${BUSINESS_TYPES.map(bt => `
-            <button type="button" class="biz-type-card ${ob.businessType === bt.id ? 'selected' : ''}" data-ob-type="${bt.id}">
+          ${BUSINESS_TYPES.map(bt => {
+            const theme = getBusinessTheme(bt.id);
+            const selected = ob.businessType === bt.id;
+            return `
+            <button type="button" class="biz-type-card ${selected ? 'selected' : ''}" data-ob-type="${bt.id}" style="border-top:3px solid ${theme.primary};${selected ? `background:${theme.soft};border-color:${theme.primary};` : ''}">
               ${businessIllustrationSvg(bt.id)}
               <strong>${esc(bt.label)}</strong>
               <span>${esc(bt.desc)}</span>
             </button>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `;
     } else if (ob.step === 3) {
@@ -2549,6 +2748,26 @@
       Electronics: [
         { sku: 'AUDIO-X1', name: 'Wireless Studio Earbuds', cat: 'Audio', unit: 'pcs', pt: 'NON_PERISHABLE', price: 2999, hist: [6, 7, 8, 7, 9, 10, 9, 11, 10, 12, 11, 13, 12, 14] },
         { sku: 'HUB-USB', name: 'Aluminum USB-C Dock', cat: 'Accessories', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1499, hist: [3, 4, 3, 4, 5, 4, 5, 4, 5, 6, 5, 5, 6, 5] }
+      ],
+      Pharmacy: [
+        { sku: 'VITD-60', name: 'Vitamin D3 + K2 Softgels', cat: 'Wellness', unit: 'box', pt: 'PERISHABLE', price: 540, hist: [8, 9, 8, 10, 9, 11, 10, 11, 12, 10, 12, 13, 12, 13] },
+        { sku: 'THERM-IR', name: 'Digital Infrared Thermometer', cat: 'Devices', unit: 'pcs', pt: 'NON_PERISHABLE', price: 1250, hist: [2, 3, 2, 3, 4, 3, 3, 4, 3, 4, 5, 4, 4, 5] }
+      ],
+      Bakery: [
+        { sku: 'LOAF-SD', name: 'Country Walnut Sourdough', cat: 'Bread', unit: 'loaf', pt: 'PERISHABLE', price: 185, hist: [14, 16, 15, 17, 18, 17, 19, 18, 20, 19, 21, 20, 22, 21] },
+        { sku: 'COFF-RST', name: 'Estate Roast Beans 250g', cat: 'Coffee', unit: 'pack', pt: 'NON_PERISHABLE', price: 420, hist: [4, 5, 5, 6, 5, 6, 7, 6, 7, 8, 7, 8, 8, 9] }
+      ],
+      Cosmetics: [
+        { sku: 'SERUM-C', name: 'Botanical Vitamin C Serum', cat: 'Skincare', unit: 'bottle', pt: 'PERISHABLE', price: 890, hist: [6, 7, 7, 8, 9, 8, 10, 9, 11, 10, 11, 12, 11, 12] },
+        { sku: 'BALM-SH', name: 'Mineral Satin Lip Tint', cat: 'Essentials', unit: 'pcs', pt: 'NON_PERISHABLE', price: 540, hist: [5, 6, 5, 7, 6, 7, 8, 7, 8, 9, 8, 9, 9, 10] }
+      ],
+      Stationery: [
+        { sku: 'NOTE-A5', name: 'Dotted Brass-Bound Journal', cat: 'Notebooks', unit: 'pcs', pt: 'NON_PERISHABLE', price: 460, hist: [7, 8, 9, 8, 10, 9, 11, 10, 12, 11, 12, 13, 12, 13] },
+        { sku: 'PEN-FIN', name: 'Architectural Fineliner Set', cat: 'Writing', unit: 'set', pt: 'NON_PERISHABLE', price: 320, hist: [5, 6, 5, 6, 7, 6, 8, 7, 8, 9, 8, 9, 10, 9] }
+      ],
+      Furniture: [
+        { sku: 'CHAIR-LN', name: 'Oak & Linen Study Chair', cat: 'Seating', unit: 'pcs', pt: 'NON_PERISHABLE', price: 7800, hist: [1, 2, 1, 2, 2, 1, 2, 3, 2, 2, 3, 2, 3, 2] },
+        { sku: 'LAMP-BS', name: 'Brushed Brass Desk Lamp', cat: 'Lighting', unit: 'pcs', pt: 'NON_PERISHABLE', price: 2450, hist: [3, 2, 3, 4, 3, 4, 3, 5, 4, 4, 5, 4, 5, 5] }
       ]
     };
     const list = templates[type] || templates.Clothing;

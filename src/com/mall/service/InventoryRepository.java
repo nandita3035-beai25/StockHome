@@ -303,6 +303,62 @@ public class InventoryRepository {
         }
     }
 
+    public void upsertBusiness(Business biz) {
+        if (biz == null) return;
+        String sql = "INSERT INTO businesses (business_id, business_name, business_type, owner_name) VALUES (?, ?, ?, ?) " +
+                "ON DUPLICATE KEY UPDATE business_name = VALUES(business_name), business_type = VALUES(business_type), owner_name = VALUES(owner_name)";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, biz.getBusinessId());
+            ps.setString(2, biz.getName());
+            ps.setString(3, biz.getBusinessType());
+            ps.setString(4, biz.getOwnerName());
+            ps.executeUpdate();
+        } catch (SQLException ignored) {
+        }
+    }
+
+    public void upsertOutlet(Outlet outlet) {
+        if (outlet == null) return;
+        String sql = "INSERT INTO outlets (outlet_code, business_id, outlet_name, location) VALUES (?, ?, ?, ?) " +
+                "ON DUPLICATE KEY UPDATE business_id = VALUES(business_id), outlet_name = VALUES(outlet_name), location = VALUES(location)";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, outlet.getOutletCode());
+            ps.setString(2, outlet.getBusinessId());
+            ps.setString(3, outlet.getName());
+            ps.setString(4, outlet.getLocation());
+            ps.executeUpdate();
+        } catch (SQLException ignored) {
+        }
+    }
+
+    public void upsertProduct(String outletCode, Product p) {
+        if (p == null) return;
+        String sql = "INSERT INTO products (product_id, sku, outlet_code, product_name, product_type, category, unit, attribute_note, price, stock, todays_sales) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "ON DUPLICATE KEY UPDATE sku = VALUES(sku), outlet_code = VALUES(outlet_code), product_name = VALUES(product_name), " +
+                "product_type = VALUES(product_type), category = VALUES(category), unit = VALUES(unit), attribute_note = VALUES(attribute_note), " +
+                "price = VALUES(price), stock = VALUES(stock), todays_sales = VALUES(todays_sales)";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            String type = (p instanceof PerishableProduct) ? "PERISHABLE" : "NON_PERISHABLE";
+            ps.setString(1, p.getId());
+            ps.setString(2, p.getSku());
+            ps.setString(3, outletCode);
+            ps.setString(4, p.getName());
+            ps.setString(5, type);
+            ps.setString(6, p.getCategory());
+            ps.setString(7, p.getUnit());
+            ps.setString(8, p.getAttributeNote());
+            ps.setDouble(9, p.getPrice());
+            ps.setInt(10, p.getStock());
+            ps.setInt(11, p.getTodaysSales());
+            ps.executeUpdate();
+        } catch (SQLException ignored) {
+        }
+    }
+
     public void deleteProduct(String productId) {
         String sql = "DELETE FROM products WHERE product_id = ?";
         try (Connection conn = DatabaseConnection.getConnection();

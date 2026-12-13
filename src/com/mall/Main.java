@@ -65,6 +65,12 @@ public class Main {
         }
         if (!loadedFromDb) {
             DataSeeder.seedMallData(inventoryManager);
+            try {
+                if (com.mall.service.DatabaseConnection.testConnection()) {
+                    inventoryManager.saveToDatabase();
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         // Start user menu controller

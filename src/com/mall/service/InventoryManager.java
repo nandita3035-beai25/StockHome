@@ -82,6 +82,7 @@ public class InventoryManager {
         if (business != null) {
             businesses.put(business.getBusinessId().toUpperCase(), business);
             logActivity("Business registered: [" + business.getBusinessId() + "] " + business.getName() + " (" + business.getBusinessType() + ")");
+            repository.upsertBusiness(business);
         }
     }
 
@@ -93,6 +94,7 @@ public class InventoryManager {
                 parent.addOutlet(outlet);
             }
             logActivity("Outlet registered: [" + outlet.getOutletCode() + "] " + outlet.getName());
+            repository.upsertOutlet(outlet);
         }
     }
 
@@ -162,6 +164,7 @@ public class InventoryManager {
         uniqueCategories.add(product.getCategory());
         logActivity(String.format("Added [%s] %s (%d %s) to %s",
                 product.getId(), product.getName(), product.getStock(), product.getUnit(), outlet.getName()));
+        repository.upsertProduct(outlet.getOutletCode(), product);
     }
 
     public synchronized Product getProductById(String productId) throws ProductNotFoundException {

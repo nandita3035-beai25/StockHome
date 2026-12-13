@@ -2,6 +2,9 @@
 *.class
 bin/
 
+# Local DB credentials (never commit passwords)
+db.properties
+
 # Temporary and log files
 *.log
 *.tmp

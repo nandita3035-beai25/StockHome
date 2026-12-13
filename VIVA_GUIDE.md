@@ -88,8 +88,8 @@ Critical state mutations in `Product`, `Outlet`, `Business`, and `InventoryManag
 **Q4. How does Pause and Resume work in `SimulationService` without wasting CPU cycles?**  
 `SimulationService` uses a `synchronized` block with `while (paused && running) { wait(); }` so the thread suspends cleanly, and `resumeSimulation()` / `stopSimulation()` call `notifyAll()` to wake it immediately.
 
-**Q5. What happens if MySQL is not installed or `mysql-connector-j` is missing from `lib/`?**  
-`DatabaseConnection.isDriverAvailable()` catches `ClassNotFoundException` and `getConnection()` throws a descriptive `SQLException`. `Main` and `GuiMain` catch this gracefully and fall back to `DataSeeder.seedDemoData(inventoryManager)` so the app remains 100% functional offline.
+**Q5. What happens if MySQL credentials are not configured yet?**  
+`DatabaseConnection.isDriverAvailable()` confirms whether `com.mysql.cj.jdbc.Driver` from `lib/mysql-connector-j-8.0.33.jar` is loaded, and `getConnection()` checks `db.properties` / environment variables before connecting. `Main` and `GuiMain` catch connection errors gracefully and fall back to `DataSeeder.seedDemoData(inventoryManager)` so the app remains 100% functional offline. When MySQL is connected on an empty database, startup automatically saves the starter records via `InventoryRepository.saveToDatabase()`, and every new business, outlet, product, sale, restock, and stock transfer updates MySQL via `PreparedStatement` methods (`upsertBusiness`, `upsertOutlet`, `upsertProduct`, `recordSaleTransactional`, `recordTransferTransactional`).
 
 **Q6. How do you ensure a Smart Stock Transfer never creates a stockout at the sending outlet?**  
 `InventoryManager.executeStockTransfer` calculates the source outlet's `srcFloor = ceil(calculateReorderPoint(srcProd))` and rejects the transfer with an `IllegalArgumentException` if `srcProd.getStock() - quantity < srcFloor`.
@@ -99,3 +99,13 @@ During a business day, multiple customer transactions occur. Keeping `todaysSale
 
 **Q8. How does the redesigned web frontend separate user-created businesses from demo data?**  
 `webapp/app.js` maintains two separate `localStorage` keys: `stockhome_demo_store_v3` (Live Demo with FreshMart, UrbanWear, and TechHub) and `stockhome_custom_store_v3` (My Businesses created via the onboarding wizard). Switching modes in the topbar never mixes the two datasets.
+
+---
+
+## 6. Quick 3–5 Minute Viva Demo Script
+
+1. **Homepage (`0:30`):** Point to the 3D inventory network (`FreshMart`, `UrbanWear`, `TechHub`) and click **Explore Live Demo** (or run the **4-Step Business Onboarding** wizard).
+2. **Overview & Businesses & Outlets (`1:00`):** Switch scope between **All Businesses** and a single outlet (`FM-NORTH`) to show how KPI cards and charts recalculate dynamically.
+3. **Demand Predictor Flagship (`1:00`):** Inspect `MILK1L (FM-NORTH)`, drag the **Demand Surge Multiplier** to **Weekend Rush (1.35x)** or **Festival Surge (1.75x)**, and walk through the 6 step-by-step formulas alongside the depletion chart.
+4. **Stock Replenishment & Smart Transfers (`1:00`):** Open **Stock Replenishment &rarr; Smart Stock Transfers**, inspect `FM-CENT` &rarr; `FM-NORTH`, execute a transfer, and verify total stock conservation.
+5. **Java + MySQL Backend Proof (`1:00`):** Run `run.bat --check` (`14 PASSED`) and show `InventoryRepository` + `DemandPredictor` + `SimulationService` (`wait()`/`notifyAll()`).

@@ -1,0 +1,7 @@
+# Local MySQL JDBC Configuration Template for StockHome
+# Copy this file to 'db.properties' (ignored by Git) and enter your MySQL password,
+# OR set environment variables DB_URL, DB_USER, DB_PASSWORD before running run.bat.
+
+db.url=jdbc:mysql://localhost:3306/stockhome_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.user=root
+db.password=YOUR_MYSQL_PASSWORD
