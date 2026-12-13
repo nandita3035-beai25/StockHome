@@ -1,5 +1,8 @@
 package com.mall.util;
 
+import com.mall.exceptions.InvalidQuantityException;
+import com.mall.exceptions.OutOfStockException;
+import com.mall.exceptions.ProductNotFoundException;
 import com.mall.model.Business;
 import com.mall.model.NonPerishableProduct;
 import com.mall.model.Outlet;
@@ -50,6 +53,8 @@ public class SelfCheck {
         testSimulationPauseResumeWaitNotify();
         testCsvBufferedReaderWriterRoundTrip();
         testDatabaseConnectionSafeFallback();
+        testTransferGuardrailsCrossBusinessAndSafetyFloor();
+        testCustomExceptionsAndPolymorphism();
 
         System.out.println("==================================================================");
         System.out.printf("SUMMARY: %d PASSED, %d FAILED%n", passed, failed);
@@ -323,5 +328,73 @@ public class SelfCheck {
         boolean ok = (msg != null && !msg.isEmpty());
         printResult("JDBC DatabaseConnection Graceful Fallback", ok,
                 "connected=" + alive + " (" + msg + ")");
+    }
+
+    private static void testTransferGuardrailsCrossBusinessAndSafetyFloor() {
+        InventoryManager manager = new InventoryManager();
+        manager.getDemandPredictor().setDemandMultiplier(1.0);
+        DataSeeder.seedDemoData(manager);
+
+        boolean crossBizBlocked = false;
+        try {
+            // FreshMart (BIZ-FRESH) -> UrbanWear (BIZ-URBAN) must be rejected
+            manager.executeStockTransfer("FMC-MILK1L", "UWM-LINEN", 5, "Invalid cross-biz");
+        } catch (IllegalArgumentException ex) {
+            crossBizBlocked = true;
+        } catch (Exception ignored) {
+        }
+
+        boolean safetyFloorBlocked = false;
+        try {
+            // Attempting to drain FMC-MILK1L below its ROP safety floor must be rejected
+            manager.executeStockTransfer("FMC-MILK1L", "FMN-MILK1L", 170, "Exceeds surplus");
+        } catch (IllegalArgumentException ex) {
+            safetyFloorBlocked = ex.getMessage() != null && ex.getMessage().contains("ROP safety floor");
+        } catch (Exception ignored) {
+        }
+
+        printResult("Transfer Guardrails (Cross-Biz & ROP Floor)", crossBizBlocked && safetyFloorBlocked,
+                String.format("crossBizBlocked=%s, safetyFloorBlocked=%s", crossBizBlocked, safetyFloorBlocked));
+    }
+
+    private static void testCustomExceptionsAndPolymorphism() {
+        InventoryManager manager = new InventoryManager();
+        manager.registerBusiness(new Business("B1", "VerifyMart", "Grocery"));
+        manager.registerOutlet(new Outlet("O1", "B1", "Main", "Sector 1"));
+        Product perish = new PerishableProduct("P1", "Milk", 50.0, 5, "Dairy", 3, Arrays.asList(10, 10));
+        Product nonPerish = new NonPerishableProduct("N1", "Headphones", 1500.0, 5, "Audio", 12, Arrays.asList(10, 10));
+
+        boolean polyOk = perish.calculateLeadTimeDays() == 2
+                && nonPerish.calculateLeadTimeDays() == 5
+                && perish.calculateSafetyStock() == 15
+                && nonPerish.calculateSafetyStock() == 30;
+
+        boolean oosCaught = false;
+        boolean invalidQtyCaught = false;
+        boolean notFoundCaught = false;
+        try {
+            manager.addProduct("O1", perish);
+            try {
+                manager.recordSale("P1", 10);
+            } catch (OutOfStockException e) {
+                oosCaught = true;
+            }
+            try {
+                manager.recordSale("P1", 0);
+            } catch (InvalidQuantityException e) {
+                invalidQtyCaught = true;
+            }
+            try {
+                manager.getProductById("DOES-NOT-EXIST");
+            } catch (ProductNotFoundException e) {
+                notFoundCaught = true;
+            }
+        } catch (Exception ignored) {
+        }
+
+        boolean ok = polyOk && oosCaught && invalidQtyCaught && notFoundCaught;
+        printResult("Polymorphism & Custom Checked Exceptions", ok,
+                String.format("poly=%s, OOS=%s, InvalidQty=%s, NotFound=%s",
+                        polyOk, oosCaught, invalidQtyCaught, notFoundCaught));
     }
 }
