@@ -19,14 +19,14 @@ if "%1"=="--check" (
     echo [INFO] db.properties not found — running SelfCheck tests and launching frontend preview...
     java -cp "bin;lib\*" com.mall.util.SelfCheck
     echo.
-    echo Opening http://localhost:8085 in your browser ^(Press Ctrl+C to stop^)...
-    start "" "http://localhost:8085"
-    jwebserver -p 8085 -d "%~dp0webapp"
+    echo Starting StockHome Frontend Studio on http://localhost:8085 ^(Press Ctrl+C to stop^)...
+    start /b cmd /c "timeout /t 3 /nobreak >nul & start http://localhost:8085"
+    java -m jdk.httpserver -b 0.0.0.0 -p 8085 -d "%~dp0webapp"
     if %ERRORLEVEL% NEQ 0 pause
 ) else (
     echo Starting the web server. Open http://localhost:8085 in your browser.
     echo Tip: 'run.bat --check' runs the SelfCheck tests.
-    start "" "http://localhost:8085"
+    start /b cmd /c "timeout /t 3 /nobreak >nul & start http://localhost:8085"
     java -cp "bin;lib\*" com.mall.Main %*
     if %ERRORLEVEL% NEQ 0 pause
 )
