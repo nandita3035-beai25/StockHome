@@ -164,77 +164,66 @@
           <span class="status-pill neutral" id="ecoActiveFocusLabel">Hover or click any Parisian pavilion to inspect</span>
         </div>
 
-        <div class="ecosystem-canvas-wrap paris-photo-stage" id="ecosystemParallax">
-          <div class="eco-photo-bg" aria-hidden="true"></div>
-          <div class="eco-photo-vignette" aria-hidden="true"></div>
+        <div class="ecosystem-canvas-wrap paris-promenade-stage" id="ecosystemParallax">
           <div class="eco-spotlight" id="ecoSpotlight" aria-hidden="true"></div>
 
-          <!-- Animated Golden Supply Conduits & Central Core over Realistic Market -->
-          <svg class="eco-conduit-overlay" viewBox="0 0 820 500" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="conduitGold" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#FFE49E" stop-opacity="0.25"/>
-                <stop offset="50%" stop-color="#C9AA75" stop-opacity="0.95"/>
-                <stop offset="100%" stop-color="#FFE49E" stop-opacity="0.25"/>
-              </linearGradient>
-            </defs>
-            <path d="M 175 185 Q 295 215 410 245" fill="none" stroke="url(#conduitGold)" stroke-width="2.5" stroke-dasharray="6 5" class="eco-flow-line"/>
-            <path d="M 645 175 Q 525 210 410 245" fill="none" stroke="url(#conduitGold)" stroke-width="2.5" stroke-dasharray="6 5" class="eco-flow-line-reverse"/>
-            <path d="M 410 245 Q 410 325 410 390" fill="none" stroke="url(#conduitGold)" stroke-width="2.5" stroke-dasharray="6 5" class="eco-flow-line"/>
-            <path d="M 175 165 Q 410 78 645 160" fill="none" stroke="#FFE49E" stroke-opacity="0.7" stroke-width="1.8" stroke-dasharray="5 5" class="eco-flow-line"/>
-            <circle r="4.5" fill="#FFE7A8" stroke="#1D342C" stroke-width="1.2">
-              <animateMotion dur="3.8s" repeatCount="indefinite" path="M 175 185 Q 295 215 410 245"/>
-            </circle>
-            <circle r="4.5" fill="#FFE7A8" stroke="#1D342C" stroke-width="1.2">
-              <animateMotion dur="4.2s" repeatCount="indefinite" path="M 645 175 Q 525 210 410 245"/>
-            </circle>
-            <circle r="4.5" fill="#C9AA75" stroke="#FAF7F0" stroke-width="1.2">
-              <animateMotion dur="4.6s" repeatCount="indefinite" path="M 175 165 Q 410 78 645 160"/>
-            </circle>
-          </svg>
+          <!-- 3 Separate Enchanted Parisian Boutiques ("Wand-Conjured" Trio) -->
+          <div class="paris-boutique-trio">
+            <button type="button" class="boutique-pavilion pavilion-epicerie" data-eco-biz="BIZ-FRESH" aria-label="L'Épicerie FreshMart — 3 outlets. Click to enter.">
+              <div class="pavilion-awning awning-sage"></div>
+              <div class="pavilion-art-wrap">
+                <img src="assets/shop-epicerie.jpg" alt="L'Épicerie FreshMart Parisian grocery storefront" class="pavilion-art" loading="eager">
+                <span class="pavilion-sparkles" aria-hidden="true"></span>
+                <span class="pavilion-pill critical">MILK1L · 0d Buffer</span>
+              </div>
+              <div class="pavilion-body">
+                <span class="pavilion-kicker">Épicerie &amp; Dairy</span>
+                <h3 class="pavilion-name">L'Épicerie FreshMart</h3>
+                <p class="pavilion-meta">3 Boutiques · Rescue +64 packs ready</p>
+              </div>
+            </button>
 
-          <!-- Interactive Frosted-Glass Parisian Stall Hotspots -->
-          <button type="button" class="paris-hotspot spot-grocery" data-eco-biz="BIZ-FRESH" aria-label="L'Épicerie FreshMart — 3 outlets. Click to inspect.">
-            <span class="hotspot-ping" aria-hidden="true"></span>
-            <span class="hotspot-card">
-              <span class="hotspot-title">L'Épicerie FreshMart</span>
-              <span class="hotspot-sub">3 Boutiques · MILK1L 0d buffer</span>
-            </span>
-          </button>
+            <button type="button" class="boutique-pavilion pavilion-maison" data-eco-biz="BIZ-URBAN" aria-label="Maison UrbanWear — 2 outlets. Click to enter.">
+              <div class="pavilion-awning awning-champagne"></div>
+              <div class="pavilion-art-wrap">
+                <img src="assets/paris-market-arcade.jpg" alt="Maison UrbanWear Parisian clothing boutique" class="pavilion-art art-maison" loading="eager">
+                <span class="pavilion-sparkles" aria-hidden="true"></span>
+                <span class="pavilion-pill warning">LINEN-M · 1d Left</span>
+              </div>
+              <div class="pavilion-body">
+                <span class="pavilion-kicker">Maison de Mode</span>
+                <h3 class="pavilion-name">Maison UrbanWear</h3>
+                <p class="pavilion-meta">2 Boutiques · Eastside surplus +135</p>
+              </div>
+            </button>
 
-          <button type="button" class="paris-hotspot spot-clothing" data-eco-biz="BIZ-URBAN" aria-label="Maison UrbanWear — 2 outlets. Click to inspect.">
-            <span class="hotspot-ping warn" aria-hidden="true"></span>
-            <span class="hotspot-card">
-              <span class="hotspot-title">Maison UrbanWear</span>
-              <span class="hotspot-sub">2 Boutiques · Transfer +135 ready</span>
-            </span>
-          </button>
-
-          <div class="paris-core-medallion" aria-hidden="true">
-            <span class="core-ring"></span>
-            <span class="core-label">L'HORLOGE CORE</span>
-            <span class="core-sub">14-Day Demand Engine</span>
+            <button type="button" class="boutique-pavilion pavilion-atelier" data-eco-biz="BIZ-TECH" aria-label="Atelier TechHub — 1 flagship. Click to enter.">
+              <div class="pavilion-awning awning-deep-sage"></div>
+              <div class="pavilion-art-wrap">
+                <img src="assets/shop-atelier.jpg" alt="Atelier TechHub Parisian electronics boutique" class="pavilion-art" loading="eager">
+                <span class="pavilion-sparkles" aria-hidden="true"></span>
+                <span class="pavilion-pill critical">EARBD-X · 19/day</span>
+              </div>
+              <div class="pavilion-body">
+                <span class="pavilion-kicker">Atelier Électrique</span>
+                <h3 class="pavilion-name">Atelier TechHub</h3>
+                <p class="pavilion-meta">1 Flagship · Precision Audio &amp; Wearables</p>
+              </div>
+            </button>
           </div>
 
-          <button type="button" class="paris-hotspot spot-electronics" data-eco-biz="BIZ-TECH" aria-label="Atelier TechHub — 1 flagship hub. Click to inspect.">
-            <span class="hotspot-ping" aria-hidden="true"></span>
-            <span class="hotspot-card">
-              <span class="hotspot-title">Atelier TechHub</span>
-              <span class="hotspot-sub">1 Flagship · ANC-X2 High Velocity</span>
-            </span>
-          </button>
-
-          <!-- Floating Live Depletion & Transfer Mini-Plaques -->
-          <div class="paris-float-plaque plaque-left">
-            <span class="plaque-kicker">COURBE DE DEMANDE</span>
-            <strong>MILK1L · FM-NORTH</strong>
-            <span class="plaque-alert">Stockout 0d · Rescue +64 packs</span>
-          </div>
-
-          <div class="paris-float-plaque plaque-right dark">
-            <span class="plaque-kicker">CORRESPONDANCE</span>
-            <strong>FM-CENT &rarr; FM-NORTH</strong>
-            <span>185 surplus &rarr; 121 after transfer</span>
+          <!-- Central L'Horloge Core Intelligence Ribbon Connecting the 3 Shops -->
+          <div class="horloge-ribbon">
+            <div class="horloge-ribbon-node">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <strong>L'HORLOGE CORE</strong>
+              <span>14-Day Rolling ADS &amp; Smart Rebalancing</span>
+            </div>
+            <div class="horloge-ribbon-route">
+              <span>FM-CENT &rarr; FM-NORTH (+64)</span>
+              <span class="gazette-sep">◆</span>
+              <span>UW-EAST &rarr; UW-MAIN (+32)</span>
+            </div>
           </div>
         </div>
 
