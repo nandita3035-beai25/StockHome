@@ -125,10 +125,344 @@
   }
 
   // =========================================================================
-  // 3. TALKING TO THE JAVA SERVER (REST API)
+  // 3. TALKING TO THE JAVA SERVER (REST API) + STATIC STUDIO FALLBACK
   // =========================================================================
 
-  /** Loads a dataset (for the current business/outlet scope) from GET /api/state. */
+  const STATIC_KEYS = {
+    demo: 'stockhome_static_demo_v4',
+    custom: 'stockhome_static_custom_v4'
+  };
+
+  function createStaticDemoSeed() {
+    return {
+      currentDay: 1,
+      demandMultiplier: 1.0,
+      businesses: [
+        { businessId: 'BIZ-FRESH', name: 'FreshMart Grocery', businessType: 'Grocery', ownerName: 'Aarav Sharma' },
+        { businessId: 'BIZ-URBAN', name: 'UrbanWear Clothing', businessType: 'Clothing', ownerName: 'Aarav Sharma' },
+        { businessId: 'BIZ-TECH', name: 'TechHub Electronics', businessType: 'Electronics', ownerName: 'Aarav Sharma' }
+      ],
+      outlets: [
+        { outletCode: 'FM-NORTH', businessId: 'BIZ-FRESH', name: 'FreshMart North', location: 'Sector 17 Plaza' },
+        { outletCode: 'FM-CENT', businessId: 'BIZ-FRESH', name: 'FreshMart Central', location: 'Elante Promenade' },
+        { outletCode: 'FM-SOUTH', businessId: 'BIZ-FRESH', name: 'FreshMart South', location: 'Phase 7 Market' },
+        { outletCode: 'UW-MAIN', businessId: 'BIZ-URBAN', name: 'UrbanWear Flagship', location: 'High Street Galleria' },
+        { outletCode: 'UW-EAST', businessId: 'BIZ-URBAN', name: 'UrbanWear Eastside', location: 'IT Park Square' },
+        { outletCode: 'TH-HUB', businessId: 'BIZ-TECH', name: 'TechHub City Center', location: 'Sector 22 Electronics Hub' }
+      ],
+      products: [
+        { id: 'FMN-MILK1L', sku: 'MILK1L', outletCode: 'FM-NORTH', name: 'Farm Fresh A2 Milk 1L', productType: 'PERISHABLE', category: 'Dairy & Chilled', unit: 'pack', attributeNote: 'Expiry: +3 Days', price: 75, stock: 22, todaysSales: 0, extraParam: 3, history: [18,20,19,22,21,24,23,25,22,24,25,26,24,27] },
+        { id: 'FMC-MILK1L', sku: 'MILK1L', outletCode: 'FM-CENT', name: 'Farm Fresh A2 Milk 1L', productType: 'PERISHABLE', category: 'Dairy & Chilled', unit: 'pack', attributeNote: 'Expiry: +4 Days', price: 75, stock: 185, todaysSales: 0, extraParam: 4, history: [10,11,10,12,11,12,13,12,11,12,13,12,12,13] },
+        { id: 'FMS-MILK1L', sku: 'MILK1L', outletCode: 'FM-SOUTH', name: 'Farm Fresh A2 Milk 1L', productType: 'PERISHABLE', category: 'Dairy & Chilled', unit: 'pack', attributeNote: 'Expiry: +3 Days', price: 75, stock: 56, todaysSales: 0, extraParam: 3, history: [14,15,16,15,14,16,17,16,15,16,17,18,16,17] },
+        { id: 'FMN-BREAD', sku: 'BREAD-S', outletCode: 'FM-NORTH', name: 'Ancient Grain Sourdough', productType: 'PERISHABLE', category: 'Artisan Bakery', unit: 'loaf', attributeNote: 'Expiry: +2 Days', price: 140, stock: 42, todaysSales: 0, extraParam: 2, history: [8,9,10,9,11,10,12,11,10,12,13,12,11,12] },
+        { id: 'FMC-BREAD', sku: 'BREAD-S', outletCode: 'FM-CENT', name: 'Ancient Grain Sourdough', productType: 'PERISHABLE', category: 'Artisan Bakery', unit: 'loaf', attributeNote: 'Expiry: +2 Days', price: 140, stock: 12, todaysSales: 0, extraParam: 2, history: [8,9,10,9,11,10,12,11,10,12,13,12,11,12] },
+        { id: 'FMN-RICE5K', sku: 'RICE5K', outletCode: 'FM-NORTH', name: 'Royal Basmati Rice 5kg', productType: 'NON_PERISHABLE', category: 'Pantry Staples', unit: 'bag', attributeNote: 'Packaged Harvest 2026', price: 540, stock: 155, todaysSales: 0, extraParam: 18, history: [5,6,5,6,7,6,5,6,7,6,7,6,8,7] },
+        { id: 'FMS-RICE5K', sku: 'RICE5K', outletCode: 'FM-SOUTH', name: 'Royal Basmati Rice 5kg', productType: 'NON_PERISHABLE', category: 'Pantry Staples', unit: 'bag', attributeNote: 'Packaged Harvest 2026', price: 540, stock: 18, todaysSales: 0, extraParam: 18, history: [5,6,5,6,7,6,5,6,7,6,7,6,8,7] },
+        { id: 'FMC-TRUF', sku: 'TRUF-G', outletCode: 'FM-CENT', name: 'Artisan Pistachio Fudge', productType: 'PERISHABLE', category: 'Confectionery', unit: 'box', attributeNote: 'Expiry: +14 Days', price: 260, stock: 48, todaysSales: 0, extraParam: 14, history: [0,0,0,0,0,0,0,0,0,0,0,0,0,0] },
+        { id: 'UWM-LINEN', sku: 'LINEN-M', outletCode: 'UW-MAIN', name: 'Washed Linen Overshirt', productType: 'NON_PERISHABLE', category: "Men's Outerwear", unit: 'pcs', attributeNote: 'Size M · Forest Sage', price: 1999, stock: 14, todaysSales: 0, extraParam: 12, history: [7,8,9,8,10,9,11,10,11,12,10,12,13,12] },
+        { id: 'UWE-LINEN', sku: 'LINEN-M', outletCode: 'UW-EAST', name: 'Washed Linen Overshirt', productType: 'NON_PERISHABLE', category: "Men's Outerwear", unit: 'pcs', attributeNote: 'Size M · Forest Sage', price: 1999, stock: 135, todaysSales: 0, extraParam: 12, history: [4,5,4,5,6,5,5,6,5,6,5,6,6,5] },
+        { id: 'UWM-TEE', sku: 'COTN-L', outletCode: 'UW-MAIN', name: 'Organic Raw Cotton Tee', productType: 'NON_PERISHABLE', category: 'Core Essentials', unit: 'pcs', attributeNote: 'Size L · Warm Ivory', price: 699, stock: 140, todaysSales: 0, extraParam: 6, history: [9,10,11,10,12,11,12,13,12,11,13,12,14,15] },
+        { id: 'UWE-KNIT', sku: 'WOOL-HD', outletCode: 'UW-EAST', name: 'Merino Knit Weekend Hoodie', productType: 'NON_PERISHABLE', category: 'Winter Collection', unit: 'pcs', attributeNote: 'Size L · Charcoal', price: 2499, stock: 40, todaysSales: 0, extraParam: 12, history: [] },
+        { id: 'TH-EARBD', sku: 'EARBD-X', outletCode: 'TH-HUB', name: 'Nordic Studio ANC Headphones', productType: 'NON_PERISHABLE', category: 'Audio & Acoustics', unit: 'pcs', attributeNote: 'Brand: NordicAudio', price: 3499, stock: 18, todaysSales: 0, extraParam: 24, history: [8,9,10,11,10,12,13,14,15,16,14,17,16,19] },
+        { id: 'TH-WATCH', sku: 'WATCH-E', outletCode: 'TH-HUB', name: 'Minimalist E-Ink Smartwatch', productType: 'NON_PERISHABLE', category: 'Wearables', unit: 'pcs', attributeNote: 'Brand: Chronos', price: 4999, stock: 110, todaysSales: 0, extraParam: 24, history: [4,5,4,5,6,5,6,7,6,7,6,7,8,7] },
+        { id: 'TH-KEYB', sku: 'KEYB-M', outletCode: 'TH-HUB', name: 'Brass Mechanical Keyboard', productType: 'NON_PERISHABLE', category: 'Workstation', unit: 'pcs', attributeNote: 'Brand: KeyCraft', price: 2899, stock: 32, todaysSales: 0, extraParam: 12, history: [5,6,5,6,7,6,7,6,8,7,8,7,9,8] },
+        { id: 'TH-DOCK', sku: 'DOCK-C', outletCode: 'TH-HUB', name: 'Braided USB-C Audio DAC', productType: 'NON_PERISHABLE', category: 'Accessories', unit: 'pcs', attributeNote: 'Brand: CoreLink', price: 899, stock: 64, todaysSales: 0, extraParam: 12, history: [0,0,0,0,0,0,0,0,0,0,0,0,0,0] }
+      ],
+      transactions: [
+        { id: 1001, productId: 'FMN-MILK1L', outletCode: 'FM-NORTH', sku: 'MILK1L', name: 'Farm Fresh A2 Milk 1L', actionType: 'SALE', quantity: 6, amount: 450, note: 'Morning counter batch', undone: false, timestamp: 'Day 1' },
+        { id: 1002, productId: 'UWM-LINEN', outletCode: 'UW-MAIN', sku: 'LINEN-M', name: 'Washed Linen Overshirt', actionType: 'SALE', quantity: 2, amount: 3998, note: 'Walk-in styling order', undone: false, timestamp: 'Day 1' },
+        { id: 1003, productId: 'TH-EARBD', outletCode: 'TH-HUB', sku: 'EARBD-X', name: 'Nordic Studio ANC Headphones', actionType: 'RESTOCK', quantity: 10, amount: 0, note: 'Supplier batch #42', undone: false, timestamp: 'Day 1' }
+      ],
+      undoStack: [],
+      transfers: [],
+      txCounter: 1004
+    };
+  }
+
+  function createStaticEmptyCustom() {
+    return { currentDay: 1, demandMultiplier: 1.0, businesses: [], outlets: [], products: [], transactions: [], undoStack: [], transfers: [], txCounter: 2001 };
+  }
+
+  function loadRawStatic(dataset) {
+    try {
+      const raw = localStorage.getItem(STATIC_KEYS[dataset]);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return dataset === 'custom' ? createStaticEmptyCustom() : createStaticDemoSeed();
+  }
+
+  function saveRawStatic(dataset, raw) {
+    try { localStorage.setItem(STATIC_KEYS[dataset], JSON.stringify(raw)); } catch (e) {}
+  }
+
+  function computeStaticForecast(p, mult) {
+    const hist = Array.isArray(p.history) ? p.history : [];
+    const totalHist = hist.reduce((s, n) => s + Number(n || 0), 0);
+    const baseAds = hist.length ? totalHist / hist.length : 0;
+    const ads = baseAds * (mult || 1.0);
+    const daysLeft = p.stock <= 0 ? 0 : (ads <= 0.0001 ? 999 : Math.max(0, Math.floor(p.stock / ads)));
+    const urgency = daysLeft <= 2 ? 'CRITICAL' : (daysLeft <= 5 ? 'WARNING' : 'SAFE');
+    const leadTime = p.productType === 'PERISHABLE' ? 2 : 5;
+    const safetyStock = Math.ceil(ads * (p.productType === 'PERISHABLE' ? 1.5 : 3.0));
+    const rop = ads * leadTime + safetyStock;
+    const targetStock = rop + ads * COVER_DAYS;
+    const suggestedQty = Math.max(0, Math.ceil(rop - p.stock));
+    const projection = [];
+    let firstZeroDay = -1;
+    for (let d = 0; d <= 14; d++) {
+      const rem = Math.max(0, Number((p.stock - ads * d).toFixed(2)));
+      projection.push(rem);
+      if (d > 0 && firstZeroDay === -1 && rem <= 0.01) firstZeroDay = d;
+    }
+    return {
+      baseAds, ads, recordedDays: hist.length, totalHist, daysLeft, urgency, leadTime,
+      safetyStock, rop, targetStock, suggestedQty,
+      rationale: `${p.productType === 'PERISHABLE' ? '2d perishable' : '5d standard'} lead + ${safetyStock} safety buffer`,
+      projection, firstZeroDay
+    };
+  }
+
+  function buildStaticState(dataset, bizId = 'ALL', outletCode = 'ALL') {
+    const raw = loadRawStatic(dataset);
+    const otherName = dataset === 'demo' ? 'custom' : 'demo';
+    const otherRaw = loadRawStatic(otherName);
+
+    const products = raw.products.map(p => {
+      const forecast = computeStaticForecast(p, raw.demandMultiplier);
+      const sold14 = forecast.totalHist;
+      return {
+        ...p,
+        stockValue: p.stock * p.price,
+        sold14,
+        revenue14: sold14 * p.price,
+        forecast
+      };
+    });
+
+    const outlets = raw.outlets.map(o => {
+      const ops = products.filter(p => p.outletCode === o.outletCode);
+      const minD = ops.length ? Math.min(...ops.map(p => p.forecast.daysLeft)) : 999;
+      return {
+        ...o,
+        productCount: ops.length,
+        stock: ops.reduce((s, p) => s + p.stock, 0),
+        todaysSales: ops.reduce((s, p) => s + p.todaysSales, 0),
+        sold14: ops.reduce((s, p) => s + p.sold14, 0),
+        revenue14: ops.reduce((s, p) => s + p.revenue14, 0),
+        health: minD <= 2 ? 'CRITICAL' : (minD <= 5 ? 'WARNING' : 'SAFE')
+      };
+    });
+
+    const businesses = raw.businesses.map(b => {
+      const bo = outlets.filter(o => o.businessId === b.businessId);
+      const bp = products.filter(p => bo.some(o => o.outletCode === p.outletCode));
+      const minD = bp.length ? Math.min(...bp.map(p => p.forecast.daysLeft)) : 999;
+      return {
+        ...b,
+        outletCount: bo.length,
+        productCount: bp.length,
+        totalUnits: bp.reduce((s, p) => s + p.stock, 0),
+        health: minD <= 2 ? 'CRITICAL' : (minD <= 5 ? 'WARNING' : 'SAFE')
+      };
+    });
+
+    const scopedOutlets = bizId === 'ALL' ? outlets : outlets.filter(o => o.businessId === bizId);
+    const outletSet = new Set((outletCode === 'ALL' ? scopedOutlets : scopedOutlets.filter(o => o.outletCode === outletCode)).map(o => o.outletCode));
+    const scoped = products.filter(p => outletSet.has(p.outletCode));
+
+    const queue = [...scoped].sort((a, b) => a.forecast.daysLeft - b.forecast.daysLeft || b.forecast.ads - a.forecast.ads).map(p => p.id);
+    const dailyTotals = Array.from({ length: 14 }, (_, idx) => scoped.reduce((s, p) => s + (p.history[idx] || 0), 0));
+
+    const transferRecommendations = [];
+    const transferPairs = [];
+    raw.businesses.forEach(b => {
+      const codes = new Set(outlets.filter(o => o.businessId === b.businessId).map(o => o.outletCode));
+      const bps = products.filter(p => codes.has(p.outletCode));
+      const bySku = {};
+      bps.forEach(p => { (bySku[p.sku] = bySku[p.sku] || []).push(p); });
+      Object.values(bySku).forEach(list => {
+        if (list.length < 2) return;
+        list.forEach(src => list.forEach(dst => {
+          if (src.id !== dst.id && src.stock > Math.ceil(src.forecast.rop) && dst.forecast.daysLeft <= 5) {
+            transferPairs.push({ sourceProductId: src.id, destProductId: dst.id });
+            const srcSafeFloor = Math.ceil(src.forecast.rop);
+            const srcExcess = Math.max(0, src.stock - srcSafeFloor);
+            const destNeeded = Math.max(0, Math.ceil(dst.forecast.rop - dst.stock));
+            const qty = Math.min(srcExcess, destNeeded);
+            if (qty > 0 && (bizId === 'ALL' || b.businessId === bizId)) {
+              transferRecommendations.push({
+                businessId: b.businessId, sourceOutletCode: src.outletCode, destOutletCode: dst.outletCode,
+                sourceProductId: src.id, destProductId: dst.id, recommendedQty: qty,
+                srcExcess, srcSafeFloor, destNeeded,
+                srcStockBefore: src.stock, srcStockAfter: src.stock - qty,
+                destStockBefore: dst.stock, destStockAfter: dst.stock + qty,
+                totalStock: src.stock + dst.stock,
+                srcDaysBefore: src.forecast.daysLeft,
+                srcDaysAfter: src.forecast.ads > 0 ? Math.floor((src.stock - qty) / src.forecast.ads) : 999,
+                destDaysBefore: dst.forecast.daysLeft,
+                destDaysAfter: dst.forecast.ads > 0 ? Math.floor((dst.stock + qty) / dst.forecast.ads) : 999,
+                reason: `${src.outletCode} holds ${srcExcess} units above ROP`
+              });
+            }
+          }
+        }));
+      });
+    });
+
+    return {
+      dataset,
+      currentDay: raw.currentDay,
+      demandMultiplier: raw.demandMultiplier,
+      undoCount: (raw.undoStack || []).length,
+      datasetSizes: {
+        demo: dataset === 'demo'
+          ? { businesses: raw.businesses.length, outlets: raw.outlets.length, products: raw.products.length }
+          : { businesses: otherRaw.businesses.length, outlets: otherRaw.outlets.length, products: otherRaw.products.length },
+        custom: dataset === 'custom'
+          ? { businesses: raw.businesses.length, outlets: raw.outlets.length, products: raw.products.length }
+          : { businesses: otherRaw.businesses.length, outlets: otherRaw.outlets.length, products: otherRaw.products.length }
+      },
+      businesses,
+      outlets,
+      products,
+      transactions: raw.transactions || [],
+      transfers: raw.transfers || [],
+      summary: {
+        businessId: bizId,
+        outletCode,
+        kpi: {
+          productCount: scoped.length,
+          outletCount: scopedOutlets.length,
+          totalUnits: scoped.reduce((s, p) => s + p.stock, 0),
+          inventoryValue: scoped.reduce((s, p) => s + p.stockValue, 0),
+          units14: scoped.reduce((s, p) => s + p.sold14, 0),
+          todaysSales: scoped.reduce((s, p) => s + p.todaysSales, 0),
+          criticalCount: scoped.filter(p => p.forecast.urgency === 'CRITICAL').length,
+          warningCount: scoped.filter(p => p.forecast.urgency === 'WARNING').length,
+          restockTotal: scoped.reduce((s, p) => s + p.forecast.suggestedQty, 0)
+        },
+        urgencyQueue: queue,
+        dailyTotals,
+        outletCodes: scopedOutlets.map(o => o.outletCode),
+        topSellers: [...scoped].sort((a, b) => b.sold14 - a.sold14).slice(0, 8).map(p => p.id),
+        slowMovers: scoped.filter(p => p.sold14 === 0).map(p => p.id),
+        categories: [...new Set(scoped.map(p => p.category))],
+        transferRecommendations,
+        transferPairs
+      }
+    };
+  }
+
+  function runStaticAction(path, fields) {
+    const ds = appState.datasetMode;
+    const raw = loadRawStatic(ds);
+    let message = 'Updated.';
+    if (path === '/api/sale') {
+      const p = raw.products.find(x => x.id === fields.productId);
+      const q = parseInt(fields.quantity, 10);
+      if (!p || !(q > 0) || q > p.stock) return { error: 'Invalid quantity or insufficient stock.' };
+      p.stock -= q;
+      p.todaysSales += q;
+      raw.undoStack.push({ productId: p.id, quantity: q });
+      raw.transactions.unshift({ id: raw.txCounter++, productId: p.id, outletCode: p.outletCode, sku: p.sku, name: p.name, actionType: 'SALE', quantity: q, amount: q * p.price, note: fields.note || 'Sale', undone: false, timestamp: `Day ${raw.currentDay}` });
+      message = `Recorded sale of ${q} ${p.unit} (${p.name}).`;
+    } else if (path === '/api/undo') {
+      const last = raw.undoStack.pop();
+      if (!last) return { error: 'Nothing to undo.' };
+      const p = raw.products.find(x => x.id === last.productId);
+      if (p) { p.stock += last.quantity; p.todaysSales = Math.max(0, p.todaysSales - last.quantity); }
+      message = `Undid last sale of ${last.quantity} units.`;
+    } else if (path === '/api/restock') {
+      const p = raw.products.find(x => x.id === fields.productId);
+      const q = parseInt(fields.quantity, 10);
+      if (!p || !(q > 0)) return { error: 'Invalid restock quantity.' };
+      p.stock += q;
+      raw.transactions.unshift({ id: raw.txCounter++, productId: p.id, outletCode: p.outletCode, sku: p.sku, name: p.name, actionType: 'RESTOCK', quantity: q, amount: 0, note: fields.note || 'Restock', undone: false, timestamp: `Day ${raw.currentDay}` });
+      message = `Restocked +${q} ${p.unit} for ${p.name}.`;
+    } else if (path === '/api/restock-all') {
+      let count = 0;
+      const st = buildStaticState(ds, appState.selectedBusinessId, appState.selectedOutletCode);
+      st.products.forEach(sp => {
+        if (sp.forecast.suggestedQty > 0) {
+          const p = raw.products.find(x => x.id === sp.id);
+          if (p) { p.stock += sp.forecast.suggestedQty; count++; }
+        }
+      });
+      message = `Restocked ${count} urgent products.`;
+    } else if (path === '/api/next-day') {
+      raw.currentDay += 1;
+      raw.products.forEach(p => {
+        p.history = [...(p.history || []).slice(-13), p.todaysSales];
+        p.todaysSales = 0;
+      });
+      raw.undoStack = [];
+      message = `Advanced to Day ${raw.currentDay}.`;
+    } else if (path === '/api/transfer') {
+      const src = raw.products.find(x => x.id === fields.sourceProductId);
+      const dst = raw.products.find(x => x.id === fields.destProductId);
+      const q = parseInt(fields.quantity, 10);
+      if (!src || !dst || !(q > 0) || q > src.stock) return { error: 'Invalid transfer parameters.' };
+      src.stock -= q;
+      dst.stock += q;
+      raw.transfers.unshift({ id: raw.txCounter++, businessId: appState.selectedBusinessId, sourceOutletCode: src.outletCode, destOutletCode: dst.outletCode, sku: src.sku, productName: src.name, quantity: q, note: fields.note || 'Transfer', timestamp: `Day ${raw.currentDay}` });
+      message = `Transferred ${q} units from ${src.outletCode} to ${dst.outletCode}.`;
+    } else if (path === '/api/multiplier') {
+      raw.demandMultiplier = parseFloat(fields.value) || 1.0;
+      message = `Demand multiplier set to ${raw.demandMultiplier.toFixed(2)}x.`;
+    } else if (path === '/api/onboarding') {
+      const bizId = fields.businessId || `BIZ-${Date.now().toString().slice(-4)}`;
+      raw.businesses.push({ businessId: bizId, name: fields.businessName, businessType: fields.businessType || 'Custom', ownerName: fields.ownerName || 'Owner' });
+      const n = parseInt(fields.outletCount || '1', 10);
+      for (let i = 0; i < n; i++) {
+        raw.outlets.push({ outletCode: fields[`outletCode${i}`] || `OUT-${i + 1}`, businessId: bizId, name: fields[`outletName${i}`] || `Outlet ${i + 1}`, location: fields[`outletLocation${i}`] || 'Main District' });
+      }
+      saveRawStatic(ds, raw);
+      return { message: `Created ${fields.businessName}.`, state: buildStaticState(ds, bizId, 'ALL'), createdBusinessId: bizId };
+    } else if (path === '/api/business/delete') {
+      const oCodes = new Set(raw.outlets.filter(o => o.businessId === fields.businessId).map(o => o.outletCode));
+      raw.businesses = raw.businesses.filter(b => b.businessId !== fields.businessId);
+      raw.outlets = raw.outlets.filter(o => o.businessId !== fields.businessId);
+      raw.products = raw.products.filter(p => !oCodes.has(p.outletCode));
+      message = 'Deleted business.';
+    } else if (path === '/api/outlet') {
+      if (fields.editCode) {
+        const o = raw.outlets.find(x => x.outletCode === fields.editCode);
+        if (o) { o.name = fields.name; o.location = fields.location; }
+      } else {
+        raw.outlets.push({ outletCode: fields.outletCode, businessId: fields.businessId, name: fields.name, location: fields.location });
+      }
+      message = `Saved outlet ${fields.name}.`;
+    } else if (path === '/api/outlet/delete') {
+      raw.outlets = raw.outlets.filter(o => o.outletCode !== fields.outletCode);
+      raw.products = raw.products.filter(p => p.outletCode !== fields.outletCode);
+      message = 'Deleted outlet.';
+    } else if (path === '/api/product') {
+      if (fields.editId) {
+        const p = raw.products.find(x => x.id === fields.editId);
+        if (p) Object.assign(p, { sku: fields.sku, name: fields.name, productType: fields.productType, category: fields.category, unit: fields.unit, price: parseFloat(fields.price), stock: parseInt(fields.stock, 10), attributeNote: fields.attributeNote });
+      } else {
+        const seedAvg = Math.max(0, parseInt(fields.seedAvg || '0', 10));
+        raw.products.push({
+          id: `${fields.outletCode}-${fields.sku}`, sku: fields.sku, outletCode: fields.outletCode, name: fields.name,
+          productType: fields.productType, category: fields.category, unit: fields.unit || 'pcs', attributeNote: fields.attributeNote || '',
+          price: parseFloat(fields.price), stock: parseInt(fields.stock, 10), todaysSales: 0, extraParam: 5,
+          history: seedAvg > 0 ? Array.from({ length: 14 }, () => seedAvg) : []
+        });
+      }
+      message = `Saved ${fields.name}.`;
+    } else if (path === '/api/product/delete') {
+      raw.products = raw.products.filter(p => p.id !== fields.productId);
+      message = 'Deleted product.';
+    } else if (path === '/api/reset') {
+      const fresh = ds === 'demo' ? createStaticDemoSeed() : createStaticEmptyCustom();
+      saveRawStatic(ds, fresh);
+      return { message: 'Reset workspace.', state: buildStaticState(ds, 'ALL', 'ALL') };
+    }
+    saveRawStatic(ds, raw);
+    return { message, state: buildStaticState(ds, appState.selectedBusinessId, appState.selectedOutletCode) };
+  }
+
+  /** Loads a dataset (for the current business/outlet scope) from GET /api/state, with static fallback. */
   async function loadState(dataset = appState.datasetMode) {
     const isActive = dataset === appState.datasetMode;
     const query = new URLSearchParams({
@@ -138,14 +472,18 @@
     });
     try {
       const res = await fetch('/api/state?' + query.toString(), { cache: 'no-store' });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) throw new Error('Static host mode');
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Server answered ${res.status}`);
       stores[dataset] = data;
       hideServerError();
       return data;
     } catch (e) {
-      showServerError(e);
-      return null;
+      const fallback = buildStaticState(dataset, isActive ? appState.selectedBusinessId : 'ALL', isActive ? appState.selectedOutletCode : 'ALL');
+      stores[dataset] = fallback;
+      hideServerError();
+      return fallback;
     }
   }
 
@@ -176,8 +514,7 @@
   }
 
   /**
-   * Sends an action to the server as a form POST. The answer carries a message and the
-   * updated data, so the screen is redrawn straight away. Returns the answer, or null on error.
+   * Sends an action to the server as a form POST, with seamless static fallback.
    */
   async function apiPost(path, fields = {}, options = {}) {
     const body = new URLSearchParams({
@@ -194,6 +531,8 @@
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: body.toString()
       });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) throw new Error('Static host mode');
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error || `Request failed (${res.status}).`, 'error');
@@ -207,8 +546,18 @@
       if (!options.noRender) refreshWorkspace();
       return data;
     } catch (e) {
-      showServerError(e);
-      return null;
+      const data = runStaticAction(path, fields);
+      if (data.error) {
+        showToast(data.error, 'error');
+        return null;
+      }
+      stores[data.state.dataset] = data.state;
+      hideServerError();
+      if (fixScope()) await loadState();
+      if (options.chime) playChime(options.chime);
+      if (!options.silent) showToast(data.message, options.tone || 'success');
+      if (!options.noRender) refreshWorkspace();
+      return data;
     }
   }
 
