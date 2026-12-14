@@ -2503,6 +2503,22 @@ body.ambiance-soiree .pavilion-kicker {
 body.ambiance-soiree .pavilion-meta {
   color: #DCD0BC;
 }
+.hero-copy {
+  background: rgba(248, 251, 247, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 26px 28px;
+  border-radius: 22px;
+  border: 1px solid rgba(115, 148, 126, 0.28);
+  box-shadow: 0 12px 32px rgba(26, 51, 41, 0.08);
+}
+body.ambiance-soiree .hero-copy {
+  background: rgba(34, 29, 25, 0.76);
+  border-color: rgba(230, 196, 134, 0.28);
+}
+.pulse-dot {
+  flex-shrink: 0;
+}
 body.ambiance-soiree .ws-topbar {
   background: rgba(26, 22, 19, 0.9);
   border-bottom-color: rgba(230, 196, 134, 0.25);
