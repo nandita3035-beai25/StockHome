@@ -2504,17 +2504,74 @@ body.ambiance-soiree .pavilion-meta {
   color: #DCD0BC;
 }
 .hero-copy {
-  background: rgba(248, 251, 247, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(248, 251, 247, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 26px 28px;
   border-radius: 22px;
-  border: 1px solid rgba(115, 148, 126, 0.28);
-  box-shadow: 0 12px 32px rgba(26, 51, 41, 0.08);
+  border: 1px solid rgba(115, 148, 126, 0.32);
+  box-shadow: 0 12px 32px rgba(26, 51, 41, 0.10);
 }
-body.ambiance-soiree .hero-copy {
-  background: rgba(34, 29, 25, 0.76);
-  border-color: rgba(230, 196, 134, 0.28);
+.hero-title {
+  color: #13261E;
+}
+.hero-title .accent-line {
+  color: #27483A;
+}
+.hero-lead {
+  color: #263B32;
+}
+.hero-metric-lbl {
+  color: #385247;
+}
+.landing-links a {
+  color: #1D352B;
+}
+.section-intro {
+  background: rgba(248, 251, 247, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 22px 26px;
+  border-radius: 18px;
+  border: 1px solid rgba(115, 148, 126, 0.30);
+  box-shadow: 0 10px 26px rgba(26, 51, 41, 0.08);
+}
+.section-intro h2 {
+  color: #13261E;
+}
+.section-intro p {
+  color: #263B32;
+}
+.landing-footer {
+  position: relative;
+  z-index: 2;
+  background: rgba(248, 251, 247, 0.88);
+  backdrop-filter: blur(10px);
+  color: #1F352B;
+}
+
+body.ambiance-soiree .hero-copy,
+body.ambiance-soiree .section-intro,
+body.ambiance-soiree .landing-footer {
+  background: rgba(30, 25, 21, 0.86);
+  border-color: rgba(230, 196, 134, 0.32);
+}
+body.ambiance-soiree .hero-title,
+body.ambiance-soiree .section-intro h2 {
+  color: #FFF8EA;
+}
+body.ambiance-soiree .hero-title .accent-line {
+  color: #F0D298;
+}
+body.ambiance-soiree .hero-lead,
+body.ambiance-soiree .section-intro p,
+body.ambiance-soiree .hero-metric-lbl,
+body.ambiance-soiree .landing-links a,
+body.ambiance-soiree .landing-footer {
+  color: #EAE0CE;
+}
+body.ambiance-soiree .eyebrow {
+  color: #F0D298;
 }
 .pulse-dot {
   flex-shrink: 0;
