@@ -13,6 +13,8 @@ import com.mall.model.StockTransfer;
 import com.mall.model.TransferRecommendation;
 import com.mall.model.UrgencyLevel;
 import com.mall.service.DatabaseConnection;
+import com.mall.service.DatabaseSetup;
+import com.mall.service.InventoryRepository;
 import com.mall.service.DemandPredictor;
 import com.mall.service.InventoryManager;
 import com.mall.service.SimulationService;
@@ -144,15 +146,16 @@ public class SelfCheck {
         Product p = new PerishableProduct("T6", "Fresh Milk", 65.0, 50, "Grocery", 3, Arrays.asList(10, 20, 30));
         ReorderSuggestion sug = predictor.evaluateReorder(p);
 
-        boolean ok = Math.abs(sug.getReorderPoint() - 70.0) < 0.0001
-                && sug.getSuggestedQuantity() == 20
+        // Avg = 20/day, Reorder Level = 20*2 + 30 = 70, Target = 70 + 20*7 = 210, Restock = 210 - 50 = 160
+        boolean ok = Math.abs(sug.getReorderLevel() - 70.0) < 0.0001
+                && sug.getSuggestedQuantity() == 160
                 && sug.getUrgency() == UrgencyLevel.CRITICAL
                 && sug.getCalculationSteps() != null
-                && sug.getCalculationSteps().contains("ROP =");
+                && sug.getCalculationSteps().contains("Reorder Level =");
 
-        printResult("Simplified ROP & Suggested Reorder Qty", ok,
-                String.format("ROP=%.1f, qty=%d, urgency=%s",
-                        sug.getReorderPoint(), sug.getSuggestedQuantity(), sug.getUrgency().getLabel()));
+        printResult("Reorder Level & Suggested Restock Qty", ok,
+                String.format("reorderLevel=%.1f, qty=%d, urgency=%s",
+                        sug.getReorderLevel(), sug.getSuggestedQuantity(), sug.getUrgency().getLabel()));
     }
 
     private static void testPriorityQueueUrgencyRanking() {
@@ -323,11 +326,46 @@ public class SelfCheck {
     }
 
     private static void testDatabaseConnectionSafeFallback() {
-        boolean alive = DatabaseConnection.testConnection();
-        String msg = DatabaseConnection.getLastStatusMessage();
-        boolean ok = (msg != null && !msg.isEmpty());
-        printResult("JDBC DatabaseConnection Graceful Fallback", ok,
-                "connected=" + alive + " (" + msg + ")");
+        boolean driverLoaded = DatabaseConnection.isDriverAvailable();
+        if (!DatabaseConnection.isConfigured()) {
+            printResult("JDBC Save & Load Round-Trip (skipped)", driverLoaded,
+                    "driverLoaded=" + driverLoaded + ", db.properties not found so MySQL was not tested");
+            return;
+        }
+        String checkDataset = "selfcheck";
+        InventoryRepository repo = new InventoryRepository();
+        try {
+            DatabaseSetup.createTables(new File("schema.sql"));
+
+            InventoryManager writer = new InventoryManager(checkDataset);
+            DataSeeder.seedDemoData(writer);
+            writer.recordSale("FMN-MILK1L", 3, "SelfCheck sale");
+            int expectedProducts = writer.getTotalProductCount();
+            int expectedStock = writer.getProductById("FMN-MILK1L").getStock();
+            repo.saveDataset(writer);
+
+            // Simulate a server restart: load the same dataset into a fresh manager
+            InventoryManager reader = new InventoryManager(checkDataset);
+            boolean loaded = repo.loadDataset(reader);
+            boolean ok = loaded
+                    && reader.getTotalProductCount() == expectedProducts
+                    && reader.getBusinesses().size() == writer.getBusinesses().size()
+                    && reader.getProductById("FMN-MILK1L").getStock() == expectedStock
+                    && reader.getUndoStack().size() == 1
+                    && reader.getLedger().size() == 1;
+            printResult("JDBC Save & Load Round-Trip (MySQL)", ok,
+                    String.format("businesses=%d, products=%d, milkStock=%d, undo=%d",
+                            reader.getBusinesses().size(), reader.getTotalProductCount(),
+                            reader.getProductById("FMN-MILK1L").getStock(), reader.getUndoStack().size()));
+        } catch (Exception e) {
+            printResult("JDBC Save & Load Round-Trip (MySQL)", false, e.getMessage());
+        } finally {
+            try {
+                repo.deleteDataset(checkDataset);
+            } catch (Exception ignored) {
+                // nothing to clean up if the database was unreachable
+            }
+        }
     }
 
     private static void testTransferGuardrailsCrossBusinessAndSafetyFloor() {
@@ -349,11 +387,11 @@ public class SelfCheck {
             // Attempting to drain FMC-MILK1L below its ROP safety floor must be rejected
             manager.executeStockTransfer("FMC-MILK1L", "FMN-MILK1L", 170, "Exceeds surplus");
         } catch (IllegalArgumentException ex) {
-            safetyFloorBlocked = ex.getMessage() != null && ex.getMessage().contains("ROP safety floor");
+            safetyFloorBlocked = ex.getMessage() != null && ex.getMessage().contains("minimum reorder level");
         } catch (Exception ignored) {
         }
 
-        printResult("Transfer Guardrails (Cross-Biz & ROP Floor)", crossBizBlocked && safetyFloorBlocked,
+        printResult("Transfer Guardrails (Same-Biz & Safety Buffer)", crossBizBlocked && safetyFloorBlocked,
                 String.format("crossBizBlocked=%s, safetyFloorBlocked=%s", crossBizBlocked, safetyFloorBlocked));
     }
 
@@ -364,8 +402,8 @@ public class SelfCheck {
         Product perish = new PerishableProduct("P1", "Milk", 50.0, 5, "Dairy", 3, Arrays.asList(10, 10));
         Product nonPerish = new NonPerishableProduct("N1", "Headphones", 1500.0, 5, "Audio", 12, Arrays.asList(10, 10));
 
-        boolean polyOk = perish.calculateLeadTimeDays() == 2
-                && nonPerish.calculateLeadTimeDays() == 5
+        boolean polyOk = perish.calculateDeliveryTimeDays() == 2
+                && nonPerish.calculateDeliveryTimeDays() == 5
                 && perish.calculateSafetyStock() == 15
                 && nonPerish.calculateSafetyStock() == 30;
 

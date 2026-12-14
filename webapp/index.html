@@ -446,59 +446,42 @@
           </div>
           <div class="brand-text-wrap">
             <span class="brand-name">Stock<span>Home</span></span>
-            <span class="brand-tag">Operations Studio</span>
+            <span class="brand-tag">Inventory Management</span>
           </div>
         </button>
 
-        <nav aria-label="10 Workspace Views">
+        <nav aria-label="Workspace Views">
           <div class="ws-nav-group">
-            <span class="ws-nav-label">Portfolio</span>
+            <span class="ws-nav-label">Workspace</span>
             <button type="button" class="ws-nav-btn active" data-view="overview" aria-current="page">
               <svg class="ico" aria-hidden="true"><use href="#ico-overview"/></svg>
               <span>Overview</span>
             </button>
             <button type="button" class="ws-nav-btn" data-view="businesses">
               <svg class="ico" aria-hidden="true"><use href="#ico-business"/></svg>
-              <span>My Businesses</span>
+              <span>Businesses &amp; Outlets</span>
             </button>
-            <button type="button" class="ws-nav-btn" data-view="outlets">
-              <svg class="ico" aria-hidden="true"><use href="#ico-outlet"/></svg>
-              <span>Outlets</span>
-            </button>
-          </div>
-
-          <div class="ws-nav-group">
-            <span class="ws-nav-label">Catalog &amp; Flow</span>
             <button type="button" class="ws-nav-btn" data-view="inventory">
               <svg class="ico" aria-hidden="true"><use href="#ico-inventory"/></svg>
-              <span>Inventory</span>
-            </button>
-            <button type="button" class="ws-nav-btn" data-view="sales">
-              <svg class="ico" aria-hidden="true"><use href="#ico-sales"/></svg>
-              <span>Sales &amp; Transactions</span>
+              <span>Inventory &amp; Sales</span>
             </button>
           </div>
 
           <div class="ws-nav-group">
-            <span class="ws-nav-label">Intelligence</span>
+            <span class="ws-nav-label">Forecasting</span>
             <button type="button" class="ws-nav-btn" data-view="predictor">
               <svg class="ico" aria-hidden="true"><use href="#ico-predictor"/></svg>
               <span>Demand Predictor</span>
             </button>
-            <button type="button" class="ws-nav-btn" data-view="reorder">
+            <button type="button" class="ws-nav-btn" data-view="replenishment">
               <svg class="ico" aria-hidden="true"><use href="#ico-reorder"/></svg>
-              <span>Reorder Centre</span>
-              <span class="nav-badge urgent" id="badgeReorder">0</span>
-            </button>
-            <button type="button" class="ws-nav-btn" data-view="transfers">
-              <svg class="ico" aria-hidden="true"><use href="#ico-transfer"/></svg>
-              <span>Smart Stock Transfers</span>
-              <span class="nav-badge" id="badgeTransfers">0</span>
+              <span>Restock &amp; Transfers</span>
+              <span class="nav-badge urgent" id="badgeReplenishment">0</span>
             </button>
           </div>
 
           <div class="ws-nav-group">
-            <span class="ws-nav-label">System</span>
+            <span class="ws-nav-label">Insights</span>
             <button type="button" class="ws-nav-btn" data-view="reports">
               <svg class="ico" aria-hidden="true"><use href="#ico-reports"/></svg>
               <span>Reports &amp; Analytics</span>
@@ -514,7 +497,7 @@
       <div class="ws-sidebar-footer">
         <button type="button" class="ws-home-btn" id="btnBackToLanding">
           <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-home"/></svg>
-          <span>Architectural Home</span>
+          <span>Back to Home</span>
         </button>
       </div>
     </aside>
@@ -546,12 +529,9 @@
         </div>
 
         <div class="ws-topbar-right">
-          <button type="button" class="btn btn-ambiance btn-sm" id="btnWsAmbiance" title="Switch between Parisian Morning (Matin) and Twilight Bistro (Soirée)">
-            <span class="ambiance-orb" aria-hidden="true"></span>
-            <span id="wsAmbianceLabel">Soirée</span>
-          </button>
+          <button type="button" class="btn btn-ambiance btn-sm" id="btnWsAmbiance" title="Switch between Parisian Morning (Matin) and Twilight Bistro (Soirée)"><span class="ambiance-orb" aria-hidden="true"></span><span id="wsAmbianceLabel">Soirée</span></button>
           <span class="day-pill tabular" id="wsDayBadge">Day 1</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnGlobalNextDay" title="Close today's sales and advance 14-day rolling history">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnGlobalNextDay" title="Close today's sales and update 14-day sales history">
             <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
             <span>Next Day</span>
           </button>
@@ -562,16 +542,13 @@
         </div>
       </header>
 
-      <!-- 10 VIEWS VIEWPORT -->
+      <!-- WORKSPACE VIEWS VIEWPORT -->
       <main id="mainWorkspace" class="ws-viewport" tabindex="-1">
         <section id="view-overview" class="ws-view active" aria-labelledby="hOverview"></section>
         <section id="view-businesses" class="ws-view" aria-labelledby="hBusinesses"></section>
-        <section id="view-outlets" class="ws-view" aria-labelledby="hOutlets"></section>
         <section id="view-inventory" class="ws-view" aria-labelledby="hInventory"></section>
-        <section id="view-sales" class="ws-view" aria-labelledby="hSales"></section>
         <section id="view-predictor" class="ws-view" aria-labelledby="hPredictor"></section>
-        <section id="view-reorder" class="ws-view" aria-labelledby="hReorder"></section>
-        <section id="view-transfers" class="ws-view" aria-labelledby="hTransfers"></section>
+        <section id="view-replenishment" class="ws-view" aria-labelledby="hReplenishment"></section>
         <section id="view-reports" class="ws-view" aria-labelledby="hReports"></section>
         <section id="view-settings" class="ws-view" aria-labelledby="hSettings"></section>
       </main>
@@ -622,7 +599,7 @@
   <div id="productModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="productModalTitle">Add Product SKU</h3>
+        <h3 id="productModalTitle">Add Product</h3>
         <button type="button" class="btn btn-ghost btn-icon" data-close-modal="productModal" aria-label="Close Product Dialog">
           <svg class="ico" aria-hidden="true"><use href="#ico-close"/></svg>
         </button>

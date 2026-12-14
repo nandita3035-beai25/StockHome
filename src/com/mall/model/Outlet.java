@@ -48,11 +48,11 @@ public class Outlet {
         return productMap.get(productId.toUpperCase());
     }
 
-    public synchronized Product findBySku(String sku) {
-        if (sku == null) return null;
-        String target = sku.trim().toUpperCase();
+    public synchronized Product findByProductCode(String productCode) {
+        if (productCode == null) return null;
+        String target = productCode.trim().toUpperCase();
         for (Product p : productMap.values()) {
-            if (p.getSku().equalsIgnoreCase(target)) {
+            if (p.getProductCode().equalsIgnoreCase(target)) {
                 return p;
             }
         }
@@ -84,6 +84,24 @@ public class Outlet {
         int total = 0;
         for (Product p : productMap.values()) {
             total += p.getTodaysSales();
+        }
+        return total;
+    }
+
+    /** Units sold at this outlet over the recorded history (last 14 days). */
+    public synchronized int getHistorySales() {
+        int total = 0;
+        for (Product p : productMap.values()) {
+            total += p.getHistoryTotal();
+        }
+        return total;
+    }
+
+    /** Estimated revenue at this outlet over the recorded history. */
+    public synchronized double getHistoryRevenue() {
+        double total = 0;
+        for (Product p : productMap.values()) {
+            total += p.getHistoryRevenue();
         }
         return total;
     }

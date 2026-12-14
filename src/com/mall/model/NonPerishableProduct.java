@@ -7,7 +7,7 @@ import java.util.List;
  * 
  * Demonstrates:
  * - OOP: Inheritance (extends Product), Polymorphism (method overriding), super() call
- * - Domain-specific reorder logic: Longer lead times, larger bulk buffers, no spoilage risk.
+ * - Domain-specific restock logic: Longer delivery times, larger safety buffers, no expiry risk.
  */
 public class NonPerishableProduct extends Product {
     private int warrantyMonths; // Warranty duration provided to consumer
@@ -23,24 +23,23 @@ public class NonPerishableProduct extends Product {
         this.warrantyMonths = warrantyMonths;
     }
 
-    public NonPerishableProduct(String id, String sku, String name, double price, int stock, String category,
+    public NonPerishableProduct(String id, String productCode, String name, double price, int stock, String category,
                                 String unit, String attributeNote, int warrantyMonths, List<Integer> initialHistory) {
-        super(id, sku, name, price, stock, category, unit, attributeNote, initialHistory);
+        super(id, productCode, name, price, stock, category, unit, attributeNote, initialHistory);
         this.warrantyMonths = warrantyMonths;
     }
 
     /**
-     * Non-perishable goods typically require longer factory/distributor
-     * lead times (e.g., 5 days).
+     * Non-perishable goods typically require longer supplier delivery times (5 days).
      */
     @Override
-    public int calculateLeadTimeDays() {
+    public int calculateDeliveryTimeDays() {
         return 5;
     }
 
     /**
-     * Non-perishable goods can tolerate a higher safety buffer (3.0x daily sales)
-     * because items do not spoil and stockouts risk high-value revenue loss.
+     * Non-perishable goods can hold a higher safety buffer (3.0x daily sales)
+     * because items do not spoil.
      */
     @Override
     public int calculateSafetyStock() {
@@ -49,17 +48,16 @@ public class NonPerishableProduct extends Product {
     }
 
     /**
-     * Polymorphic reorder evaluation:
-     * Standard industrial formula:
-     * Reorder Point = (Average Daily Demand * Lead Time) + Safety Stock Buffer
+     * Restock check:
+     * Reorder Level = (Average Daily Sales * Delivery Time) + Safety Stock
      */
     @Override
     public boolean isReorderNeeded() {
         double avg = averageDailySales();
-        int leadTime = calculateLeadTimeDays();
+        int deliveryDays = calculateDeliveryTimeDays();
         int safetyStock = calculateSafetyStock();
-        double reorderPoint = (avg * leadTime) + safetyStock;
-        return this.getStock() <= reorderPoint;
+        double reorderLevel = (avg * deliveryDays) + safetyStock;
+        return this.getStock() <= reorderLevel;
     }
 
     public int getWarrantyMonths() {

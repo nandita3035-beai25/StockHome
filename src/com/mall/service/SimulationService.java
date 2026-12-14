@@ -21,6 +21,7 @@ import java.util.Random;
 public class SimulationService implements Runnable {
 
     private final InventoryManager inventoryManager;
+    private final Runnable onTick;
     private final Random random;
     private volatile boolean running;
     private volatile boolean paused;
@@ -30,7 +31,12 @@ public class SimulationService implements Runnable {
     private volatile String lastEvent;
 
     public SimulationService(InventoryManager inventoryManager) {
+        this(inventoryManager, null);
+    }
+
+    public SimulationService(InventoryManager inventoryManager, Runnable onTick) {
         this.inventoryManager = inventoryManager;
+        this.onTick = onTick;
         this.random = new Random();
         this.running = true;
         this.paused = false;
@@ -86,6 +92,9 @@ public class SimulationService implements Runnable {
                     } catch (InvalidQuantityException e) {
                         lastEvent = "Error: Invalid simulation quantity.";
                     }
+                }
+                if (onTick != null) {
+                    onTick.run();
                 }
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();

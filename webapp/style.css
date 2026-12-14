@@ -2660,3 +2660,86 @@ body.ambiance-soiree .modal-dialog {
   background: #231E1A;
   border: 1px solid rgba(230, 196, 134, 0.42);
 }
+
+/* ==========================================================================
+   ORIGIN/MAIN 7-VIEW WORKSPACE TAB & ACCENT SUPPORT
+   ========================================================================== */
+:root {
+  --terracotta: #C26B4D;
+  --terracotta-soft: #F9EAE4;
+  --terracotta-deep: #964930;
+  --pastel-blue: #6F9AB8;
+  --pastel-blue-soft: #E9F1F6;
+  --pastel-blue-deep: #466D8A;
+  --lavender: #8E7FA8;
+  --lavender-soft: #EFEBF6;
+  --lavender-deep: #645580;
+  --warm-yellow: #D9A74A;
+  --warm-yellow-soft: #FAF1DB;
+  --warm-yellow-deep: #9D7120;
+}
+
+.page-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 18px;
+  background: rgba(41, 72, 61, 0.06);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  flex-wrap: wrap;
+}
+.page-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.page-tab-btn:hover { color: var(--forest-deep); }
+.page-tab-btn.active {
+  background: var(--surface-elevated);
+  color: var(--forest-deep);
+  box-shadow: var(--shadow-subtle);
+}
+.tab-count-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(41, 72, 61, 0.1);
+  color: var(--forest);
+}
+.tab-count-pill.urgent {
+  background: var(--crit-bg);
+  color: var(--crit-text);
+}
+
+.kpi-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kpi-icon-pill {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.kpi-icon-pill.gold { background: rgba(201, 170, 117, 0.22); color: var(--gold); }
+.kpi-icon-pill.blue { background: var(--pastel-blue-soft); color: var(--pastel-blue-deep); }
+.kpi-icon-pill.yellow { background: var(--warm-yellow-soft); color: var(--warm-yellow-deep); }
+.kpi-icon-pill.terracotta { background: var(--terracotta-soft); color: var(--terracotta-deep); }
+.kpi-icon-pill.lavender { background: var(--lavender-soft); color: var(--lavender-deep); }

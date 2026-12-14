@@ -1,7 +1,7 @@
 @echo off
-title StockHome - 2D Animated Smart Inventory Webapp
+title StockHome - Smart Inventory Demand Predictor Web Studio
 echo ============================================================
-echo   StockHome - 2D Animated Smart Inventory & Demand Mall
+echo   StockHome - Multi-Business Smart Inventory Web Studio
 echo ============================================================
 echo Opening StockHome webapp in your default web browser...
 start "" "%~dp0index.html"

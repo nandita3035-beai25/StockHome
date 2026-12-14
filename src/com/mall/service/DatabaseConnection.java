@@ -9,22 +9,23 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Simple JDBC connection helper for MySQL persistence.
- * Reads configuration from environment variables (DB_URL, DB_USER, DB_PASSWORD)
- * or an optional local db.properties file without hardcoding passwords.
+ * JDBC connection helper for the local MySQL server.
+ *
+ * Settings come from db.properties in the project folder (ignored by Git), or from the
+ * environment variables DB_URL, DB_USER and DB_PASSWORD. No password is written in code.
+ * The default URL creates the database "stockhome_web" automatically if it is missing.
  */
 public class DatabaseConnection {
 
     private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost:3306/stockhome_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+        "jdbc:mysql://localhost:3306/stockhome_web?createDatabaseIfNotExist=true"
+        + "&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&rewriteBatchedStatements=true";
     private static final String DEFAULT_USER = "root";
     private static final String DRIVER_CLASS = "com.mysql.cj.jdbc.Driver";
 
-    private static String lastStatusMessage = "Not checked yet (using in-memory seed unless configured).";
+    private static String lastStatusMessage = "Not checked yet.";
 
-    /**
-     * Checks whether the MySQL JDBC driver class is present on the classpath.
-     */
+    /** Checks whether the MySQL JDBC driver (lib/mysql-connector-j-8.0.33.jar) is on the classpath. */
     public static boolean isDriverAvailable() {
         try {
             Class.forName(DRIVER_CLASS);
@@ -34,24 +35,20 @@ public class DatabaseConnection {
         }
     }
 
-    /**
-     * Loads connection settings from db.properties (if present) and environment variables.
-     */
+    /** Reads db.properties (if present), then lets environment variables override it. */
     private static Properties loadConfig() {
         Properties props = new Properties();
         File configFile = new File("db.properties");
-        if (configFile.exists() && configFile.isFile()) {
+        if (configFile.isFile()) {
             try (FileInputStream fis = new FileInputStream(configFile)) {
                 props.load(fis);
             } catch (IOException ignored) {
-                // Fall back to environment variables if file cannot be read
+                // Fall back to environment variables if the file cannot be read
             }
         }
-
         String envUrl = System.getenv("DB_URL");
         String envUser = System.getenv("DB_USER");
         String envPass = System.getenv("DB_PASSWORD");
-
         if (envUrl != null && !envUrl.trim().isEmpty()) {
             props.setProperty("db.url", envUrl.trim());
         }
@@ -64,13 +61,20 @@ public class DatabaseConnection {
         return props;
     }
 
-    /**
-     * Opens a new JDBC Connection using DriverManager.
-     * Throws SQLException cleanly when driver or credentials/server are unavailable.
-     */
+    /** True when db.properties exists or DB_PASSWORD is set. */
+    public static boolean isConfigured() {
+        return new File("db.properties").isFile() || System.getenv("DB_PASSWORD") != null;
+    }
+
+    /** Opens a new JDBC connection with DriverManager. */
     public static Connection getConnection() throws SQLException {
         if (!isDriverAvailable()) {
-            lastStatusMessage = "MySQL JDBC driver not found in lib/ (offline in-memory mode active).";
+            lastStatusMessage = "MySQL JDBC driver not found. Run the server with lib/* on the classpath (use run.bat).";
+            throw new SQLException(lastStatusMessage);
+        }
+        if (!isConfigured()) {
+            lastStatusMessage = "Database not configured: copy db.properties.example to db.properties "
+                    + "and enter your MySQL password.";
             throw new SQLException(lastStatusMessage);
         }
 
@@ -78,11 +82,6 @@ public class DatabaseConnection {
         String url = cfg.getProperty("db.url", DEFAULT_URL);
         String user = cfg.getProperty("db.user", DEFAULT_USER);
         String password = cfg.getProperty("db.password", "");
-
-        if (password.isEmpty() && !new File("db.properties").exists() && System.getenv("DB_PASSWORD") == null) {
-            lastStatusMessage = "DB_PASSWORD / db.properties not configured (offline in-memory mode active).";
-            throw new SQLException(lastStatusMessage);
-        }
 
         try {
             Connection conn = DriverManager.getConnection(url, user, password);
@@ -94,9 +93,7 @@ public class DatabaseConnection {
         }
     }
 
-    /**
-     * Tests whether a live database connection can be established right now.
-     */
+    /** Tests whether a live database connection can be opened right now. */
     public static boolean testConnection() {
         try (Connection conn = getConnection()) {
             return conn != null && !conn.isClosed();

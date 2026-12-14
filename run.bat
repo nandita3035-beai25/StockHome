@@ -1,28 +1,21 @@
 @echo off
-title Mall of Tomorrow - Smart Inventory Demand Predictor
+title StockHome - Smart Inventory Demand Predictor
 echo ============================================================
-echo   MALL OF TOMORROW - SMART INVENTORY DEMAND PREDICTOR
+echo   STOCKHOME - MULTI-BUSINESS INVENTORY DEMAND PREDICTOR
 echo ============================================================
-echo Compiling Java project (Console + Swing GUI)...
 
-if not exist bin mkdir bin
-javac -d bin src\com\mall\*.java src\com\mall\exceptions\*.java src\com\mall\model\*.java src\com\mall\service\*.java src\com\mall\ui\*.java src\com\mall\ui\gui\*.java src\com\mall\util\*.java
-
+call "%~dp0compile.bat"
 if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo [ERROR] Compilation failed. Ensure JDK 8+ is installed and configured in PATH.
     pause
     exit /b %ERRORLEVEL%
 )
 
-echo Compilation successful!
 echo.
-
-if "%1"=="--console" (
-    echo Starting Console Interface...
-    java -cp "bin;lib\*" com.mall.Main %*
+if "%1"=="--check" (
+    echo Running Automated Verification Tests...
+    java -cp "bin;lib\*" com.mall.util.SelfCheck
 ) else (
-    echo Starting Graphical Interface [Swing/AWT]...
-    echo [Tip: Run 'run.bat --console' anytime to launch the terminal console version]
-    java -cp "bin;lib\*" com.mall.ui.gui.GuiMain %*
+    echo Starting the web server. Open http://localhost:8085 in your browser.
+    echo Tip: 'run.bat --check' runs the SelfCheck tests.
+    java -cp "bin;lib\*" com.mall.Main %*
 )

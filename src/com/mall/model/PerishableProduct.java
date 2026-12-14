@@ -7,8 +7,8 @@ import java.util.List;
  * 
  * Demonstrates:
  * - OOP: Inheritance (extends Product), Polymorphism (method overriding), super() call
- * - Domain-specific reorder logic: High turn-around, shorter lead time, restricted safety stock
- *   to minimize write-offs due to shelf-life expiration.
+ * - Domain-specific restock logic: High turn-around, shorter delivery time, smaller safety stock
+ *   to reduce waste from items expiring.
  */
 public class PerishableProduct extends Product {
     private int shelfLifeDays; // Maximum days before item expires
@@ -24,24 +24,23 @@ public class PerishableProduct extends Product {
         this.shelfLifeDays = shelfLifeDays;
     }
 
-    public PerishableProduct(String id, String sku, String name, double price, int stock, String category,
+    public PerishableProduct(String id, String productCode, String name, double price, int stock, String category,
                              String unit, String attributeNote, int shelfLifeDays, List<Integer> initialHistory) {
-        super(id, sku, name, price, stock, category, unit, attributeNote, initialHistory);
+        super(id, productCode, name, price, stock, category, unit, attributeNote, initialHistory);
         this.shelfLifeDays = shelfLifeDays;
     }
 
     /**
-     * Perishable items have rapid supplier replenishment cycles (e.g., 2 days)
-     * to keep stock fresh.
+     * Perishable items have quick supplier delivery cycles (2 days) to keep stock fresh.
      */
     @Override
-    public int calculateLeadTimeDays() {
+    public int calculateDeliveryTimeDays() {
         return 2;
     }
 
     /**
-     * Safety stock buffer for perishables is lean (1.5x daily sales)
-     * to prevent unsold inventory from spoiling past shelf life.
+     * Safety stock buffer for perishables is small (1.5x daily sales)
+     * so unsold items do not spoil.
      */
     @Override
     public int calculateSafetyStock() {
@@ -50,19 +49,16 @@ public class PerishableProduct extends Product {
     }
 
     /**
-     * Polymorphic reorder evaluation:
-     * Triggers reorder when stock falls below:
-     * (avgDailySales * leadTimeDays) + safetyStock, OR when stock is below 5 units.
+     * Restock check: triggers when stock drops to or below:
+     * (Average Daily Sales * Delivery Time) + Safety Stock
      */
     @Override
     public boolean isReorderNeeded() {
         double avg = averageDailySales();
-        int leadTime = calculateLeadTimeDays();
+        int deliveryDays = calculateDeliveryTimeDays();
         int safetyStock = calculateSafetyStock();
-        double reorderPoint = (avg * leadTime) + safetyStock;
-        
-        // Also triggers warning if remaining stock exceeds shelf-life consumption capacity
-        return this.getStock() <= reorderPoint;
+        double reorderLevel = (avg * deliveryDays) + safetyStock;
+        return this.getStock() <= reorderLevel;
     }
 
     public int getShelfLifeDays() {

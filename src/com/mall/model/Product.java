@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Abstract base class representing a retail inventory SKU at a specific Business Outlet.
+ * Abstract base class representing a retail product at a specific Business Outlet.
  *
  * Demonstrates:
  * - OOP: Abstraction (abstract class), Encapsulation (private fields), Inheritance base
@@ -21,15 +21,15 @@ public abstract class Product implements Predictable, Comparable<Product> {
     private static double globalDemandMultiplier = 1.0;
 
     // Encapsulated instance variables
-    private String id;            // Unique system key (e.g., FMN-MILK1L)
-    private String sku;           // Shared product SKU code across outlets (e.g., MILK1L)
+    private String id;            // Unique entry ID per outlet (e.g., FMN-MILK1L)
+    private String productCode;   // Shared Product ID across outlets for transfers (e.g., MILK1L)
     private String outletCode;    // Owning outlet code (e.g., FM-N)
     private String name;
     private double price;
     private int stock;
     private String category;
     private String unit;          // Measurement unit (e.g., pcs, pack, litre, kg)
-    private String attributeNote; // Optional business-specific attribute (Size/Expiry/Brand)
+    private String attributeNote; // Optional detail (Size, Expiry, or Brand)
     private int todaysSales = 0;  // Tracks units sold today before closeDay()
     private List<Integer> salesHistory; // ArrayList storing past daily sales units
 
@@ -38,7 +38,7 @@ public abstract class Product implements Predictable, Comparable<Product> {
      */
     public Product(String id, String name, double price, int stock, String category) {
         this.id = id;
-        this.sku = id;
+        this.productCode = id;
         this.outletCode = "DEFAULT";
         this.name = name;
         this.price = price;
@@ -64,13 +64,13 @@ public abstract class Product implements Predictable, Comparable<Product> {
     }
 
     /**
-     * Full Overloaded Constructor for Multi-Outlet SKU + unit + optional business attribute
+     * Full Overloaded Constructor for Multi-Outlet Product ID, unit, and detail note
      */
-    public Product(String id, String sku, String name, double price, int stock, String category,
+    public Product(String id, String productCode, String name, double price, int stock, String category,
                    String unit, String attributeNote, List<Integer> initialHistory) {
         this(id, name, price, stock, category, initialHistory);
-        if (sku != null && !sku.trim().isEmpty()) {
-            this.sku = sku.trim().toUpperCase();
+        if (productCode != null && !productCode.trim().isEmpty()) {
+            this.productCode = productCode.trim().toUpperCase();
         }
         if (unit != null && !unit.trim().isEmpty()) {
             this.unit = unit.trim();
@@ -85,19 +85,19 @@ public abstract class Product implements Predictable, Comparable<Product> {
     // ==========================================
 
     /**
-     * Calculates the minimum safety buffer required to prevent stockout during lead time.
+     * Calculates the extra safety buffer kept to prevent running out during delivery.
      * Overridden differently by PerishableProduct vs NonPerishableProduct.
      */
     public abstract int calculateSafetyStock();
 
     /**
-     * Returns supplier shipment lead time in days for replenishment.
+     * Returns supplier delivery time in days for restocking.
      */
-    public abstract int calculateLeadTimeDays();
+    public abstract int calculateDeliveryTimeDays();
 
     /**
-     * Evaluates whether current inventory has breached reorder threshold:
-     * Threshold formula: (Average Daily Sales * Lead Time Days) + Safety Stock
+     * Evaluates whether current inventory has fallen to or below the Reorder Level:
+     * Reorder Level = (Average Daily Sales * Delivery Time) + Safety Stock
      */
     public abstract boolean isReorderNeeded();
 
@@ -133,9 +133,9 @@ public abstract class Product implements Predictable, Comparable<Product> {
     }
 
     /**
-     * Baseline arithmetic mean of historical daily sales (unweighted).
+     * Baseline arithmetic mean of historical daily sales before surge multiplier.
      */
-    public double unweightedDailySales() {
+    public double calculateBaselineDailySales() {
         if (salesHistory == null || salesHistory.isEmpty()) {
             return 0.0;
         }
@@ -226,6 +226,25 @@ public abstract class Product implements Predictable, Comparable<Product> {
         this.todaysSales = Math.max(0, this.todaysSales - units);
     }
 
+    /** Units sold over the recorded history (up to the last 14 days), not counting today. */
+    public int getHistoryTotal() {
+        int total = 0;
+        for (Integer sale : salesHistory) {
+            total += sale.intValue();
+        }
+        return total;
+    }
+
+    /** Estimated revenue over the recorded history: units sold x price. */
+    public double getHistoryRevenue() {
+        return getHistoryTotal() * price;
+    }
+
+    /** Value of the stock currently held: stock x price. */
+    public double getStockValue() {
+        return getStock() * price;
+    }
+
     /**
      * Sum of all past units sold across recorded history plus today's sales.
      */
@@ -292,13 +311,13 @@ public abstract class Product implements Predictable, Comparable<Product> {
         this.stock = Math.max(0, stock);
     }
 
-    public String getSku() {
-        return sku;
+    public String getProductCode() {
+        return productCode;
     }
 
-    public void setSku(String sku) {
-        if (sku != null && !sku.trim().isEmpty()) {
-            this.sku = sku.trim().toUpperCase();
+    public void setProductCode(String productCode) {
+        if (productCode != null && !productCode.trim().isEmpty()) {
+            this.productCode = productCode.trim().toUpperCase();
         }
     }
 
