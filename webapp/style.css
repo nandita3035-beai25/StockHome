@@ -48,7 +48,10 @@
 
   /* Typography */
   --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --bordeaux: #7C2D36;
+  --bordeaux-soft: rgba(124, 45, 54, 0.12);
 
   /* Radii & Shadows */
   --radius-xs: 8px;
@@ -409,7 +412,7 @@ a { color: inherit; }
 
 .landing-view {
   min-height: 100vh;
-  background: var(--ivory);
+  background: transparent;
   position: relative;
 }
 
@@ -418,13 +421,13 @@ a { color: inherit; }
   display: none;
 }
 
-/* Subtle architectural grid background */
+/* Full-bleed moving Parisian market background */
 .arch-backdrop {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 920px;
-  background-image:
-    linear-gradient(to right, rgba(41, 72, 61, 0.04) 1px, transparent 1px),
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
     linear-gradient(to bottom, rgba(41, 72, 61, 0.04) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.75) 35%, transparent 100%);
@@ -1957,4 +1960,590 @@ a { color: inherit; }
     opacity: 1;
     transform: none;
   }
+}
+
+/* ==========================================================================
+   LE MARCHÉ DE PARIS — MOVING PHOTOREALISTIC MARKET & SOIRÉE LAYER
+   ========================================================================== */
+
+/* Full-Bleed Moving Parisian Market Background */
+.arch-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.paris-bg-photo {
+  position: absolute;
+  inset: -4%;
+  background-image: url('assets/paris-market-arcade.jpg');
+  background-size: cover;
+  background-position: center 42%;
+  filter: saturate(0.92) contrast(1.02);
+  animation: parisMarketDrift 30s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.paris-bg-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(960px 580px at 14% 12%, rgba(250, 247, 240, 0.88) 0%, rgba(245, 243, 236, 0.72) 55%, rgba(221, 230, 219, 0.70) 100%);
+  backdrop-filter: blur(2.5px);
+}
+@keyframes parisMarketDrift {
+  0% { transform: scale(1.03) translate3d(-1.2%, -0.8%, 0); }
+  50% { transform: scale(1.08) translate3d(0.8%, 0.4%, 0); }
+  100% { transform: scale(1.11) translate3d(1.5%, -0.6%, 0); }
+}
+
+/* Photorealistic Interactive 3D Market Stage */
+.paris-photo-stage {
+  position: relative;
+  min-height: 440px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #EAE5D9;
+  border: 1px solid rgba(201, 170, 117, 0.48);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.eco-photo-bg {
+  position: absolute;
+  inset: -4%;
+  background-image: url('assets/paris-market-arcade.jpg');
+  background-size: cover;
+  background-position: center;
+  animation: parisMarketDrift 26s ease-in-out infinite alternate-reverse;
+  transition: background-image 0.5s ease;
+}
+.eco-photo-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(25, 42, 35, 0.14) 0%, rgba(25, 42, 35, 0.04) 45%, rgba(20, 32, 27, 0.46) 100%);
+  pointer-events: none;
+}
+.eco-conduit-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Interactive Hotspots on the Realistic Market */
+.paris-hotspot {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  transform: translate(-50%, -50%);
+  transition: transform 0.22s var(--ease-out);
+}
+.paris-hotspot:hover {
+  transform: translate(-50%, -54%) scale(1.03);
+}
+.spot-grocery { left: 22%; top: 34%; }
+.spot-clothing { left: 78%; top: 31%; }
+.spot-electronics { left: 52%; top: 77%; }
+
+.hotspot-ping {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #FFE7A8;
+  border: 2.5px solid #1D342C;
+  box-shadow: 0 0 0 6px rgba(255, 231, 168, 0.36), 0 4px 12px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
+  animation: hotspotPulse 2.4s ease-in-out infinite;
+}
+.hotspot-ping.warn {
+  background: #E8B86B;
+}
+@keyframes hotspotPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255, 231, 168, 0.42), 0 4px 12px rgba(0, 0, 0, 0.3); }
+  50% { box-shadow: 0 0 0 11px rgba(255, 231, 168, 0.08), 0 4px 14px rgba(0, 0, 0, 0.35); }
+}
+
+.hotspot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(250, 247, 240, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(201, 170, 117, 0.65);
+  box-shadow: 0 10px 26px rgba(20, 32, 27, 0.22);
+}
+.hotspot-title {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #1D342C;
+  line-height: 1.15;
+}
+.hotspot-sub {
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #485952;
+  white-space: nowrap;
+}
+
+.paris-core-medallion {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(29, 52, 44, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(201, 170, 117, 0.78);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+}
+.core-label {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #FAF7F0;
+}
+.core-sub {
+  font-size: 9.5px;
+  color: #DFC496;
+  font-weight: 600;
+}
+
+.paris-float-plaque {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(250, 247, 240, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(201, 170, 117, 0.55);
+  box-shadow: 0 12px 28px rgba(20, 32, 27, 0.22);
+  font-size: 11px;
+  color: #1D342C;
+  pointer-events: none;
+}
+.paris-float-plaque.plaque-left { left: 16px; bottom: 16px; }
+.paris-float-plaque.plaque-right { right: 16px; top: 16px; }
+.paris-float-plaque.dark {
+  background: rgba(29, 52, 44, 0.9);
+  color: #FAF7F0;
+}
+.plaque-kicker {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #9A7B45;
+}
+.paris-float-plaque.dark .plaque-kicker { color: #DFC496; }
+.plaque-alert { color: #A8382B; font-weight: 600; }
+
+/* Frosted Translucent Cards so Moving Market Breathes Through */
+.landing-nav,
+.ecosystem-stage,
+.arch-panel:not(.dark-forest),
+.architecture-card,
+.paris-plaque,
+.eco-hud-chip {
+  background: rgba(250, 247, 240, 0.84) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@media (max-width: 640px) {
+  .landing-nav-inner { gap: 8px; }
+  .brand-tag { display: none; }
+  .landing-nav-cta { gap: 6px; }
+  #btnNavSetupBusiness { display: none; }
+  .ecosystem-stage-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .ecosystem-stage-header .status-pill {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .paris-photo-stage { min-height: 360px; }
+  .paris-float-plaque { display: none; }
+  .spot-grocery { left: 30%; top: 26%; }
+  .spot-clothing { left: 70%; top: 44%; }
+  .spot-electronics { left: 50%; top: 78%; }
+  .hotspot-card { padding: 6px 9px; }
+  .hotspot-title { font-size: 12.5px; }
+}
+
+/* Floating Golden Lantern Motes Canvas */
+.paris-motes-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.55;
+  transition: opacity 0.4s ease;
+}
+body.ambiance-soiree .paris-motes-canvas {
+  opacity: 0.9;
+}
+
+/* Parisian Market Gazette Live Ticker */
+.market-gazette-bar {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(90deg, #162822 0%, #223D33 50%, #162822 100%);
+  color: #F5F3EC;
+  border-bottom: 1px solid rgba(201, 170, 117, 0.38);
+  padding: 7px 20px;
+  font-size: 12px;
+  overflow: hidden;
+}
+.gazette-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(201, 170, 117, 0.16);
+  border: 1px solid rgba(201, 170, 117, 0.45);
+  color: #DFC496;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+.gazette-track-wrap {
+  flex: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.gazette-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+  animation: gazetteScroll 38s linear infinite;
+  color: #DDE6DB;
+  font-weight: 500;
+}
+.gazette-track:hover {
+  animation-play-state: paused;
+}
+.gazette-sep {
+  color: var(--gold);
+  font-size: 9px;
+}
+@keyframes gazetteScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Matin / Soirée Ambiance Toggle Button */
+.btn-ambiance {
+  background: linear-gradient(135deg, rgba(201, 170, 117, 0.16), rgba(41, 72, 61, 0.08));
+  color: var(--forest-deep);
+  border: 1px solid rgba(201, 170, 117, 0.55);
+  font-weight: 700;
+  gap: 7px;
+}
+.btn-ambiance:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(201, 170, 117, 0.28), rgba(41, 72, 61, 0.14));
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+.ambiance-orb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #FFE7A8, #C9AA75);
+  box-shadow: 0 0 8px rgba(201, 170, 117, 0.75);
+}
+body.ambiance-soiree .btn-ambiance {
+  background: rgba(201, 170, 117, 0.2);
+  color: #FFE7A8;
+  border-color: rgba(201, 170, 117, 0.65);
+}
+
+/* Editorial Parisian Serif Accents */
+.hero-title {
+  font-family: var(--font-display);
+}
+.hero-title .accent-line {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.12em;
+  color: var(--forest);
+  text-shadow: 0 2px 18px rgba(201, 170, 117, 0.24);
+}
+.section-intro h2,
+.view-title,
+.arch-panel-head h3 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.section-intro h2 {
+  font-size: clamp(28px, 3.4vw, 40px);
+}
+.view-title {
+  font-size: clamp(24px, 2.5vw, 31px);
+}
+
+/* Brass Plaque Hero Metrics */
+.paris-plaque {
+  position: relative;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(201, 170, 117, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), var(--shadow-subtle);
+  transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
+}
+.paris-plaque:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(29, 52, 44, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Parisian Covered Market Stage & Swaying Bistro Lanterns */
+.ecosystem-stage {
+  border: 1px solid rgba(201, 170, 117, 0.45);
+  box-shadow: 0 24px 60px rgba(20, 36, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  perspective: 1200px;
+}
+.ecosystem-canvas-wrap {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.24s var(--ease-out);
+  overflow: hidden;
+  border-radius: 18px;
+}
+.eco-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(380px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(255, 231, 168, 0.22), transparent 65%);
+  transition: opacity 0.28s ease;
+}
+.ecosystem-stage:hover .eco-spotlight {
+  opacity: 1;
+}
+.paris-lantern {
+  animation: lanternSway 4.6s ease-in-out infinite;
+}
+@keyframes lanternSway {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+/* Interactive Vitrine Cards & Parisian Awning Accents */
+.arch-panel,
+.bento-card,
+.panel-card,
+.kpi-card,
+.biz-card,
+.outlet-card {
+  position: relative;
+  transition: transform 0.24s var(--ease-out), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.arch-panel::before,
+.biz-card::before,
+.outlet-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--forest) 0 14px,
+    var(--gold) 14px 28px
+  );
+  opacity: 0.72;
+}
+.arch-panel:hover,
+.kpi-card:hover,
+.biz-card:hover,
+.outlet-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(201, 170, 117, 0.55);
+  box-shadow: 0 18px 42px rgba(20, 36, 30, 0.1);
+}
+
+/* Parisian Sidebar Brass Filigree */
+.ws-sidebar {
+  background: linear-gradient(180deg, #162922 0%, #1C332B 60%, #12211C 100%);
+  border-right: 1px solid rgba(201, 170, 117, 0.28);
+}
+.ws-nav-btn.active {
+  background: linear-gradient(90deg, rgba(201, 170, 117, 0.22), rgba(201, 170, 117, 0.08));
+  border-color: rgba(201, 170, 117, 0.55);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+/* ==========================================================================
+   SOIRÉE PARISIENNE — WARM CANDLELIT BISTRO & AMBER GLASS THEME
+   ========================================================================== */
+
+body.ambiance-soiree {
+  --ivory: #1A1613;
+  --ivory-pure: #231E1A;
+  --ivory-warm: #2D2620;
+  --surface: #221D19;
+  --surface-elevated: #2A241E;
+  --surface-tint: #1E1916;
+  --mist-soft: #312922;
+  --mist: #3C3229;
+  --ink: #FAF3E6;
+  --ink-secondary: #DCD0BC;
+  --ink-muted: #AE9F89;
+  --forest: #E6C486;
+  --forest-deep: #FFF8EA;
+  --forest-soft: #D4AE6A;
+  --border: rgba(230, 196, 134, 0.22);
+  --border-strong: rgba(230, 196, 134, 0.38);
+  --crit-bg: rgba(185, 68, 56, 0.24);
+  --crit-text: #FFC2BA;
+  --crit-border: rgba(255, 175, 165, 0.36);
+  --warn-bg: rgba(230, 196, 134, 0.2);
+  --warn-text: #FFE5AA;
+  --warn-border: rgba(255, 229, 170, 0.36);
+  --safe-bg: rgba(88, 168, 125, 0.22);
+  --safe-text: #B6ECCD;
+  --safe-border: rgba(182, 236, 205, 0.32);
+  --shadow-subtle: 0 4px 16px rgba(0, 0, 0, 0.34);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-float: 0 24px 54px rgba(0, 0, 0, 0.56);
+}
+
+body.ambiance-soiree .paris-bg-photo,
+body.ambiance-soiree .eco-photo-bg {
+  background-image: url('assets/paris-market-soiree.jpg');
+}
+body.ambiance-soiree .paris-bg-scrim {
+  background:
+    radial-gradient(960px 580px at 14% 12%, rgba(26, 22, 19, 0.84) 0%, rgba(30, 25, 21, 0.72) 55%, rgba(24, 20, 17, 0.78) 100%);
+}
+body.ambiance-soiree .landing-nav,
+body.ambiance-soiree .ecosystem-stage,
+body.ambiance-soiree .arch-panel:not(.dark-forest),
+body.ambiance-soiree .architecture-card,
+body.ambiance-soiree .paris-plaque,
+body.ambiance-soiree .eco-hud-chip {
+  background: rgba(34, 29, 25, 0.82) !important;
+  border-color: rgba(230, 196, 134, 0.32);
+}
+body.ambiance-soiree .ws-topbar {
+  background: rgba(26, 22, 19, 0.9);
+  border-bottom-color: rgba(230, 196, 134, 0.25);
+}
+body.ambiance-soiree .btn-primary {
+  background: linear-gradient(135deg, #D4AE6A, #F0D298);
+  color: #1A1613;
+  font-weight: 700;
+}
+body.ambiance-soiree .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #E6C486, #FAE0AE);
+}
+body.ambiance-soiree .btn-secondary {
+  background: rgba(45, 38, 32, 0.92);
+  color: #FAF3E6;
+  border-color: rgba(230, 196, 134, 0.4);
+}
+body.ambiance-soiree .ecosystem-stage {
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 42px rgba(230, 196, 134, 0.14);
+}
+body.ambiance-soiree .arch-panel.dark-forest {
+  background: linear-gradient(155deg, #2D251E, #1D1814);
+  border-color: rgba(230, 196, 134, 0.42);
+  color: #FAF3E6;
+}
+body.ambiance-soiree .arch-panel.dark-forest h3 {
+  color: #FAF3E6;
+}
+body.ambiance-soiree .arch-panel.dark-forest p {
+  color: #DCD0BC;
+}
+body.ambiance-soiree .arch-panel.dark-forest .arch-num {
+  color: #E6C486;
+}
+body.ambiance-soiree .arch-panel.dark-forest .formula-pill {
+  background: rgba(230, 196, 134, 0.14);
+  border-color: rgba(230, 196, 134, 0.36);
+  color: #FAF3E6;
+}
+body.ambiance-soiree .ecosystem-badge {
+  background: rgba(230, 196, 134, 0.16);
+  border-color: rgba(230, 196, 134, 0.42);
+  color: #FAF3E6;
+}
+body.ambiance-soiree .ws-sidebar .brand-name {
+  color: #FAF3E6;
+}
+body.ambiance-soiree .ws-sidebar .brand-name span {
+  color: #E6C486;
+}
+body.ambiance-soiree .ws-sidebar .brand-tag {
+  color: #AE9F89;
+}
+body.ambiance-soiree .ws-sidebar .ws-nav-label {
+  color: #AE9F89;
+}
+body.ambiance-soiree .ws-sidebar .ws-nav-btn {
+  color: #DCD0BC;
+}
+body.ambiance-soiree .ws-sidebar .ws-nav-btn:hover {
+  background: rgba(230, 196, 134, 0.12);
+  color: #FAF3E6;
+}
+body.ambiance-soiree .ws-sidebar .ws-nav-btn.active {
+  color: #FFF8EA;
+}
+body.ambiance-soiree .ws-sidebar .ws-home-btn {
+  color: #FAF3E6;
+  border-color: rgba(230, 196, 134, 0.32);
+}
+body.ambiance-soiree .arch-panel.mist-tinted {
+  background: linear-gradient(155deg, #302821, #241E19) !important;
+}
+body.ambiance-soiree .table-wrap th {
+  background: #231E1A;
+  color: #E6C486;
+}
+body.ambiance-soiree .empty-state {
+  background: #231E1A;
+}
+body.ambiance-soiree .modal-dialog {
+  background: #231E1A;
+  border: 1px solid rgba(230, 196, 134, 0.42);
 }

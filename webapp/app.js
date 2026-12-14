@@ -211,7 +211,8 @@
       datasetMode: 'demo',
       soundEnabled: false,
       compactDensity: false,
-      defaultMultiplier: 1.0
+      defaultMultiplier: 1.0,
+      parisAmbiance: 'matin'
     };
   }
 
@@ -266,7 +267,8 @@
         datasetMode: appState.datasetMode,
         soundEnabled: prefs.soundEnabled,
         compactDensity: prefs.compactDensity,
-        defaultMultiplier: prefs.defaultMultiplier
+        defaultMultiplier: prefs.defaultMultiplier,
+        parisAmbiance: prefs.parisAmbiance || 'matin'
       }));
     } catch (e) {}
   }
@@ -2658,9 +2660,108 @@
     document.getElementById('heroSkuCount').textContent = `${demo.products.length} SKUs`;
   }
 
+  function applyParisAmbiance() {
+    const isSoiree = prefs.parisAmbiance === 'soiree';
+    document.body.classList.toggle('ambiance-soiree', isSoiree);
+    const label = isSoiree ? 'Matin' : 'Soirée';
+    const lLbl = document.getElementById('landingAmbianceLabel');
+    const wLbl = document.getElementById('wsAmbianceLabel');
+    if (lLbl) lLbl.textContent = label;
+    if (wLbl) wLbl.textContent = label;
+  }
+
+  function toggleParisAmbiance() {
+    prefs.parisAmbiance = prefs.parisAmbiance === 'soiree' ? 'matin' : 'soiree';
+    persistPrefs();
+    applyParisAmbiance();
+    showToast(prefs.parisAmbiance === 'soiree' ? 'Soirée Parisienne — Twilight lantern ambiance active.' : 'Matin de Paris — Limestone morning ambiance active.', 'info');
+  }
+
+  function initParisMotesCanvas() {
+    const canvas = document.getElementById('parisMotesCanvas');
+    if (!canvas) return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+    const motes = Array.from({ length: 34 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.1 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.00022,
+      vy: -0.00018 - Math.random() * 0.00032,
+      alpha: 0.25 + Math.random() * 0.55,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    let frameId = 0;
+    function tick(t) {
+      if (appState.surface === 'landing') {
+        ctx.clearRect(0, 0, width, height);
+        const isSoiree = prefs.parisAmbiance === 'soiree';
+        motes.forEach(m => {
+          m.x += m.vx;
+          m.y += m.vy;
+          if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+          if (m.x < -0.02) m.x = 1.02;
+          if (m.x > 1.02) m.x = -0.02;
+          const pulse = 0.65 + 0.35 * Math.sin(t * 0.0018 + m.phase);
+          const px = m.x * width;
+          const py = m.y * height;
+          ctx.beginPath();
+          ctx.arc(px, py, m.r, 0, Math.PI * 2);
+          ctx.fillStyle = isSoiree
+            ? `rgba(255, 226, 148, ${(m.alpha * pulse).toFixed(3)})`
+            : `rgba(201, 170, 117, ${(m.alpha * 0.68 * pulse).toFixed(3)})`;
+          ctx.fill();
+        });
+      }
+      frameId = requestAnimationFrame(tick);
+    }
+    frameId = requestAnimationFrame(tick);
+    void frameId;
+  }
+
+  function updateMarketGazette() {
+    const track = document.getElementById('marketGazetteTrack');
+    if (!track) return;
+    const demo = stores.demo;
+    const items = [];
+    demo.businesses.forEach(b => {
+      const bOutlets = demo.outlets.filter(o => o.businessId === b.businessId);
+      const codes = new Set(bOutlets.map(o => o.outletCode));
+      const bProds = demo.products.filter(p => codes.has(p.outletCode));
+      const urgent = bProds
+        .map(p => ({ p, days: estimateDaysUntilStockout(p, demo.demandMultiplier) }))
+        .sort((a, b2) => a.days - b2.days)[0];
+      if (urgent) {
+        items.push(`${esc(b.name)} (${bOutlets.length} ${bOutlets.length === 1 ? 'outlet' : 'outlets'}) · ${esc(urgent.p.sku)} at ${esc(urgent.p.outletCode)}: ${urgent.days >= 999 ? '∞' : urgent.days + 'd'} buffer`);
+      }
+    });
+    items.push(`Passage StockHome · ${demo.products.length} SKUs tracked on 14-day rolling ADS`);
+    const html = items.map(txt => `<span>${txt}</span>`).join('<span class="gazette-sep">◆</span>');
+    track.innerHTML = `${html}<span class="gazette-sep">◆</span>${html}`;
+  }
+
   function setupLandingInteractions() {
     const stage = document.getElementById('ecosystemStage');
     const parallax = document.getElementById('ecosystemParallax');
+    const focusLabel = document.getElementById('ecoActiveFocusLabel');
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (stage && parallax && !reduced) {
@@ -2669,21 +2770,35 @@
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
         parallax.style.transform = `rotateY(${(nx * 4.5).toFixed(2)}deg) rotateX(${(-ny * 3.5).toFixed(2)}deg)`;
+        const wrapRect = parallax.getBoundingClientRect();
+        parallax.style.setProperty('--spot-x', `${(e.clientX - wrapRect.left).toFixed(1)}px`);
+        parallax.style.setProperty('--spot-y', `${(e.clientY - wrapRect.top).toFixed(1)}px`);
       });
       stage.addEventListener('mouseleave', () => {
         parallax.style.transform = 'rotateY(0deg) rotateX(0deg)';
       });
     }
 
-    // Pavilion click / keyboard inspect -> jump straight to that business in Live Demo
+    // Pavilion hover + click inspect -> jump straight to that business in Live Demo
     document.querySelectorAll('[data-eco-biz]').forEach(node => {
       const bizId = node.getAttribute('data-eco-biz');
+      const inspectHover = () => {
+        if (!focusLabel) return;
+        const demo = stores.demo;
+        const biz = demo.businesses.find(b => b.businessId === bizId);
+        const outCount = demo.outlets.filter(o => o.businessId === bizId).length;
+        if (biz) {
+          focusLabel.textContent = `${biz.name} · ${outCount} ${outCount === 1 ? 'Boutique' : 'Boutiques'} — Click to enter`;
+        }
+      };
       const activate = () => {
         appState.datasetMode = 'demo';
         persistPrefs();
         enterWorkspace('overview', bizId, 'ALL');
-        showToast('Opened Live Demo scoped to selected business.', 'info');
+        showToast('Opened Live Demo scoped to selected Parisian pavilion.', 'info');
       };
+      node.addEventListener('mouseenter', inspectHover);
+      node.addEventListener('focus', inspectHover);
       node.addEventListener('click', activate);
       node.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -2748,6 +2863,9 @@
     });
     ['wsBrandHomeBtn', 'btnBackToLanding'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', returnToLanding);
+    });
+    ['btnLandingAmbiance', 'btnWsAmbiance'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', toggleParisAmbiance);
     });
 
     // Mobile sidebar
@@ -3158,7 +3276,10 @@
 
   function init() {
     if (prefs.compactDensity) document.body.classList.add('density-compact');
+    applyParisAmbiance();
     updateLandingHeroMetrics();
+    updateMarketGazette();
+    initParisMotesCanvas();
     setupLandingInteractions();
     bindGlobalEvents();
     syncGlobalTopbar();

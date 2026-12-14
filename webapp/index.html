@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="StockHome — Multi-Business and Multi-Outlet Smart Inventory Demand Predictor. Know what sells. Predict what runs out.">
-  <title>StockHome — Multi-Business Smart Inventory Demand Predictor</title>
+  <title>StockHome — Le Marché Intelligent · Multi-Business Demand Predictor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='12' fill='%2329483D'/%3E%3Cpath d='M9 21L22 10L35 21V34H9V21Z' stroke='%23F5F3EC' stroke-width='2.4' fill='none' stroke-linejoin='round'/%3E%3Crect x='14' y='24' width='4' height='8' rx='1' fill='%23DDE6DB'/%3E%3Crect x='20' y='20' width='4' height='12' rx='1' fill='%23C9AA75'/%3E%3Crect x='26' y='16' width='4' height='16' rx='1' fill='%23F5F3EC'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -44,10 +44,37 @@
   </svg>
 
   <!-- ========================================================================
-       EXPERIENCE A: EDITORIAL ARCHITECTURAL HOMEPAGE
+       EXPERIENCE A: LE MARCHÉ DE PARIS — EDITORIAL MARKETPLACE HOMEPAGE
        ======================================================================== -->
   <div id="landingView" class="landing-view">
-    <div class="arch-backdrop" aria-hidden="true"></div>
+    <div class="arch-backdrop" aria-hidden="true">
+      <div class="paris-bg-photo"></div>
+      <div class="paris-bg-scrim"></div>
+    </div>
+    <canvas id="parisMotesCanvas" class="paris-motes-canvas" aria-hidden="true"></canvas>
+
+    <!-- Parisian Market Gazette Live Ticker -->
+    <div class="market-gazette-bar" aria-label="Live Parisian Market Dispatch">
+      <div class="gazette-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>LE MARCHÉ EN DIRECT</span>
+      </div>
+      <div class="gazette-track-wrap">
+        <div class="gazette-track" id="marketGazetteTrack">
+          <span>FreshMart Épicerie · MILK1L at FM-NORTH: 0d buffer · Transfer +64 ready from FM-CENT</span>
+          <span class="gazette-sep">◆</span>
+          <span>Maison UrbanWear · Washed Linen Overshirt: 1d left at Flagship · Eastside surplus +135</span>
+          <span class="gazette-sep">◆</span>
+          <span>Atelier TechHub · Nordic ANC Headphones: 19/day velocity · Reorder urgently</span>
+          <span class="gazette-sep">◆</span>
+          <span>Passage StockHome · 14-Day Rolling Demand &amp; Polymorphic Lead-Time Engine Active</span>
+          <span class="gazette-sep">◆</span>
+          <span>FreshMart Épicerie · MILK1L at FM-NORTH: 0d buffer · Transfer +64 ready from FM-CENT</span>
+          <span class="gazette-sep">◆</span>
+          <span>Maison UrbanWear · Washed Linen Overshirt: 1d left at Flagship · Eastside surplus +135</span>
+        </div>
+      </div>
+    </div>
 
     <header class="landing-nav">
       <div class="landing-nav-inner">
@@ -62,17 +89,21 @@
           </div>
           <div class="brand-text-wrap">
             <span class="brand-name">Stock<span>Home</span></span>
-            <span class="brand-tag">Demand Architecture</span>
+            <span class="brand-tag">Passage des Halles · Paris</span>
           </div>
         </button>
 
         <nav class="landing-links" aria-label="Homepage Sections">
-          <a href="#ecosystemStage">3D Ecosystem</a>
-          <a href="#capabilitiesSection">Capabilities</a>
-          <a href="#architectureSection">System Engine</a>
+          <a href="#ecosystemStage">Le Passage 3D</a>
+          <a href="#capabilitiesSection">Les Métiers</a>
+          <a href="#architectureSection">L'Horloge Core</a>
         </nav>
 
         <div class="landing-nav-cta">
+          <button type="button" class="btn btn-ambiance btn-sm" id="btnLandingAmbiance" title="Switch between Parisian Morning (Matin) and Twilight Bistro (Soirée)">
+            <span class="ambiance-orb" aria-hidden="true"></span>
+            <span id="landingAmbianceLabel">Soirée</span>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="btnNavExploreDemo">
             <span>Explore Live Demo</span>
           </button>
@@ -87,13 +118,13 @@
     <!-- HERO SECTION -->
     <section class="hero-section">
       <div class="hero-copy">
-        <span class="eyebrow">Multi-Business · Multi-Outlet Demand Intelligence</span>
+        <span class="eyebrow">Passage Couvert · Multi-Outlet Market Intelligence</span>
         <h1 class="hero-title">
           Know what sells.<br>
           <span class="accent-line">Predict what runs out.</span>
         </h1>
         <p class="hero-lead">
-          An architectural inventory intelligence workspace built for multi-outlet retail portfolios. Track daily velocity across Grocery, Clothing, and Electronics outlets, rank reorder urgency automatically, and rebalance surplus stock before a shelf ever goes empty.
+          Step inside a Parisian covered-market command studio for multi-outlet retail. Orchestrate Épiceries, Fashion Maisons, and Electronics Ateliers under one gilded roof — forecast depletion to the day, rank urgent reorders, and dispatch smart transfers before a single shelf goes bare.
         </p>
 
         <div class="hero-actions">
@@ -108,233 +139,103 @@
         </div>
 
         <div class="hero-metrics-strip" id="heroMetricsStrip">
-          <div class="hero-metric">
+          <div class="hero-metric paris-plaque">
             <span class="hero-metric-val tabular" id="heroBizCount">3 Businesses</span>
-            <span class="hero-metric-lbl">Grocery, Apparel &amp; Tech</span>
+            <span class="hero-metric-lbl">Épicerie, Maison &amp; Atelier</span>
           </div>
-          <div class="hero-metric">
+          <div class="hero-metric paris-plaque">
             <span class="hero-metric-val tabular" id="heroOutletCount">6 Outlets</span>
-            <span class="hero-metric-lbl">Cross-outlet SKU transfer mesh</span>
+            <span class="hero-metric-lbl">Covered-arcade transfer mesh</span>
           </div>
-          <div class="hero-metric">
+          <div class="hero-metric paris-plaque">
             <span class="hero-metric-val tabular" id="heroSkuCount">16 SKUs</span>
             <span class="hero-metric-lbl">14-day demand &amp; ROP engine</span>
           </div>
         </div>
       </div>
 
-      <!-- 3D-INSPIRED ARCHITECTURAL INVENTORY ECOSYSTEM -->
+      <!-- 3D-INSPIRED PARISIAN MARKET ARCADE ("PASSAGE STOCKHOME") -->
       <div class="ecosystem-stage" id="ecosystemStage">
         <div class="ecosystem-stage-header">
           <div class="ecosystem-badge">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <span>Interactive Architectural Ecosystem</span>
+            <span>Passage StockHome · Interactive 3D Market</span>
           </div>
-          <span class="status-pill neutral" id="ecoActiveFocusLabel">Click any outlet pavilion to inspect</span>
+          <span class="status-pill neutral" id="ecoActiveFocusLabel">Hover or click any Parisian pavilion to inspect</span>
         </div>
 
-        <div class="ecosystem-canvas-wrap" id="ecosystemParallax">
-          <svg class="ecosystem-svg" id="ecosystemSvg" viewBox="0 0 820 560" role="img" aria-label="3D-inspired isometric architectural visualization of StockHome connecting FreshMart Grocery, UrbanWear Clothing, and TechHub Electronics to the central inventory intelligence hub">
+        <div class="ecosystem-canvas-wrap paris-photo-stage" id="ecosystemParallax">
+          <div class="eco-photo-bg" aria-hidden="true"></div>
+          <div class="eco-photo-vignette" aria-hidden="true"></div>
+          <div class="eco-spotlight" id="ecoSpotlight" aria-hidden="true"></div>
+
+          <!-- Animated Golden Supply Conduits & Central Core over Realistic Market -->
+          <svg class="eco-conduit-overlay" viewBox="0 0 820 500" preserveAspectRatio="none" aria-hidden="true">
             <defs>
-              <linearGradient id="ecoBg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#FAF9F5"/>
-                <stop offset="100%" stop-color="#E5ECE3"/>
+              <linearGradient id="conduitGold" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#FFE49E" stop-opacity="0.25"/>
+                <stop offset="50%" stop-color="#C9AA75" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#FFE49E" stop-opacity="0.25"/>
               </linearGradient>
-              <linearGradient id="hubRoof" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#355B4D"/>
-                <stop offset="100%" stop-color="#1D342C"/>
-              </linearGradient>
-              <linearGradient id="goldGlow" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#DFC496"/>
-                <stop offset="100%" stop-color="#C9AA75"/>
-              </linearGradient>
-              <filter id="archShadow" x="-15%" y="-15%" width="130%" height="140%">
-                <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#1D342C" flood-opacity="0.14"/>
-              </filter>
             </defs>
-
-            <!-- Plinth & Isometric Architectural Grid -->
-            <rect width="820" height="560" rx="18" fill="url(#ecoBg)"/>
-            <g stroke="#29483D" stroke-opacity="0.065" stroke-width="1">
-              <path d="M 60 280 L 410 78 L 760 280 L 410 482 Z" fill="#F5F3EC" fill-opacity="0.7" stroke-opacity="0.14"/>
-              <path d="M 148 229 L 498 431"/>
-              <path d="M 235 178 L 585 380"/>
-              <path d="M 322 128 L 672 330"/>
-              <path d="M 148 331 L 498 129"/>
-              <path d="M 235 382 L 585 180"/>
-              <path d="M 322 432 L 672 230"/>
-            </g>
-
-            <!-- ILLUMINATED INVENTORY PATHWAYS (Conduits) -->
-            <g fill="none" stroke-linecap="round">
-              <!-- Base conduit channels -->
-              <path d="M 218 192 L 352 268" stroke="#DDE6DB" stroke-width="12"/>
-              <path d="M 602 192 L 468 268" stroke="#DDE6DB" stroke-width="12"/>
-              <path d="M 410 335 L 410 412" stroke="#DDE6DB" stroke-width="12"/>
-              <!-- Inter-outlet transfer bridge (Grocery <-> Clothing) -->
-              <path d="M 248 158 Q 410 92 572 158" stroke="#DDE6DB" stroke-width="7" stroke-opacity="0.9"/>
-
-              <!-- Illuminated active lines -->
-              <path id="pathGrocery" d="M 218 192 L 352 268" stroke="#C9AA75" stroke-width="2.6" class="eco-flow-line"/>
-              <path id="pathClothing" d="M 602 192 L 468 268" stroke="#829D89" stroke-width="2.6" class="eco-flow-line-reverse"/>
-              <path id="pathElec" d="M 410 335 L 410 412" stroke="#29483D" stroke-width="2.6" class="eco-flow-line"/>
-              <path id="pathTransferArc" d="M 248 158 Q 410 92 572 158" stroke="#C9AA75" stroke-width="2" stroke-dasharray="5 5" class="eco-flow-line"/>
-            </g>
-
-            <!-- Animated Inventory Package Capsules traveling along conduits -->
-            <g>
-              <rect x="-6" y="-4" width="12" height="8" rx="2" fill="#29483D" stroke="#F5F3EC" stroke-width="1.2">
-                <animateMotion dur="3.6s" repeatCount="indefinite" path="M 218 192 L 352 268"/>
-              </rect>
-              <rect x="-6" y="-4" width="12" height="8" rx="2" fill="#C9AA75" stroke="#1D342C" stroke-width="1.2">
-                <animateMotion dur="4.1s" repeatCount="indefinite" path="M 602 192 L 468 268"/>
-              </rect>
-              <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#29483D" stroke="#C9AA75" stroke-width="1.2">
-                <animateMotion dur="3.2s" repeatCount="indefinite" path="M 410 412 L 410 335"/>
-              </rect>
-              <circle r="4.5" fill="#C9AA75" stroke="#29483D" stroke-width="1.2">
-                <animateMotion dur="4.8s" repeatCount="indefinite" path="M 248 158 Q 410 92 572 158"/>
-              </circle>
-            </g>
-
-            <!-- ============================================================
-                 OUTLET 1 (TOP LEFT): FRESHMART GROCERY PAVILION
-                 ============================================================ -->
-            <g class="eco-outlet-group" data-eco-biz="BIZ-FRESH" tabindex="0" role="button" aria-label="FreshMart Grocery — 3 outlets. Click to inspect.">
-              <!-- Platform Base -->
-              <polygon points="75,180 185,116 295,180 185,244" fill="#DDE6DB" stroke="#829D89" stroke-width="1.5" filter="url(#archShadow)"/>
-              <polygon points="75,180 185,244 185,256 75,192" fill="#829D89"/>
-              <polygon points="295,180 185,244 185,256 295,192" fill="#5D7965"/>
-
-              <!-- Architectural Store Volume -->
-              <polygon points="118,175 185,136 185,192 118,220" fill="#FAF9F5" stroke="#29483D" stroke-width="1.2"/>
-              <polygon points="185,136 252,175 252,220 185,192" fill="#EDE9DF" stroke="#29483D" stroke-width="1.2"/>
-              <!-- Canopy / Pitched Roof -->
-              <polygon points="110,165 185,120 260,165 185,202" fill="#29483D"/>
-              <polygon points="122,163 185,127 248,163 185,193" fill="#355B4D"/>
-              <!-- Cold-chain Shelf Racks & Crates -->
-              <rect x="135" y="182" width="16" height="22" rx="2" fill="#829D89"/>
-              <rect x="154" y="187" width="14" height="17" rx="2" fill="#C9AA75"/>
-              <rect x="200" y="185" width="18" height="19" rx="2" fill="#829D89"/>
-              <rect x="222" y="190" width="14" height="14" rx="2" fill="#29483D"/>
-
-              <!-- Architectural Label Tag -->
-              <g transform="translate(86, 86)">
-                <rect width="154" height="36" rx="8" fill="#FAF9F5" stroke="#29483D" stroke-opacity="0.22"/>
-                <circle cx="14" cy="18" r="4.5" fill="#A8382B"/>
-                <text x="26" y="16" font-family="Manrope, sans-serif" font-size="11" font-weight="800" fill="#1D342C">FreshMart Grocery</text>
-                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#5D7965">3 Outlets · Perishables</text>
-              </g>
-            </g>
-
-            <!-- ============================================================
-                 OUTLET 2 (TOP RIGHT): URBANWEAR CLOTHING ATELIER
-                 ============================================================ -->
-            <g class="eco-outlet-group" data-eco-biz="BIZ-URBAN" tabindex="0" role="button" aria-label="UrbanWear Clothing — 2 outlets. Click to inspect.">
-              <!-- Platform Base -->
-              <polygon points="525,180 635,116 745,180 635,244" fill="#DDE6DB" stroke="#829D89" stroke-width="1.5" filter="url(#archShadow)"/>
-              <polygon points="525,180 635,244 635,256 525,192" fill="#829D89"/>
-              <polygon points="745,180 635,244 635,256 745,192" fill="#5D7965"/>
-
-              <!-- Glass Atelier Pavilion -->
-              <polygon points="568,176 635,138 635,204 568,218" fill="#FAF9F5" stroke="#29483D" stroke-width="1.2"/>
-              <polygon points="635,138 702,176 702,218 635,204" fill="#E5ECE3" stroke="#29483D" stroke-width="1.2"/>
-              <!-- Flat Architectural Overhang Roof with Gold Trim -->
-              <polygon points="558,156 635,114 712,156 635,194" fill="#29483D"/>
-              <polygon points="570,155 635,121 700,155 635,186" fill="#C9AA75" fill-opacity="0.28"/>
-              <!-- Garment Racks & Folded Stacks -->
-              <line x1="582" y1="184" x2="620" y2="184" stroke="#29483D" stroke-width="2"/>
-              <rect x="586" y="184" width="6" height="16" rx="1" fill="#829D89"/>
-              <rect x="596" y="184" width="6" height="18" rx="1" fill="#29483D"/>
-              <rect x="606" y="184" width="6" height="15" rx="1" fill="#C9AA75"/>
-              <rect x="652" y="182" width="24" height="7" rx="1.5" fill="#29483D"/>
-              <rect x="652" y="191" width="24" height="7" rx="1.5" fill="#829D89"/>
-
-              <!-- Label Tag -->
-              <g transform="translate(578, 86)">
-                <rect width="158" height="36" rx="8" fill="#FAF9F5" stroke="#29483D" stroke-opacity="0.22"/>
-                <circle cx="14" cy="18" r="4.5" fill="#946312"/>
-                <text x="26" y="16" font-family="Manrope, sans-serif" font-size="11" font-weight="800" fill="#1D342C">UrbanWear Clothing</text>
-                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#5D7965">2 Outlets · Size &amp; SKU Mesh</text>
-              </g>
-            </g>
-
-            <!-- ============================================================
-                 CENTRAL INTELLIGENCE HUB ("STOCKHOME CORE")
-                 ============================================================ -->
-            <g filter="url(#archShadow)">
-              <!-- Stepped Octagonal Base -->
-              <polygon points="315,286 410,232 505,286 410,340" fill="#29483D"/>
-              <polygon points="315,286 410,340 410,354 315,300" fill="#1D342C"/>
-              <polygon points="505,286 410,340 410,354 505,300" fill="#233E35"/>
-
-              <!-- Rotating Gold Radar Ring -->
-              <ellipse cx="410" cy="285" rx="74" ry="42" fill="none" stroke="#C9AA75" stroke-width="1.5" stroke-dasharray="6 6" class="eco-hub-ring"/>
-
-              <!-- Central Glass Prism Core -->
-              <polygon points="362,278 410,250 458,278 410,306" fill="#FAF9F5" stroke="#C9AA75" stroke-width="1.6"/>
-              <polygon points="362,278 410,306 410,322 362,294" fill="#DDE6DB"/>
-              <polygon points="458,278 410,306 410,322 458,294" fill="#829D89"/>
-
-              <!-- Elevated Forecast Graph Bars inside Core -->
-              <rect x="392" y="268" width="7" height="16" rx="1.5" fill="#829D89" class="eco-bar-anim"/>
-              <rect x="403" y="259" width="7" height="25" rx="1.5" fill="#C9AA75" class="eco-bar-anim" style="animation-delay:0.4s"/>
-              <rect x="414" y="251" width="7" height="33" rx="1.5" fill="#29483D" class="eco-bar-anim" style="animation-delay:0.8s"/>
-              <rect x="425" y="263" width="7" height="21" rx="1.5" fill="#355B4D" class="eco-bar-anim" style="animation-delay:1.1s"/>
-
-              <!-- Hub Tag -->
-              <rect x="346" y="213" width="128" height="24" rx="12" fill="#1D342C" stroke="#C9AA75" stroke-width="1.2"/>
-              <text x="410" y="229" text-anchor="middle" font-family="Manrope, sans-serif" font-size="10" font-weight="800" fill="#F5F3EC" letter-spacing="0.06em">STOCKHOME CORE</text>
-            </g>
-
-            <!-- ============================================================
-                 OUTLET 3 (BOTTOM CENTER): TECHHUB ELECTRONICS SHOWROOM
-                 ============================================================ -->
-            <g class="eco-outlet-group" data-eco-biz="BIZ-TECH" tabindex="0" role="button" aria-label="TechHub Electronics — 1 flagship hub. Click to inspect.">
-              <!-- Platform Base -->
-              <polygon points="295,432 410,368 525,432 410,496" fill="#DDE6DB" stroke="#829D89" stroke-width="1.5" filter="url(#archShadow)"/>
-              <polygon points="295,432 410,496 410,508 295,444" fill="#829D89"/>
-              <polygon points="525,432 410,496 410,508 525,444" fill="#5D7965"/>
-
-              <!-- Showroom Structure -->
-              <polygon points="342,428 410,390 410,446 342,464" fill="#FAF9F5" stroke="#29483D" stroke-width="1.2"/>
-              <polygon points="410,390 478,428 478,464 410,446" fill="#E6ECE4" stroke="#29483D" stroke-width="1.2"/>
-              <polygon points="334,412 410,370 486,412 410,450" fill="url(#hubRoof)"/>
-              <!-- Display Pedestals & Boxes -->
-              <rect x="364" y="432" width="16" height="16" rx="2" fill="#29483D"/>
-              <circle cx="372" cy="427" r="4" fill="#C9AA75"/>
-              <rect x="430" y="432" width="22" height="14" rx="2" fill="#829D89"/>
-              <rect x="434" y="423" width="14" height="9" rx="1.5" fill="#C9AA75"/>
-
-              <!-- Label Tag -->
-              <g transform="translate(515, 424)">
-                <rect width="168" height="36" rx="8" fill="#FAF9F5" stroke="#29483D" stroke-opacity="0.22"/>
-                <circle cx="14" cy="18" r="4.5" fill="#A8382B"/>
-                <text x="26" y="16" font-family="Manrope, sans-serif" font-size="11" font-weight="800" fill="#1D342C">TechHub Electronics</text>
-                <text x="26" y="29" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="#5D7965">1 Outlet · High-Value SKUs</text>
-              </g>
-            </g>
-
-            <!-- Floating Mini Demand Graph Card (Left Bottom) -->
-            <g transform="translate(30, 396)" filter="url(#archShadow)">
-              <rect width="208" height="114" rx="12" fill="#FAF9F5" stroke="#29483D" stroke-opacity="0.18"/>
-              <text x="14" y="22" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#6C7D76" letter-spacing="0.06em">LIVE DEPLETION CURVE</text>
-              <text x="14" y="38" font-family="Manrope, sans-serif" font-size="13" font-weight="800" fill="#1D342C">MILK1L · FM-NORTH</text>
-              <polyline points="16,84 44,74 72,78 100,66 128,58 156,64 188,46" fill="none" stroke="#29483D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <line x1="16" y1="68" x2="188" y2="68" stroke="#C9AA75" stroke-width="1.4" stroke-dasharray="4 3"/>
-              <text x="14" y="102" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#A8382B">Stockout in 0d · Transfer +35 packs</text>
-            </g>
-
-            <!-- Floating Mini Smart Transfer Callout (Right Top-Mid) -->
-            <g transform="translate(570, 294)" filter="url(#archShadow)">
-              <rect width="220" height="86" rx="12" fill="#29483D"/>
-              <text x="14" y="22" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#C9AA75" letter-spacing="0.06em">SMART TRANSFER READY</text>
-              <text x="14" y="42" font-family="Manrope, sans-serif" font-size="12.5" font-weight="700" fill="#FAF9F5">FM-CENT &rarr; FM-NORTH</text>
-              <text x="14" y="60" font-family="Inter, sans-serif" font-size="11" fill="#DDE6DB">185 surplus packs · Rescue 64 units</text>
-              <rect x="14" y="69" width="192" height="4" rx="2" fill="rgba(221,230,219,0.2)"/>
-              <rect x="14" y="69" width="134" height="4" rx="2" fill="#C9AA75"/>
-            </g>
+            <path d="M 175 185 Q 295 215 410 245" fill="none" stroke="url(#conduitGold)" stroke-width="2.5" stroke-dasharray="6 5" class="eco-flow-line"/>
+            <path d="M 645 175 Q 525 210 410 245" fill="none" stroke="url(#conduitGold)" stroke-width="2.5" stroke-dasharray="6 5" class="eco-flow-line-reverse"/>
+            <path d="M 410 245 Q 410 325 410 390" fill="none" stroke="url(#conduitGold)" stroke-width="2.5" stroke-dasharray="6 5" class="eco-flow-line"/>
+            <path d="M 175 165 Q 410 78 645 160" fill="none" stroke="#FFE49E" stroke-opacity="0.7" stroke-width="1.8" stroke-dasharray="5 5" class="eco-flow-line"/>
+            <circle r="4.5" fill="#FFE7A8" stroke="#1D342C" stroke-width="1.2">
+              <animateMotion dur="3.8s" repeatCount="indefinite" path="M 175 185 Q 295 215 410 245"/>
+            </circle>
+            <circle r="4.5" fill="#FFE7A8" stroke="#1D342C" stroke-width="1.2">
+              <animateMotion dur="4.2s" repeatCount="indefinite" path="M 645 175 Q 525 210 410 245"/>
+            </circle>
+            <circle r="4.5" fill="#C9AA75" stroke="#FAF7F0" stroke-width="1.2">
+              <animateMotion dur="4.6s" repeatCount="indefinite" path="M 175 165 Q 410 78 645 160"/>
+            </circle>
           </svg>
+
+          <!-- Interactive Frosted-Glass Parisian Stall Hotspots -->
+          <button type="button" class="paris-hotspot spot-grocery" data-eco-biz="BIZ-FRESH" aria-label="L'Épicerie FreshMart — 3 outlets. Click to inspect.">
+            <span class="hotspot-ping" aria-hidden="true"></span>
+            <span class="hotspot-card">
+              <span class="hotspot-title">L'Épicerie FreshMart</span>
+              <span class="hotspot-sub">3 Boutiques · MILK1L 0d buffer</span>
+            </span>
+          </button>
+
+          <button type="button" class="paris-hotspot spot-clothing" data-eco-biz="BIZ-URBAN" aria-label="Maison UrbanWear — 2 outlets. Click to inspect.">
+            <span class="hotspot-ping warn" aria-hidden="true"></span>
+            <span class="hotspot-card">
+              <span class="hotspot-title">Maison UrbanWear</span>
+              <span class="hotspot-sub">2 Boutiques · Transfer +135 ready</span>
+            </span>
+          </button>
+
+          <div class="paris-core-medallion" aria-hidden="true">
+            <span class="core-ring"></span>
+            <span class="core-label">L'HORLOGE CORE</span>
+            <span class="core-sub">14-Day Demand Engine</span>
+          </div>
+
+          <button type="button" class="paris-hotspot spot-electronics" data-eco-biz="BIZ-TECH" aria-label="Atelier TechHub — 1 flagship hub. Click to inspect.">
+            <span class="hotspot-ping" aria-hidden="true"></span>
+            <span class="hotspot-card">
+              <span class="hotspot-title">Atelier TechHub</span>
+              <span class="hotspot-sub">1 Flagship · ANC-X2 High Velocity</span>
+            </span>
+          </button>
+
+          <!-- Floating Live Depletion & Transfer Mini-Plaques -->
+          <div class="paris-float-plaque plaque-left">
+            <span class="plaque-kicker">COURBE DE DEMANDE</span>
+            <strong>MILK1L · FM-NORTH</strong>
+            <span class="plaque-alert">Stockout 0d · Rescue +64 packs</span>
+          </div>
+
+          <div class="paris-float-plaque plaque-right dark">
+            <span class="plaque-kicker">CORRESPONDANCE</span>
+            <strong>FM-CENT &rarr; FM-NORTH</strong>
+            <span>185 surplus &rarr; 121 after transfer</span>
+          </div>
         </div>
 
         <!-- Interactive Ecosystem Telemetry Chips -->
@@ -656,6 +557,10 @@
         </div>
 
         <div class="ws-topbar-right">
+          <button type="button" class="btn btn-ambiance btn-sm" id="btnWsAmbiance" title="Switch between Parisian Morning (Matin) and Twilight Bistro (Soirée)">
+            <span class="ambiance-orb" aria-hidden="true"></span>
+            <span id="wsAmbianceLabel">Soirée</span>
+          </button>
           <span class="day-pill tabular" id="wsDayBadge">Day 1</span>
           <button type="button" class="btn btn-secondary btn-sm" id="btnGlobalNextDay" title="Close today's sales and advance 14-day rolling history">
             <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sunrise"/></svg>
